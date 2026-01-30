@@ -137,7 +137,7 @@ This project uses the **PatchCamelyon (PCam)** dataset from the [Histopathologic
 | **Train Split** | 176,020 (80%) — stratified |
 | **Validation Split** | 44,005 (20%) — stratified |
 
-> **Note:** In PatchCamelyon, a positive label indicates that the **center 32×32 pixel region** contains at least one pixel of tumor tissue. This is a critical domain constraint that influenced our augmentation strategy and Grad-CAM validation.
+> **Note:** In PatchCamelyon, a positive label indicates that the **center 32×32 pixel region** contains at least one pixel of tumor tissue. This is a critical domain constraint that influenced my augmentation strategy and Grad-CAM validation.
 
 ---
 
@@ -189,7 +189,7 @@ This project uses the **PatchCamelyon (PCam)** dataset from the [Histopathologic
 
 ## 🔄 Data Augmentation
 
-We use a **heavy augmentation pipeline** built with [Albumentations](https://albumentations.ai/) to improve generalization and prevent overfitting on the relatively small 96×96 patches.
+I use a **heavy augmentation pipeline** built with [Albumentations](https://albumentations.ai/) to improve generalization and prevent overfitting on the relatively small 96×96 patches.
 
 ### Augmentation Pipeline
 
@@ -330,7 +330,7 @@ We use a **heavy augmentation pipeline** built with [Albumentations](https://alb
 
 ## 🔍 Interpretability & Explainability
 
-Interpretability is a cornerstone of this project. In medical imaging, understanding **why** a model makes a prediction is as important as the prediction itself. We employ three complementary explainability methods.
+Interpretability is a cornerstone of this project. In medical imaging, understanding **why** a model makes a prediction is as important as the prediction itself. I employ three complementary explainability methods.
 
 ### Grad-CAM Visualization
 
@@ -348,7 +348,7 @@ Gradient-weighted Class Activation Mapping (Grad-CAM) highlights the regions mos
 
 ### PCam Center Attention Validation
 
-The PCam dataset labels are determined by the **center 32×32 pixels** of each 96×96 patch. We validate that the model has learned this domain constraint.
+The PCam dataset labels are determined by the **center 32×32 pixels** of each 96×96 patch. I validate that the model has learned this domain constraint.
 
 <div align="center">
 <img src="figures/gradcam/01_center_attention_analysis.png" alt="Center Attention Analysis" width="85%"/>
@@ -364,7 +364,7 @@ The PCam dataset labels are determined by the **center 32×32 pixels** of each 9
 
 ### Counterfactual Analysis
 
-We mask high-attention regions and measure the drop in prediction confidence to verify that the model genuinely relies on the highlighted areas.
+I mask high-attention regions and measure the drop in prediction confidence to verify that the model genuinely relies on the highlighted areas.
 
 <div align="center">
 <img src="figures/gradcam/02_counterfactual_analysis.png" alt="Counterfactual Analysis" width="85%"/>
@@ -393,9 +393,9 @@ This confirms that the Grad-CAM visualizations are not artifacts — the model g
 | B. S. Veeling et al. (PCam baseline) | 0.963 | — | 2018 | DenseNet, original PCam paper |
 | Top Kaggle Solutions (ensemble) | ~0.998–0.999 | — | 2019 | Heavy ensembling, multiple models |
 | EfficientNet-B3 (single model) | ~0.995 | — | 2020 | Single model baseline |
-| **Ours (ConvNeXt-Tiny + TTA)** | **0.9983** | **98.67%** | **2025** | **Single model, no ensembling** |
+| **Mine (ConvNeXt-Tiny + TTA)** | **0.9983** | **98.67%** | **2026** | **Single model, no ensembling** |
 
-> **Key insight:** Our single-model approach achieves performance competitive with multi-model ensemble solutions, while maintaining full interpretability through Grad-CAM analysis.
+> **Key insight:** My single-model approach achieves performance competitive with multi-model ensemble solutions, while maintaining full interpretability through Grad-CAM analysis.
 
 ---
 
@@ -410,7 +410,7 @@ This confirms that the Grad-CAM visualizations are not artifacts — the model g
 
 ```bash
 # Clone the repository
-git clone https://github.com/Hakim78/CNN_Cancer_classification.git
+git clone https://github.com/Hakim78/histopathologic-cancer-detection.git
 cd CNN_Cancer_classification
 
 # Create a virtual environment
@@ -534,7 +534,7 @@ CNN_Cancer_classification/
 
 5. **Test Time Augmentation is free performance.** TTA with 5 augmentations added +3.4 basis points to AUC with no additional training cost. For medical applications where every fraction of a percent matters, TTA is a no-brainer.
 
-6. **Calibration matters in clinical settings.** A model that says "90% cancer" should be right 90% of the time. Our Brier Score of 0.0110 confirms well-calibrated probabilities, making the model suitable for clinical decision support.
+6. **Calibration matters in clinical settings.** A model that says "90% cancer" should be right 90% of the time. The Brier Score of 0.0110 confirms well-calibrated probabilities, making the model suitable for clinical decision support.
 
 ---
 
@@ -555,13 +555,13 @@ CNN_Cancer_classification/
 If you find this work useful, please consider citing:
 
 ```bibtex
-@misc{hakim2025histocancer,
+@misc{djaalal2026histocancer,
   title     = {Histopathologic Cancer Detection with ConvNeXt:
                Top 1\% Performance with Full Interpretability},
-  author    = {Hakim},
-  year      = {2025},
+  author    = {Djaalal, Hakim},
+  year      = {2026},
   publisher = {GitHub},
-  url       = {https://github.com/Hakim78/CNN_Cancer_classification}
+  url       = {https://github.com/Hakim78/histopathologic-cancer-detection}
 }
 ```
 
@@ -599,10 +599,9 @@ If you find this work useful, please consider citing:
 
 <div align="center">
 
-**Hakim**
+**Hakim Djaalal**
 
-*Full-Stack & AI Developer @ SP Formation*
-*Master Big Data & AI — IPSSI*
+*Master's in Big Data & AI Development — IPSSI*
 
 [![GitHub](https://img.shields.io/badge/GitHub-Hakim78-181717?style=for-the-badge&logo=github)](https://github.com/Hakim78)
 [![HuggingFace](https://img.shields.io/badge/🤗_HuggingFace-hakim78-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78)
@@ -615,7 +614,7 @@ If you find this work useful, please consider citing:
 
 **If you found this project useful, please consider giving it a ⭐**
 
-<a href="https://github.com/Hakim78/CNN_Cancer_classification/stargazers">
+<a href="https://github.com/Hakim78/histopathologic-cancer-detection/stargazers">
 <img src="https://img.shields.io/github/stars/Hakim78/CNN_Cancer_classification?style=social" alt="GitHub Stars"/>
 </a>
 

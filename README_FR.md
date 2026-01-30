@@ -137,7 +137,7 @@ Ce projet utilise le jeu de données **PatchCamelyon (PCam)** de la compétition
 | **Split entraînement** | 176 020 (80%) — stratifié |
 | **Split validation** | 44 005 (20%) — stratifié |
 
-> **Note :** Dans PatchCamelyon, un label positif indique que la **région centrale de 32×32 pixels** contient au moins un pixel de tissu tumoral. C'est une contrainte de domaine essentielle qui a influencé notre stratégie d'augmentation et la validation Grad-CAM.
+> **Note :** Dans PatchCamelyon, un label positif indique que la **région centrale de 32×32 pixels** contient au moins un pixel de tissu tumoral. C'est une contrainte de domaine essentielle qui a influencé ma stratégie d'augmentation et la validation Grad-CAM.
 
 ---
 
@@ -189,7 +189,7 @@ Ce projet utilise le jeu de données **PatchCamelyon (PCam)** de la compétition
 
 ## 🔄 Augmentation des données
 
-Nous utilisons un **pipeline d'augmentation intensif** construit avec [Albumentations](https://albumentations.ai/) pour améliorer la généralisation et prévenir le surapprentissage sur les patches de 96×96 pixels.
+J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations](https://albumentations.ai/) pour améliorer la généralisation et prévenir le surapprentissage sur les patches de 96×96 pixels.
 
 ### Pipeline d'augmentation
 
@@ -330,7 +330,7 @@ Nous utilisons un **pipeline d'augmentation intensif** construit avec [Albumenta
 
 ## 🔍 Interprétabilité et explicabilité
 
-L'interprétabilité est une pierre angulaire de ce projet. En imagerie médicale, comprendre **pourquoi** un modèle fait une prédiction est aussi important que la prédiction elle-même. Nous employons trois méthodes d'explicabilité complémentaires.
+L'interprétabilité est une pierre angulaire de ce projet. En imagerie médicale, comprendre **pourquoi** un modèle fait une prédiction est aussi important que la prédiction elle-même. J'emploie trois méthodes d'explicabilité complémentaires.
 
 ### Visualisation Grad-CAM
 
@@ -348,7 +348,7 @@ Le Gradient-weighted Class Activation Mapping (Grad-CAM) met en évidence les r�
 
 ### Validation de l'attention centrale PCam
 
-Les labels du jeu de données PCam sont déterminés par les **32×32 pixels centraux** de chaque patch 96×96. Nous validons que le modèle a appris cette contrainte de domaine.
+Les labels du jeu de données PCam sont déterminés par les **32×32 pixels centraux** de chaque patch 96×96. Je valide que le modèle a appris cette contrainte de domaine.
 
 <div align="center">
 <img src="figures/gradcam/01_center_attention_analysis.png" alt="Analyse de l'attention centrale" width="85%"/>
@@ -364,7 +364,7 @@ Les labels du jeu de données PCam sont déterminés par les **32×32 pixels cen
 
 ### Analyse contrefactuelle
 
-Nous masquons les régions à forte attention et mesurons la chute de confiance de prédiction pour vérifier que le modèle s'appuie véritablement sur les zones mises en évidence.
+Je masque les régions à forte attention et mesure la chute de confiance de prédiction pour vérifier que le modèle s'appuie véritablement sur les zones mises en évidence.
 
 <div align="center">
 <img src="figures/gradcam/02_counterfactual_analysis.png" alt="Analyse contrefactuelle" width="85%"/>
@@ -393,9 +393,9 @@ Cela confirme que les visualisations Grad-CAM ne sont pas des artefacts — le m
 | B. S. Veeling et al. (baseline PCam) | 0.963 | — | 2018 | DenseNet, article original PCam |
 | Top solutions Kaggle (ensemble) | ~0.998–0.999 | — | 2019 | Ensembling lourd, modèles multiples |
 | EfficientNet-B3 (modèle unique) | ~0.995 | — | 2020 | Baseline modèle unique |
-| **Le nôtre (ConvNeXt-Tiny + TTA)** | **0.9983** | **98.67%** | **2025** | **Modèle unique, sans ensembling** |
+| **Le mien (ConvNeXt-Tiny + TTA)** | **0.9983** | **98.67%** | **2026** | **Modèle unique, sans ensembling** |
 
-> **Point clé :** Notre approche à modèle unique atteint des performances compétitives avec les solutions d'ensemble multi-modèles, tout en maintenant une interprétabilité complète via l'analyse Grad-CAM.
+> **Point clé :** Mon approche à modèle unique atteint des performances compétitives avec les solutions d'ensemble multi-modèles, tout en maintenant une interprétabilité complète via l'analyse Grad-CAM.
 
 ---
 
@@ -410,7 +410,7 @@ Cela confirme que les visualisations Grad-CAM ne sont pas des artefacts — le m
 
 ```bash
 # Cloner le dépôt
-git clone https://github.com/Hakim78/CNN_Cancer_classification.git
+git clone https://github.com/Hakim78/histopathologic-cancer-detection.git
 cd CNN_Cancer_classification
 
 # Créer un environnement virtuel
@@ -534,7 +534,7 @@ CNN_Cancer_classification/
 
 5. **Le Test Time Augmentation est de la performance gratuite.** Le TTA avec 5 augmentations a ajouté +3.4 points de base à l'AUC sans coût d'entraînement supplémentaire. Pour les applications médicales où chaque fraction de pourcentage compte, le TTA est incontournable.
 
-6. **La calibration compte en milieu clinique.** Un modèle qui dit « 90% de cancer » devrait avoir raison 90% du temps. Notre score de Brier de 0.0110 confirme des probabilités bien calibrées, rendant le modèle adapté à l'aide à la décision clinique.
+6. **La calibration compte en milieu clinique.** Un modèle qui dit « 90% de cancer » devrait avoir raison 90% du temps. Le score de Brier de 0.0110 confirme des probabilités bien calibrées, rendant le modèle adapté à l'aide à la décision clinique.
 
 ---
 
@@ -555,13 +555,13 @@ CNN_Cancer_classification/
 Si vous trouvez ce travail utile, merci de citer :
 
 ```bibtex
-@misc{hakim2025histocancer,
+@misc{djaalal2026histocancer,
   title     = {Histopathologic Cancer Detection with ConvNeXt:
                Top 1\% Performance with Full Interpretability},
-  author    = {Hakim},
-  year      = {2025},
+  author    = {Djaalal, Hakim},
+  year      = {2026},
   publisher = {GitHub},
-  url       = {https://github.com/Hakim78/CNN_Cancer_classification}
+  url       = {https://github.com/Hakim78/histopathologic-cancer-detection}
 }
 ```
 
@@ -599,10 +599,9 @@ Si vous trouvez ce travail utile, merci de citer :
 
 <div align="center">
 
-**Hakim**
+**Hakim Djaalal**
 
-*Développeur Full-Stack & IA @ SP Formation*
-*Master Big Data & IA — IPSSI*
+*Mastère Dev Big Data & IA — IPSSI*
 
 [![GitHub](https://img.shields.io/badge/GitHub-Hakim78-181717?style=for-the-badge&logo=github)](https://github.com/Hakim78)
 [![HuggingFace](https://img.shields.io/badge/🤗_HuggingFace-hakim78-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78)
@@ -615,7 +614,7 @@ Si vous trouvez ce travail utile, merci de citer :
 
 **Si ce projet vous a été utile, pensez à lui donner une ⭐**
 
-<a href="https://github.com/Hakim78/CNN_Cancer_classification/stargazers">
+<a href="https://github.com/Hakim78/histopathologic-cancer-detection/stargazers">
 <img src="https://img.shields.io/github/stars/Hakim78/CNN_Cancer_classification?style=social" alt="GitHub Stars"/>
 </a>
 
