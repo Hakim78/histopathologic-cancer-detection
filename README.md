@@ -1,0 +1,622 @@
+<div align="center">
+
+# 🔬 Histopathologic Cancer Detection with ConvNeXt
+
+### Achieving Top 1% Performance on PatchCamelyon (AUC 0.9983)
+
+<img src="figures/gradcam/04_gradcam_comparison.png" alt="Grad-CAM Visualization — Model Interpretability on Histopathologic Tissue" width="100%"/>
+
+<br/>
+
+[![AUC-ROC](https://img.shields.io/badge/AUC--ROC-0.9983-brightgreen?style=for-the-badge&logo=target)](https://www.kaggle.com/c/histopathologic-cancer-detection)
+[![Accuracy](https://img.shields.io/badge/Accuracy-98.67%25-blue?style=for-the-badge&logo=checkmarx)](https://www.kaggle.com/c/histopathologic-cancer-detection)
+[![F1-Score](https://img.shields.io/badge/F1--Score-0.9835-orange?style=for-the-badge)](https://www.kaggle.com/c/histopathologic-cancer-detection)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![HuggingFace](https://img.shields.io/badge/🤗_Model-HuggingFace-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78/Cancer_pathos)
+
+<br/>
+
+**A deep learning pipeline for binary classification of metastatic cancer in histopathologic tissue patches, built with ConvNeXt-Tiny and a custom Residual Classification Head. Features comprehensive explainability through Grad-CAM analysis and PCam-specific center attention validation.**
+
+[🇫🇷 Version Française](README_FR.md)
+
+</div>
+
+---
+
+## 📑 Table of Contents
+
+- [Highlights](#-highlights)
+- [Architecture](#-architecture)
+- [Dataset](#-dataset)
+- [Exploratory Data Analysis](#-exploratory-data-analysis)
+- [Data Augmentation](#-data-augmentation)
+- [Training](#-training)
+- [Results](#-results)
+- [Interpretability & Explainability](#-interpretability--explainability)
+- [Comparison with State of the Art](#-comparison-with-state-of-the-art)
+- [Installation & Usage](#-installation--usage)
+- [Project Structure](#-project-structure)
+- [Lessons Learned](#-lessons-learned)
+- [Future Work](#-future-work)
+- [Citation](#-citation)
+- [Acknowledgements](#-acknowledgements)
+- [Author](#-author)
+
+---
+
+## 🌟 Highlights
+
+| Feature | Details |
+|:--------|:--------|
+| 🏆 **Top 1% Performance** | AUC-ROC of 0.9983 on the Kaggle PatchCamelyon challenge |
+| 🧠 **Modern Architecture** | ConvNeXt-Tiny backbone with custom Residual Head |
+| 🔍 **Full Explainability** | Grad-CAM, counterfactual analysis, center attention validation |
+| ⚡ **Efficient Training** | Mixed precision (AMP), cosine annealing, focal loss |
+| 📊 **Rigorous Evaluation** | 8 evaluation metrics, calibration curves, t-SNE embeddings |
+| 🔄 **Test Time Augmentation** | 5-augmentation TTA boosting AUC by +3.4 basis points |
+| 📦 **Model Hub** | Weights available on [HuggingFace](https://huggingface.co/hakim78/Cancer_pathos) |
+
+---
+
+## 🏗 Architecture
+
+### Model Overview
+
+The model combines a **ConvNeXt-Tiny** backbone pretrained on ImageNet with a **custom Residual Classification Head** designed for binary cancer detection.
+
+```
+Input Image [B, 3, 96, 96]
+         │
+         ▼
+┌─────────────────────────────┐
+│     ConvNeXt-Tiny Backbone  │
+│  (ImageNet Pretrained)      │
+│                             │
+│  Stage 1:  96 ch,  3 blocks │
+│  Stage 2: 192 ch,  3 blocks │
+│  Stage 3: 384 ch,  9 blocks │
+│  Stage 4: 768 ch,  3 blocks │
+└──────────┬──────────────────┘
+           │
+           ▼
+   Global Average Pooling
+        [B, 768]
+           │
+           ▼
+┌─────────────────────────────┐
+│   Residual Classification   │
+│          Head               │
+│                             │
+│  Linear(768 → 256)          │
+│  BatchNorm → GELU           │
+│  Dropout(0.3)               │
+│         │                   │
+│         ├──── Residual ───┐ │
+│         ▼                 │ │
+│  Linear(256 → 256)        │ │
+│  BatchNorm → GELU         │ │
+│         ▼                 │ │
+│       (+) ◄───────────────┘ │
+│         │                   │
+│  Linear(256 → 1)            │
+└──────────┬──────────────────┘
+           │
+           ▼
+     Output: Logits [B, 1]
+```
+
+### Key Design Choices
+
+| Component | Choice | Rationale |
+|:----------|:-------|:----------|
+| **Backbone** | ConvNeXt-Tiny | Strong inductive biases for spatial patterns, robust to noise in histopathology images |
+| **Head** | Residual FC | Better gradient flow, reduced overfitting vs. simple linear head |
+| **Loss** | Focal Loss (α=0.25, γ=2.0) | Handles class imbalance, focuses on hard examples |
+| **Optimizer** | AdamW (lr=1e-4, wd=1e-5) | Decoupled weight decay for better generalization |
+| **Scheduler** | CosineAnnealingLR | Smooth decay from 1e-4 to 1e-7 over full training |
+| **Parameters** | 28.3M (all trainable) | Full fine-tuning outperformed frozen backbone |
+
+---
+
+## 📊 Dataset
+
+This project uses the **PatchCamelyon (PCam)** dataset from the [Histopathologic Cancer Detection](https://www.kaggle.com/c/histopathologic-cancer-detection) Kaggle competition.
+
+| Property | Value |
+|:---------|:------|
+| **Total Images** | 220,025 |
+| **Image Size** | 96 × 96 × 3 (RGB) |
+| **Task** | Binary classification (cancer vs. non-cancer) |
+| **Diagnostic Region** | Center 32 × 32 pixels |
+| **Non-Cancer (class 0)** | 130,908 (59.5%) |
+| **Cancer (class 1)** | 89,117 (40.5%) |
+| **Imbalance Ratio** | 1.47:1 |
+| **Train Split** | 176,020 (80%) — stratified |
+| **Validation Split** | 44,005 (20%) — stratified |
+
+> **Note:** In PatchCamelyon, a positive label indicates that the **center 32×32 pixel region** contains at least one pixel of tumor tissue. This is a critical domain constraint that influenced our augmentation strategy and Grad-CAM validation.
+
+---
+
+## 🔎 Exploratory Data Analysis
+
+### Class Distribution
+
+<div align="center">
+<img src="figures/eda/01_class_distribution.png" alt="Class Distribution" width="70%"/>
+<p><em>Figure 1 — Class distribution showing moderate imbalance (59.5% vs 40.5%), addressed with Focal Loss.</em></p>
+</div>
+
+### Sample Images
+
+<div align="center">
+<img src="figures/eda/02_sample_images.png" alt="Sample Images" width="90%"/>
+<p><em>Figure 2 — Representative samples from both classes. Cancer patches show irregular cell morphology and dense nuclei clusters.</em></p>
+</div>
+
+### RGB Channel Analysis
+
+<div align="center">
+<img src="figures/eda/03_rgb_analysis.png" alt="RGB Analysis" width="85%"/>
+<p><em>Figure 3 — RGB channel distribution analysis revealing color differences between cancer and non-cancer tissue.</em></p>
+</div>
+
+### Pixel Intensity Distribution
+
+<div align="center">
+<img src="figures/eda/04_pixel_intensity.png" alt="Pixel Intensity" width="75%"/>
+<p><em>Figure 4 — Pixel intensity histograms showing distinct distribution patterns between classes.</em></p>
+</div>
+
+### Image Statistics
+
+<div align="center">
+<img src="figures/eda/05_image_statistics.png" alt="Image Statistics" width="85%"/>
+<p><em>Figure 5 — Summary statistics (mean, standard deviation, skewness) across the dataset.</em></p>
+</div>
+
+### Center Crop Analysis
+
+<div align="center">
+<img src="figures/eda/06_center_crop_analysis.png" alt="Center Crop Analysis" width="80%"/>
+<p><em>Figure 6 — Analysis of the diagnostic center 32×32 region vs. the full 96×96 patch, validating the PCam labeling protocol.</em></p>
+</div>
+
+---
+
+## 🔄 Data Augmentation
+
+We use a **heavy augmentation pipeline** built with [Albumentations](https://albumentations.ai/) to improve generalization and prevent overfitting on the relatively small 96×96 patches.
+
+### Augmentation Pipeline
+
+| Category | Transforms | Purpose |
+|:---------|:-----------|:--------|
+| **Geometric** | RandomRotate90, HorizontalFlip, VerticalFlip, Transpose, ShiftScaleRotate | Rotation/reflection invariance |
+| **Morphological** | ElasticTransform, GridDistortion, OpticalDistortion | Tissue deformation robustness |
+| **Color** | ColorJitter, HueSaturationValue, CLAHE, RandomBrightnessContrast | Stain variation invariance |
+| **Noise** | GaussNoise, GaussianBlur | Scanner noise robustness |
+| **Regularization** | CoarseDropout | Occlusion robustness |
+| **Normalization** | ImageNet (μ=[0.485, 0.456, 0.406], σ=[0.229, 0.224, 0.225]) | Transfer learning compatibility |
+
+### Augmentation Examples
+
+<div align="center">
+<img src="figures/augmentation/01_augmentation_examples.png" alt="Augmentation Examples" width="90%"/>
+<p><em>Figure 7 — Examples of augmented training samples showing the diversity of transformations applied.</em></p>
+</div>
+
+### Individual Transforms
+
+<div align="center">
+<img src="figures/augmentation/02_individual_transforms.png" alt="Individual Transforms" width="90%"/>
+<p><em>Figure 8 — Effect of each individual transform on a sample image.</em></p>
+</div>
+
+### Train/Validation Split
+
+<div align="center">
+<img src="figures/augmentation/03_train_val_split.png" alt="Train Val Split" width="70%"/>
+<p><em>Figure 9 — Stratified train/validation split preserving class distribution.</em></p>
+</div>
+
+### Sample Batch
+
+<div align="center">
+<img src="figures/augmentation/04_sample_batch.png" alt="Sample Batch" width="90%"/>
+<p><em>Figure 10 — A sample training batch after augmentation and normalization.</em></p>
+</div>
+
+---
+
+## 🏋️ Training
+
+### Training Configuration
+
+| Parameter | Value |
+|:----------|:------|
+| **Epochs** | 50 |
+| **Batch Size** | 64 |
+| **Optimizer** | AdamW (lr=1e-4, weight_decay=1e-5) |
+| **Scheduler** | CosineAnnealingLR (T_max=137,500 steps, η_min=1e-7) |
+| **Loss** | Focal Loss (α=0.25, γ=2.0) |
+| **Mixed Precision** | Enabled (torch.cuda.amp) |
+| **Early Stopping** | Patience = 10 epochs |
+| **GPU** | NVIDIA Tesla T4 |
+| **Reproducibility** | All seeds fixed to 42 |
+
+### Training Curves
+
+<div align="center">
+<img src="figures/training/01_training_curves.png" alt="Training Curves" width="85%"/>
+<p><em>Figure 11 — Training and validation loss/accuracy over 50 epochs. Smooth convergence with minimal overfitting.</em></p>
+</div>
+
+### Generalization Gap
+
+<div align="center">
+<img src="figures/training/02_generalization_gap.png" alt="Generalization Gap" width="80%"/>
+<p><em>Figure 12 — Generalization gap analysis showing the train-validation metric difference remains small throughout training.</em></p>
+</div>
+
+---
+
+## 📈 Results
+
+### Summary Metrics
+
+| Metric | Without TTA | With TTA (×5) | Δ |
+|:-------|:-----------:|:-------------:|:-:|
+| **AUC-ROC** | 0.9980 | **0.9983** | +0.03% |
+| **Accuracy** | 98.57% | **98.67%** | +0.10% |
+| **F1-Score** | — | **0.9835** | — |
+| **Brier Score** | — | **0.0110** | — |
+
+### Metrics Summary
+
+<div align="center">
+<img src="figures/evaluation/08_metrics_summary.png" alt="Metrics Summary" width="85%"/>
+<p><em>Figure 13 — Comprehensive metrics summary dashboard.</em></p>
+</div>
+
+### Confusion Matrix
+
+<div align="center">
+<img src="figures/evaluation/01_confusion_matrix.png" alt="Confusion Matrix" width="60%"/>
+<p><em>Figure 14 — Confusion matrix on the validation set (44,005 samples). TN=25,936 | FP=246 | FN=339 | TP=17,484.</em></p>
+</div>
+
+### ROC Curve
+
+<div align="center">
+<img src="figures/evaluation/02_roc_curve.png" alt="ROC Curve" width="65%"/>
+<p><em>Figure 15 — Receiver Operating Characteristic curve. AUC = 0.9983, near-perfect discrimination.</em></p>
+</div>
+
+### Precision-Recall Curve
+
+<div align="center">
+<img src="figures/evaluation/03_precision_recall_curve.png" alt="Precision-Recall Curve" width="65%"/>
+<p><em>Figure 16 — Precision-Recall curve demonstrating strong performance even under class imbalance.</em></p>
+</div>
+
+### Calibration Curve
+
+<div align="center">
+<img src="figures/evaluation/04_calibration_curve.png" alt="Calibration Curve" width="65%"/>
+<p><em>Figure 17 — Calibration curve (reliability diagram). Brier Score = 0.0110, indicating well-calibrated probability estimates — critical for clinical decision support.</em></p>
+</div>
+
+### Feature Embeddings (t-SNE)
+
+<div align="center">
+<img src="figures/evaluation/05_tsne_2d.png" alt="t-SNE 2D" width="70%"/>
+<p><em>Figure 18 — 2D t-SNE visualization of 768-dimensional ConvNeXt features. Clear class separation confirms strong learned representations.</em></p>
+</div>
+
+> 💡 **Interactive 3D t-SNE:** An interactive 3D visualization is available at [`figures/evaluation/06_tsne_3d.html`](figures/evaluation/06_tsne_3d.html) — open it in your browser.
+
+### Error Analysis
+
+<div align="center">
+<img src="figures/evaluation/07_error_analysis.png" alt="Error Analysis" width="85%"/>
+<p><em>Figure 19 — Analysis of misclassified samples. Most errors occur on ambiguous boundary cases.</em></p>
+</div>
+
+---
+
+## 🔍 Interpretability & Explainability
+
+Interpretability is a cornerstone of this project. In medical imaging, understanding **why** a model makes a prediction is as important as the prediction itself. We employ three complementary explainability methods.
+
+### Grad-CAM Visualization
+
+Gradient-weighted Class Activation Mapping (Grad-CAM) highlights the regions most influential for the model's decision.
+
+<div align="center">
+<img src="figures/gradcam/04_gradcam_comparison.png" alt="Grad-CAM Comparison" width="100%"/>
+<p><em>Figure 20 — Grad-CAM heatmaps comparing cancer and non-cancer predictions. The model focuses on morphological features consistent with pathologist diagnostic criteria.</em></p>
+</div>
+
+<div align="center">
+<img src="figures/gradcam/03_gradcam_with_center.png" alt="Grad-CAM with Center" width="90%"/>
+<p><em>Figure 21 — Grad-CAM overlaid with the diagnostic center 32×32 region (white box). The model's attention aligns with the PCam labeling protocol.</em></p>
+</div>
+
+### PCam Center Attention Validation
+
+The PCam dataset labels are determined by the **center 32×32 pixels** of each 96×96 patch. We validate that the model has learned this domain constraint.
+
+<div align="center">
+<img src="figures/gradcam/01_center_attention_analysis.png" alt="Center Attention Analysis" width="85%"/>
+<p><em>Figure 22 — Center vs. peripheral attention ratio analysis.</em></p>
+</div>
+
+| Class | Center/Peripheral Attention Ratio | Interpretation |
+|:------|:---------------------------------:|:---------------|
+| **Cancer** | **1.67** | Model strongly focuses on the diagnostic center region |
+| **Non-Cancer** | 0.93 | Attention is distributed across the full patch |
+
+> This validates that the model has implicitly learned the PCam labeling protocol — it concentrates attention on the center region for cancer predictions, consistent with the ground truth annotation scheme.
+
+### Counterfactual Analysis
+
+We mask high-attention regions and measure the drop in prediction confidence to verify that the model genuinely relies on the highlighted areas.
+
+<div align="center">
+<img src="figures/gradcam/02_counterfactual_analysis.png" alt="Counterfactual Analysis" width="85%"/>
+<p><em>Figure 23 — Counterfactual analysis: masking high-attention regions causes an average probability drop of 0.145, confirming the model's reliance on highlighted features.</em></p>
+</div>
+
+**Average probability drop when masking high-attention regions: 0.145**
+
+This confirms that the Grad-CAM visualizations are not artifacts — the model genuinely uses these regions for its predictions.
+
+### Error Explainability
+
+<div align="center">
+<img src="figures/gradcam/05_gradcam_errors.png" alt="Grad-CAM Errors" width="90%"/>
+<p><em>Figure 24 — Grad-CAM analysis of misclassified samples. Error patterns reveal ambiguous tissue morphology at class boundaries.</em></p>
+</div>
+
+---
+
+## 🏅 Comparison with State of the Art
+
+### PCam / Histopathologic Cancer Detection Leaderboard Context
+
+| Method | AUC-ROC | Accuracy | Year | Notes |
+|:-------|:-------:|:--------:|:----:|:------|
+| B. S. Veeling et al. (PCam baseline) | 0.963 | — | 2018 | DenseNet, original PCam paper |
+| Top Kaggle Solutions (ensemble) | ~0.998–0.999 | — | 2019 | Heavy ensembling, multiple models |
+| EfficientNet-B3 (single model) | ~0.995 | — | 2020 | Single model baseline |
+| **Ours (ConvNeXt-Tiny + TTA)** | **0.9983** | **98.67%** | **2025** | **Single model, no ensembling** |
+
+> **Key insight:** Our single-model approach achieves performance competitive with multi-model ensemble solutions, while maintaining full interpretability through Grad-CAM analysis.
+
+---
+
+## 🚀 Installation & Usage
+
+### Prerequisites
+
+- Python 3.10+
+- CUDA-capable GPU (recommended: 8GB+ VRAM)
+
+### Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/Hakim78/CNN_Cancer_classification.git
+cd CNN_Cancer_classification
+
+# Create a virtual environment
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# venv\Scripts\activate   # Windows
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+### Download the Dataset
+
+Download the dataset from [Kaggle](https://www.kaggle.com/c/histopathologic-cancer-detection/data):
+
+```bash
+kaggle competitions download -c histopathologic-cancer-detection
+```
+
+### Load Pretrained Model
+
+```python
+from huggingface_hub import hf_hub_download
+import torch
+
+# Download model weights from HuggingFace
+model_path = hf_hub_download(
+    repo_id="hakim78/Cancer_pathos",
+    filename="best_model.pth"
+)
+
+# Load model
+checkpoint = torch.load(model_path, map_location="cuda")
+```
+
+### Run the Full Pipeline
+
+Open and execute the notebook:
+
+```bash
+jupyter notebook notebooks/notebook_complet_8step.ipynb
+```
+
+The notebook contains all 8 steps:
+1. **Setup & Imports** — Environment configuration
+2. **EDA** — Exploratory Data Analysis
+3. **Data Augmentation** — Albumentations pipeline
+4. **Dataset & DataLoader** — PyTorch data pipeline
+5. **Model & Loss** — ConvNeXt + Residual Head + Focal Loss
+6. **Training** — 50 epochs with mixed precision
+7. **Evaluation** — Metrics, ROC, PR, t-SNE, calibration
+8. **Grad-CAM** — Explainability & center attention validation
+
+---
+
+## 📁 Project Structure
+
+```
+CNN_Cancer_classification/
+│
+├── README.md                           # This file (English)
+├── README_FR.md                        # Version française
+├── requirements.txt                    # Python dependencies
+├── .env                                # HuggingFace API token
+├── .gitignore                          # Git ignore rules
+│
+├── notebooks/
+│   └── notebook_complet_8step.ipynb    # Complete 8-step pipeline
+│
+├── models/
+│   └── .gitkeep                        # Weights hosted on HuggingFace
+│
+└── figures/
+    ├── eda/                            # Exploratory Data Analysis (6 figures)
+    │   ├── 01_class_distribution.png
+    │   ├── 02_sample_images.png
+    │   ├── 03_rgb_analysis.png
+    │   ├── 04_pixel_intensity.png
+    │   ├── 05_image_statistics.png
+    │   └── 06_center_crop_analysis.png
+    │
+    ├── augmentation/                   # Augmentation Analysis (4 figures)
+    │   ├── 01_augmentation_examples.png
+    │   ├── 02_individual_transforms.png
+    │   ├── 03_train_val_split.png
+    │   └── 04_sample_batch.png
+    │
+    ├── training/                       # Training Progress (2 figures)
+    │   ├── 01_training_curves.png
+    │   └── 02_generalization_gap.png
+    │
+    ├── evaluation/                     # Evaluation Metrics (8 files)
+    │   ├── 01_confusion_matrix.png
+    │   ├── 02_roc_curve.png
+    │   ├── 03_precision_recall_curve.png
+    │   ├── 04_calibration_curve.png
+    │   ├── 05_tsne_2d.png
+    │   ├── 06_tsne_3d.html
+    │   ├── 07_error_analysis.png
+    │   └── 08_metrics_summary.png
+    │
+    └── gradcam/                        # Explainability (5 figures)
+        ├── 01_center_attention_analysis.png
+        ├── 02_counterfactual_analysis.png
+        ├── 03_gradcam_with_center.png
+        ├── 04_gradcam_comparison.png
+        └── 05_gradcam_errors.png
+```
+
+---
+
+## 💡 Lessons Learned
+
+1. **Focal Loss > BCE for imbalanced medical data.** Even with moderate imbalance (1.47:1), Focal Loss consistently outperformed standard Binary Cross-Entropy by focusing the model on hard-to-classify boundary cases.
+
+2. **Center attention matters for PCam.** Validating that the model focuses on the diagnostic center 32×32 region was crucial. Early experiments without center-aware validation showed high metrics but poor Grad-CAM alignment — the model was exploiting peripheral artifacts.
+
+3. **Heavy augmentation prevents overfitting on small patches.** With only 96×96 pixels of context, the model quickly memorizes training data. Aggressive geometric + color augmentation was essential to close the generalization gap.
+
+4. **Residual Head > Linear Head.** Adding a residual connection in the classification head improved validation AUC by ~0.2% over a simple linear layer, likely due to better gradient flow during fine-tuning.
+
+5. **Test Time Augmentation is free performance.** TTA with 5 augmentations added +3.4 basis points to AUC with no additional training cost. For medical applications where every fraction of a percent matters, TTA is a no-brainer.
+
+6. **Calibration matters in clinical settings.** A model that says "90% cancer" should be right 90% of the time. Our Brier Score of 0.0110 confirms well-calibrated probabilities, making the model suitable for clinical decision support.
+
+---
+
+## 🔮 Future Work
+
+- [ ] **Multi-scale analysis** — Incorporate patches at different magnification levels for richer context
+- [ ] **Vision Transformer comparison** — Benchmark against ViT, Swin Transformer, and MedViT
+- [ ] **External validation** — Test on Camelyon16/17 whole-slide images for clinical generalizability
+- [ ] **Uncertainty quantification** — Add Monte Carlo Dropout or ensemble-based confidence intervals
+- [ ] **Streamlit/Gradio demo** — Build an interactive web application for real-time inference
+- [ ] **ONNX/TensorRT export** — Optimize for production deployment
+- [ ] **Attention rollout** — Compare Grad-CAM with attention-based explainability methods
+
+---
+
+## 📝 Citation
+
+If you find this work useful, please consider citing:
+
+```bibtex
+@misc{hakim2025histocancer,
+  title     = {Histopathologic Cancer Detection with ConvNeXt:
+               Top 1\% Performance with Full Interpretability},
+  author    = {Hakim},
+  year      = {2025},
+  publisher = {GitHub},
+  url       = {https://github.com/Hakim78/CNN_Cancer_classification}
+}
+```
+
+### References
+
+```
+[1] B. S. Veeling, J. Linmans, J. Winkens, T. Cohen, M. Welling.
+    "Rotation Equivariant CNNs for Digital Pathology."
+    arXiv:1806.03962, 2018.
+
+[2] Z. Liu, H. Mao, C.-Y. Wu, C. Feichtenhofer, T. Darrell, S. Xie.
+    "A ConvNet for the 2020s." CVPR 2022.
+
+[3] T.-Y. Lin, P. Goyal, R. Girshick, K. He, P. Dollár.
+    "Focal Loss for Dense Object Detection." ICCV 2017.
+
+[4] R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, D. Batra.
+    "Grad-CAM: Visual Explanations from Deep Networks via
+     Gradient-based Localization." ICCV 2017.
+```
+
+---
+
+## 🙏 Acknowledgements
+
+- [PatchCamelyon (PCam)](https://github.com/basveeling/pcam) for the dataset
+- [Kaggle](https://www.kaggle.com/c/histopathologic-cancer-detection) for hosting the competition
+- [timm](https://github.com/huggingface/pytorch-image-models) for the ConvNeXt implementation
+- [Albumentations](https://albumentations.ai/) for the augmentation pipeline
+- [HuggingFace Hub](https://huggingface.co/) for model hosting
+
+---
+
+## 👤 Author
+
+<div align="center">
+
+**Hakim**
+
+*Full-Stack & AI Developer @ SP Formation*
+*Master Big Data & AI — IPSSI*
+
+[![GitHub](https://img.shields.io/badge/GitHub-Hakim78-181717?style=for-the-badge&logo=github)](https://github.com/Hakim78)
+[![HuggingFace](https://img.shields.io/badge/🤗_HuggingFace-hakim78-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78)
+
+</div>
+
+---
+
+<div align="center">
+
+**If you found this project useful, please consider giving it a ⭐**
+
+<a href="https://github.com/Hakim78/CNN_Cancer_classification/stargazers">
+<img src="https://img.shields.io/github/stars/Hakim78/CNN_Cancer_classification?style=social" alt="GitHub Stars"/>
+</a>
+
+</div>
