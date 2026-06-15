@@ -1,0 +1,24 @@
+{
+  "n_passes": 30,
+  "n_samples": 2000,
+  "accuracy": 0.982,
+  "B1": {
+    "std_correct": 0.008583880960941315,
+    "std_error": 0.015961267054080963,
+    "ratio": 1.859446406364441,
+    "mannwhitney_p": 7.263675594689887e-13,
+    "welch_p": 6.129844944448446e-15
+  },
+  "B2": {
+    "std_ambiguous": 0.013852567411959171,
+    "n_ambiguous": 69,
+    "std_extreme": 0.006789879873394966,
+    "n_extreme": 1600
+  },
+  "B3": {
+    "threshold_std_p90": 0.016915740445256233,
+    "pct_flagged": 10.0,
+    "pct_errors_among_flagged": 8.5,
+    "pct_errors_captured": 47.22222222222222
+  }
+}

@@ -364,6 +364,27 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 ---
 
+## 🎲 Quantification de l'incertitude (MC Dropout)
+
+Pour estimer l'incertitude épistémique, j'applique le Monte Carlo Dropout sur le modèle v2 (test verrouillé) : à l'inférence, les couches de dropout restent actives (les BatchNorm et LayerNorm restent figées en mode eval) et le modèle est exécuté 30 fois par patch. La moyenne des 30 sorties sigmoïde donne la prédiction, et leur écart-type donne l'incertitude.
+
+Sur 2 000 patches du test verrouillé :
+
+- **L'incertitude est plus élevée sur les erreurs.** Les patches mal classés ont un écart-type prédictif moyen de 0,0160 contre 0,0086 pour les patches corrects (environ 1,86 fois plus, Mann-Whitney p < 1e-12).
+- **L'incertitude est maximale dans la zone ambiguë.** Les patches dont la probabilité moyenne tombe dans [0,3 ; 0,7] présentent environ 2 fois l'incertitude des extrêmes confiants ([0 ; 0,1] et [0,9 ; 1,0]), précisément là où la courbe de calibration montrait une légère sur-confiance.
+- **Un tri simple fonctionne.** Signaler les 10 % de patches les plus incertains (écart-type au-dessus du 90e percentile) capture 47 % des erreurs du modèle, et l'ensemble signalé est environ 5 fois plus dense en erreurs. Cela fonde un routage des cas incertains vers le pathologiste.
+
+<div align="center">
+<img src="figures_v2/uncertainty/02_uncertainty_vs_confidence.png" alt="Incertitude vs probabilité moyenne" width="70%"/>
+<p><em>Écart-type prédictif en fonction de la probabilité moyenne. L'incertitude est minimale aux extrêmes et maximale dans la zone ambiguë autour de 0,5, où se concentrent les erreurs (en rouge).</em></p>
+</div>
+
+**Limite (assumée).** Le dropout se situe dans la tête de classification, tandis que le backbone ConvNeXt reste déterministe (la stochastic depth et les LayerNorm restent en eval). Les écarts-types absolus sont donc faibles, et c'est la séparation relative (erreurs vs corrects, ambigu vs extrême), hautement significative, qui porte le signal.
+
+Code : [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analysis.py). Figures : [`figures_v2/uncertainty/`](figures_v2/uncertainty). Métriques : [`evaluation_pro/results/mc_dropout.json`](evaluation_pro/results/mc_dropout.json).
+
+---
+
 ## 🔍 Interprétabilité et explicabilité
 
 L'interprétabilité est une pierre angulaire de ce projet. En imagerie médicale, comprendre **pourquoi** un modèle fait une prédiction est aussi important que la prédiction elle-même. J'emploie trois méthodes d'explicabilité complémentaires.

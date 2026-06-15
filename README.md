@@ -364,6 +364,27 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 ---
 
+## 🎲 Uncertainty Quantification (MC Dropout)
+
+To estimate epistemic uncertainty, I apply Monte Carlo Dropout on the v2 (locked-test) model: at inference the dropout layers are kept active (BatchNorm and LayerNorm stay frozen in eval mode) and the model is run 30 times per patch. The mean of the 30 sigmoid outputs is the prediction, and their standard deviation is the uncertainty.
+
+On 2,000 locked-test patches:
+
+- **Uncertainty is higher on mistakes.** Misclassified patches have a mean predictive std of 0.0160 versus 0.0086 for correct ones (about 1.86x higher, Mann-Whitney p < 1e-12).
+- **Uncertainty peaks in the ambiguous zone.** Patches whose mean probability falls in [0.3, 0.7] carry about 2x the uncertainty of the confident extremes ([0, 0.1] and [0.9, 1.0]), exactly where the calibration curve showed mild over-confidence.
+- **A simple triage works.** Flagging the 10% most uncertain patches (std above the 90th percentile) captures 47% of the model's errors, and the flagged set is about 5x denser in errors. This supports routing uncertain cases to a pathologist.
+
+<div align="center">
+<img src="figures_v2/uncertainty/02_uncertainty_vs_confidence.png" alt="Uncertainty vs mean probability" width="70%"/>
+<p><em>Predictive standard deviation vs mean probability. Uncertainty is minimal at the extremes and maximal in the ambiguous zone around 0.5, where errors (red) concentrate.</em></p>
+</div>
+
+**Limitation (stated honestly).** The dropout sits in the classification head, while the ConvNeXt backbone stays deterministic (stochastic depth and LayerNorm remain in eval). The absolute std values are therefore small, so the informative signal is the relative separation (errors vs correct, ambiguous vs extreme), which is highly significant.
+
+Code: [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analysis.py). Figures: [`figures_v2/uncertainty/`](figures_v2/uncertainty). Metrics: [`evaluation_pro/results/mc_dropout.json`](evaluation_pro/results/mc_dropout.json).
+
+---
+
 ## 🔍 Interpretability & Explainability
 
 Interpretability is a cornerstone of this project. In medical imaging, understanding **why** a model makes a prediction is as important as the prediction itself. I employ three complementary explainability methods.
