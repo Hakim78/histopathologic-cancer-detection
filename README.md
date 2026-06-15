@@ -328,6 +328,42 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 ---
 
+## 🧪 Rigorous Re-evaluation (v2 — locked test set + 5-fold CV)
+
+> **Why a v2?** The metrics above (AUC 0.9983) were measured on the **validation split**, which also drove early-stopping — making them slightly optimistic. To report a defensible, publication-grade number, the model was re-evaluated with a **strictly locked test set** and **stratified 5-fold cross-validation**.
+
+**Protocol.** The dataset was split 70 % / 15 % / 15 % (stratified, seed 42). The **15 % test set (33,004 patches) is locked**: never used for training, epoch selection, or hyperparameter choice — opened only once for the final metrics. Robustness was first estimated by 5-fold cross-validation on the train+validation portion (identical hyperparameters, early-stopping on each fold's own validation).
+
+| Metric | 5-fold CV (mean ± σ) | Locked test — TTA ×5 | Test — no TTA |
+|:-------|:--------------------:|:--------------------:|:-------------:|
+| **AUC-ROC** | 0.9975 ± 0.0001 | **0.9979** | 0.9974 |
+| **Accuracy** | 0.9821 ± 0.0008 | **0.9847** | 0.9827 |
+| **F1-score** | 0.9778 ± 0.0010 | **0.9810** | 0.9787 |
+| **Brier Score** | 0.0212 ± 0.0005 | **0.0172** | 0.0183 |
+| **Sensitivity** | 0.9753 ± 0.0015 | **0.9794** | 0.9779 |
+| **Specificity** | 0.9867 ± 0.0006 | **0.9882** | 0.9860 |
+
+<div align="center">
+<img src="figures_v2/02_roc_cv_confidence.png" alt="ROC across 5 CV folds" width="90%"/>
+<p><em>ROC over the 5 cross-validation folds (mean AUC 0.9975 ± 0.0001). The right panel zooms the top-left corner, where the ±1σ confidence band becomes visible.</em></p>
+</div>
+
+<div align="center">
+<img src="figures_v2/04_confusion_matrix_test.png" alt="Confusion matrix on the locked test set" width="90%"/>
+<p><em>Confusion matrix on the locked test set (33,004 patches): TN=19,405 | FP=231 | FN=275 | TP=13,093 → sensitivity 97.94 %, specificity 98.82 %.</em></p>
+</div>
+
+<div align="center">
+<img src="figures_v2/03_calibration_reliability.png" alt="Calibration on the locked test set" width="65%"/>
+<p><em>Reliability diagram on the locked test set: Brier = 0.0172, ECE = 0.0449 — well-calibrated probability estimates.</em></p>
+</div>
+
+**TTA significance.** On the locked test set, TTA ×5 improves every metric; the gain is **statistically significant** (DeLong test on the AUC: z = 6.62, p < 10⁻⁴; paired bootstrap p < 0.05 for all six metrics) but **negligible in magnitude** (+0.0005 AUC). TTA is therefore retained as a robustness/calibration measure rather than a performance lever.
+
+> Full reproducible pipeline in [`evaluation_pro/`](evaluation_pro/): `cancer-eval-pro.ipynb` (3-way split → 5-fold CV → locked-test evaluation), `make_figures_pro.py` (publication figures), `significance_test.py` (DeLong + paired bootstrap).
+
+---
+
 ## 🔍 Interpretability & Explainability
 
 Interpretability is a cornerstone of this project. In medical imaging, understanding **why** a model makes a prediction is as important as the prediction itself. I employ three complementary explainability methods.
@@ -433,20 +469,50 @@ kaggle competitions download -c histopathologic-cancer-detection
 ### Load Pretrained Model
 
 ```python
-from huggingface_hub import hf_hub_download
-import torch
+from model import build_model
 
-# Download model weights from HuggingFace
-model_path = hf_hub_download(
-    repo_id="hakim78/Cancer_pathos",
-    filename="best_model.pth"
-)
-
-# Load model
-checkpoint = torch.load(model_path, map_location="cuda")
+# Automatically downloads weights from HuggingFace
+model = build_model(pretrained_weights=True)
 ```
 
-### Run the Full Pipeline
+### Training
+
+```bash
+# Quick start
+python main.py --data-path /path/to/histopathologic-cancer-detection
+
+# Full configuration
+python main.py \
+    --data-path /path/to/data \
+    --batch-size 64 \
+    --epochs 50 \
+    --lr 1e-4 \
+    --output-dir ./outputs
+
+# Or use the shell launcher
+bash train.sh
+```
+
+### Evaluation
+
+```bash
+python evaluate.py \
+    --model-path outputs/models/best_model.pth \
+    --data-path /path/to/data \
+    --output-dir outputs \
+    --tta
+```
+
+### Grad-CAM Explainability
+
+```bash
+python gradcam.py \
+    --model-path outputs/models/best_model.pth \
+    --data-path /path/to/data \
+    --output-dir outputs
+```
+
+### Run the Full Pipeline (Notebook)
 
 Open and execute the notebook:
 
@@ -473,9 +539,23 @@ CNN_Cancer_classification/
 │
 ├── README.md                           # This file (English)
 ├── README_FR.md                        # Version française
+├── LICENSE                             # MIT License
 ├── requirements.txt                    # Python dependencies
 ├── .env                                # HuggingFace API token
 ├── .gitignore                          # Git ignore rules
+│
+├── config.py                           # Configuration & hyperparameters
+├── model.py                            # CancerClassifier, ResidualHead, FocalLoss
+├── datasets.py                         # PCamDataset, TTADataset, transforms
+├── engine.py                           # train_one_epoch, validate
+├── utils.py                            # Visualization helpers, denormalize
+├── main.py                             # Training entry point (argparse CLI)
+├── evaluate.py                         # Evaluation pipeline (metrics, plots)
+├── gradcam.py                          # Grad-CAM explainability analysis
+├── train.sh                            # Shell launcher for training
+│
+├── Instructions.ipynb                  # Colab quickstart notebook
+├── CustomDataset.md                    # Usage guide for custom datasets
 │
 ├── notebooks/
 │   └── notebook_complet_8step.ipynb    # Complete 8-step pipeline

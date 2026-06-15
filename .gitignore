@@ -31,3 +31,18 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Personal / memoire-prep notes (private, not for the public repo)
+AUDIT_PARTIE2.md
+PATHOS_PRO.md
+notebook_content.txt
+nul
+
+# Claude Code local config
+.claude/
+
+# Downloaded / regenerable result bundles (figures live in evaluation_pro/figures)
+evaluation_pro/evaluation_pro_bundle/
+evaluation_pro/evaluation_pro_pro/
+**/notebookdf*.ipynb
+*.zip

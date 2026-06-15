@@ -328,6 +328,42 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 ---
 
+## 🧪 Ré-évaluation rigoureuse (v2 — test verrouillé + validation croisée 5 plis)
+
+> **Pourquoi une v2 ?** Les métriques ci-dessus (AUC 0,9983) ont été mesurées sur le **jeu de validation**, qui servait aussi à l'arrêt précoce — ce qui les rend légèrement optimistes. Pour rapporter un chiffre défendable et de niveau publication, le modèle a été ré-évalué avec un **jeu de test strictement verrouillé** et une **validation croisée stratifiée à 5 plis**.
+
+**Protocole.** Découpage 70 % / 15 % / 15 % (stratifié, seed 42). Le **jeu de test (15 %, 33 004 patchs) est verrouillé** : jamais utilisé pour l'entraînement, la sélection d'epoch ou le choix des hyperparamètres — ouvert une seule fois pour les métriques finales. La robustesse a d'abord été estimée par validation croisée 5 plis sur la portion entraînement+validation (hyperparamètres identiques, arrêt précoce sur la validation de chaque pli).
+
+| Métrique | CV 5 plis (moy. ± σ) | Test verrouillé — TTA ×5 | Test — sans TTA |
+|:---------|:--------------------:|:------------------------:|:---------------:|
+| **AUC-ROC** | 0,9975 ± 0,0001 | **0,9979** | 0,9974 |
+| **Précision (Accuracy)** | 0,9821 ± 0,0008 | **0,9847** | 0,9827 |
+| **F1-Score** | 0,9778 ± 0,0010 | **0,9810** | 0,9787 |
+| **Score de Brier** | 0,0212 ± 0,0005 | **0,0172** | 0,0183 |
+| **Sensibilité** | 0,9753 ± 0,0015 | **0,9794** | 0,9779 |
+| **Spécificité** | 0,9867 ± 0,0006 | **0,9882** | 0,9860 |
+
+<div align="center">
+<img src="figures_v2/02_roc_cv_confidence.png" alt="ROC sur les 5 plis de validation croisée" width="90%"/>
+<p><em>Courbes ROC sur les 5 plis (AUC moyenne 0,9975 ± 0,0001). Le panneau de droite agrandit le coin supérieur gauche, où la bande de confiance ±1σ devient visible.</em></p>
+</div>
+
+<div align="center">
+<img src="figures_v2/04_confusion_matrix_test.png" alt="Matrice de confusion sur le test verrouillé" width="90%"/>
+<p><em>Matrice de confusion sur le test verrouillé (33 004 patchs) : VN=19 405 | FP=231 | FN=275 | VP=13 093 → sensibilité 97,94 %, spécificité 98,82 %.</em></p>
+</div>
+
+<div align="center">
+<img src="figures_v2/03_calibration_reliability.png" alt="Calibration sur le test verrouillé" width="65%"/>
+<p><em>Diagramme de fiabilité sur le test verrouillé : Brier = 0,0172, ECE = 0,0449 — probabilités bien calibrées.</em></p>
+</div>
+
+**Significativité du TTA.** Sur le test verrouillé, le TTA ×5 améliore toutes les métriques ; le gain est **statistiquement significatif** (test de DeLong sur l'AUC : z = 6,62, p < 10⁻⁴ ; bootstrap apparié p < 0,05 pour les six métriques) mais **d'amplitude négligeable** (+0,0005 d'AUC). Le TTA est donc retenu comme mesure de robustesse/calibration plutôt que comme levier de performance.
+
+> Pipeline reproductible complet dans [`evaluation_pro/`](evaluation_pro/) : `cancer-eval-pro.ipynb` (découpage 3 voies → CV 5 plis → test verrouillé), `make_figures_pro.py` (figures publication), `significance_test.py` (DeLong + bootstrap apparié).
+
+---
+
 ## 🔍 Interprétabilité et explicabilité
 
 L'interprétabilité est une pierre angulaire de ce projet. En imagerie médicale, comprendre **pourquoi** un modèle fait une prédiction est aussi important que la prédiction elle-même. J'emploie trois méthodes d'explicabilité complémentaires.
@@ -433,20 +469,50 @@ kaggle competitions download -c histopathologic-cancer-detection
 ### Charger le modèle pré-entraîné
 
 ```python
-from huggingface_hub import hf_hub_download
-import torch
+from model import build_model
 
-# Télécharger les poids du modèle depuis HuggingFace
-model_path = hf_hub_download(
-    repo_id="hakim78/Cancer_pathos",
-    filename="best_model.pth"
-)
-
-# Charger le modèle
-checkpoint = torch.load(model_path, map_location="cuda")
+# Télécharge automatiquement les poids depuis HuggingFace
+model = build_model(pretrained_weights=True)
 ```
 
-### Exécuter le pipeline complet
+### Entraînement
+
+```bash
+# Démarrage rapide
+python main.py --data-path /chemin/vers/histopathologic-cancer-detection
+
+# Configuration complète
+python main.py \
+    --data-path /chemin/vers/data \
+    --batch-size 64 \
+    --epochs 50 \
+    --lr 1e-4 \
+    --output-dir ./outputs
+
+# Ou utiliser le lanceur shell
+bash train.sh
+```
+
+### Évaluation
+
+```bash
+python evaluate.py \
+    --model-path outputs/models/best_model.pth \
+    --data-path /chemin/vers/data \
+    --output-dir outputs \
+    --tta
+```
+
+### Explicabilité Grad-CAM
+
+```bash
+python gradcam.py \
+    --model-path outputs/models/best_model.pth \
+    --data-path /chemin/vers/data \
+    --output-dir outputs
+```
+
+### Exécuter le pipeline complet (Notebook)
 
 Ouvrez et exécutez le notebook :
 
@@ -473,9 +539,23 @@ CNN_Cancer_classification/
 │
 ├── README.md                           # Documentation (anglais)
 ├── README_FR.md                        # Ce fichier (français)
+├── LICENSE                             # Licence MIT
 ├── requirements.txt                    # Dépendances Python
 ├── .env                                # Token API HuggingFace
 ├── .gitignore                          # Règles Git ignore
+│
+├── config.py                           # Configuration et hyperparamètres
+├── model.py                            # CancerClassifier, ResidualHead, FocalLoss
+├── datasets.py                         # PCamDataset, TTADataset, transforms
+├── engine.py                           # train_one_epoch, validate
+├── utils.py                            # Helpers de visualisation, denormalize
+├── main.py                             # Point d'entrée entraînement (CLI argparse)
+├── evaluate.py                         # Pipeline d'évaluation (métriques, graphiques)
+├── gradcam.py                          # Analyse d'explicabilité Grad-CAM
+├── train.sh                            # Lanceur shell pour l'entraînement
+│
+├── Instructions.ipynb                  # Notebook quickstart Colab
+├── CustomDataset.md                    # Guide d'utilisation datasets personnalisés
 │
 ├── notebooks/
 │   └── notebook_complet_8step.ipynb    # Pipeline complète en 8 étapes
