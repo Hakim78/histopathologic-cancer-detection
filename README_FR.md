@@ -328,13 +328,13 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 ---
 
-## 🧪 Ré-évaluation rigoureuse (v2 — test verrouillé + validation croisée 5 plis)
+## 🧪 Ré-évaluation rigoureuse (v2, test verrouillé + validation croisée 5 plis)
 
-> **Pourquoi une v2 ?** Les métriques ci-dessus (AUC 0,9983) ont été mesurées sur le **jeu de validation**, qui servait aussi à l'arrêt précoce — ce qui les rend légèrement optimistes. Pour rapporter un chiffre défendable et de niveau publication, le modèle a été ré-évalué avec un **jeu de test strictement verrouillé** et une **validation croisée stratifiée à 5 plis**.
+> **Pourquoi une v2 ?** Les métriques ci-dessus (AUC 0,9983) ont été mesurées sur le **jeu de validation**, qui servait aussi à l'arrêt précoce, ce qui les rend légèrement optimistes. Pour rapporter un chiffre défendable et de niveau publication, le modèle a été ré-évalué avec un **jeu de test strictement verrouillé** et une **validation croisée stratifiée à 5 plis**.
 
-**Protocole.** Découpage 70 % / 15 % / 15 % (stratifié, seed 42). Le **jeu de test (15 %, 33 004 patchs) est verrouillé** : jamais utilisé pour l'entraînement, la sélection d'epoch ou le choix des hyperparamètres — ouvert une seule fois pour les métriques finales. La robustesse a d'abord été estimée par validation croisée 5 plis sur la portion entraînement+validation (hyperparamètres identiques, arrêt précoce sur la validation de chaque pli).
+**Protocole.** Découpage 70 % / 15 % / 15 % (stratifié, seed 42). Le **jeu de test (15 %, 33 004 patchs) est verrouillé** : jamais utilisé pour l'entraînement, la sélection d'epoch ou le choix des hyperparamètres, et ouvert une seule fois pour les métriques finales. La robustesse a d'abord été estimée par validation croisée 5 plis sur la portion entraînement+validation (hyperparamètres identiques, arrêt précoce sur la validation de chaque pli).
 
-| Métrique | CV 5 plis (moy. ± σ) | Test verrouillé — TTA ×5 | Test — sans TTA |
+| Métrique | CV 5 plis (moy. ± σ) | Test verrouillé, TTA ×5 | Test, sans TTA |
 |:---------|:--------------------:|:------------------------:|:---------------:|
 | **AUC-ROC** | 0,9975 ± 0,0001 | **0,9979** | 0,9974 |
 | **Précision (Accuracy)** | 0,9821 ± 0,0008 | **0,9847** | 0,9827 |
@@ -350,17 +350,17 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 <div align="center">
 <img src="figures_v2/04_confusion_matrix_test.png" alt="Matrice de confusion sur le test verrouillé" width="90%"/>
-<p><em>Matrice de confusion sur le test verrouillé (33 004 patchs) : VN=19 405 | FP=231 | FN=275 | VP=13 093 → sensibilité 97,94 %, spécificité 98,82 %.</em></p>
+<p><em>Matrice de confusion sur le test verrouillé (33 004 patchs) : VN=19 405 | FP=231 | FN=275 | VP=13 093, soit une sensibilité de 97,94 % et une spécificité de 98,82 %.</em></p>
 </div>
 
 <div align="center">
 <img src="figures_v2/03_calibration_reliability.png" alt="Calibration sur le test verrouillé" width="65%"/>
-<p><em>Diagramme de fiabilité sur le test verrouillé : Brier = 0,0172, ECE = 0,0449 — probabilités bien calibrées.</em></p>
+<p><em>Diagramme de fiabilité sur le test verrouillé : Brier = 0,0172, ECE = 0,0449, probabilités bien calibrées.</em></p>
 </div>
 
 **Significativité du TTA.** Sur le test verrouillé, le TTA ×5 améliore toutes les métriques ; le gain est **statistiquement significatif** (test de DeLong sur l'AUC : z = 6,62, p < 10⁻⁴ ; bootstrap apparié p < 0,05 pour les six métriques) mais **d'amplitude négligeable** (+0,0005 d'AUC). Le TTA est donc retenu comme mesure de robustesse/calibration plutôt que comme levier de performance.
 
-> Pipeline reproductible complet dans [`evaluation_pro/`](evaluation_pro/) : `cancer-eval-pro.ipynb` (découpage 3 voies → CV 5 plis → test verrouillé), `make_figures_pro.py` (figures publication), `significance_test.py` (DeLong + bootstrap apparié).
+> Pipeline reproductible complet dans [`evaluation_pro/`](evaluation_pro/) : `cancer-eval-pro.ipynb` (découpage 3 voies, CV 5 plis, test verrouillé), `make_figures_pro.py` (figures publication), `significance_test.py` (DeLong + bootstrap apparié).
 
 ---
 
@@ -379,7 +379,7 @@ Sur 2 000 patches du test verrouillé :
 <p><em>Écart-type prédictif en fonction de la probabilité moyenne. L'incertitude est minimale aux extrêmes et maximale dans la zone ambiguë autour de 0,5, où se concentrent les erreurs (en rouge).</em></p>
 </div>
 
-**Limite (assumée).** Le dropout se situe dans la tête de classification, tandis que le backbone ConvNeXt reste déterministe (la stochastic depth et les LayerNorm restent en eval). Les écarts-types absolus sont donc faibles, et c'est la séparation relative (erreurs vs corrects, ambigu vs extrême), hautement significative, qui porte le signal.
+**Limite.** L'incertitude est estimée à partir du dropout de la tête de classification. Le backbone ConvNeXt ayant été entraîné sans stochastic depth (`drop_path_rate = 0`), il reste déterministe et les écarts-types absolus sont faibles. La séparation corrects contre erreurs reste néanmoins hautement significative. Un entraînement futur intégrant un `drop_path_rate` non nul permettrait une quantification d'incertitude sur l'ensemble du réseau.
 
 Code : [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analysis.py). Figures : [`figures_v2/uncertainty/`](figures_v2/uncertainty). Métriques : [`evaluation_pro/results/mc_dropout.json`](evaluation_pro/results/mc_dropout.json).
 

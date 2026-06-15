@@ -328,13 +328,13 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 ---
 
-## 🧪 Rigorous Re-evaluation (v2 — locked test set + 5-fold CV)
+## 🧪 Rigorous Re-evaluation (v2, locked test set + 5-fold CV)
 
-> **Why a v2?** The metrics above (AUC 0.9983) were measured on the **validation split**, which also drove early-stopping — making them slightly optimistic. To report a defensible, publication-grade number, the model was re-evaluated with a **strictly locked test set** and **stratified 5-fold cross-validation**.
+> **Why a v2?** The metrics above (AUC 0.9983) were measured on the **validation split**, which also drove early-stopping, making them slightly optimistic. To report a defensible, publication-grade number, the model was re-evaluated with a **strictly locked test set** and **stratified 5-fold cross-validation**.
 
-**Protocol.** The dataset was split 70 % / 15 % / 15 % (stratified, seed 42). The **15 % test set (33,004 patches) is locked**: never used for training, epoch selection, or hyperparameter choice — opened only once for the final metrics. Robustness was first estimated by 5-fold cross-validation on the train+validation portion (identical hyperparameters, early-stopping on each fold's own validation).
+**Protocol.** The dataset was split 70 % / 15 % / 15 % (stratified, seed 42). The **15 % test set (33,004 patches) is locked**: never used for training, epoch selection, or hyperparameter choice, and opened only once for the final metrics. Robustness was first estimated by 5-fold cross-validation on the train+validation portion (identical hyperparameters, early-stopping on each fold's own validation).
 
-| Metric | 5-fold CV (mean ± σ) | Locked test — TTA ×5 | Test — no TTA |
+| Metric | 5-fold CV (mean ± σ) | Locked test, TTA ×5 | Test, no TTA |
 |:-------|:--------------------:|:--------------------:|:-------------:|
 | **AUC-ROC** | 0.9975 ± 0.0001 | **0.9979** | 0.9974 |
 | **Accuracy** | 0.9821 ± 0.0008 | **0.9847** | 0.9827 |
@@ -350,17 +350,17 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 <div align="center">
 <img src="figures_v2/04_confusion_matrix_test.png" alt="Confusion matrix on the locked test set" width="90%"/>
-<p><em>Confusion matrix on the locked test set (33,004 patches): TN=19,405 | FP=231 | FN=275 | TP=13,093 → sensitivity 97.94 %, specificity 98.82 %.</em></p>
+<p><em>Confusion matrix on the locked test set (33,004 patches): TN=19,405 | FP=231 | FN=275 | TP=13,093, giving sensitivity 97.94 %, specificity 98.82 %.</em></p>
 </div>
 
 <div align="center">
 <img src="figures_v2/03_calibration_reliability.png" alt="Calibration on the locked test set" width="65%"/>
-<p><em>Reliability diagram on the locked test set: Brier = 0.0172, ECE = 0.0449 — well-calibrated probability estimates.</em></p>
+<p><em>Reliability diagram on the locked test set: Brier = 0.0172, ECE = 0.0449, well-calibrated probability estimates.</em></p>
 </div>
 
 **TTA significance.** On the locked test set, TTA ×5 improves every metric; the gain is **statistically significant** (DeLong test on the AUC: z = 6.62, p < 10⁻⁴; paired bootstrap p < 0.05 for all six metrics) but **negligible in magnitude** (+0.0005 AUC). TTA is therefore retained as a robustness/calibration measure rather than a performance lever.
 
-> Full reproducible pipeline in [`evaluation_pro/`](evaluation_pro/): `cancer-eval-pro.ipynb` (3-way split → 5-fold CV → locked-test evaluation), `make_figures_pro.py` (publication figures), `significance_test.py` (DeLong + paired bootstrap).
+> Full reproducible pipeline in [`evaluation_pro/`](evaluation_pro/): `cancer-eval-pro.ipynb` (3-way split, 5-fold CV, locked-test evaluation), `make_figures_pro.py` (publication figures), `significance_test.py` (DeLong + paired bootstrap).
 
 ---
 
@@ -379,7 +379,7 @@ On 2,000 locked-test patches:
 <p><em>Predictive standard deviation vs mean probability. Uncertainty is minimal at the extremes and maximal in the ambiguous zone around 0.5, where errors (red) concentrate.</em></p>
 </div>
 
-**Limitation (stated honestly).** The dropout sits in the classification head, while the ConvNeXt backbone stays deterministic (stochastic depth and LayerNorm remain in eval). The absolute std values are therefore small, so the informative signal is the relative separation (errors vs correct, ambiguous vs extreme), which is highly significant.
+**Limitation.** The uncertainty is estimated from the dropout located in the classification head. The ConvNeXt backbone was trained without stochastic depth (`drop_path_rate = 0`), so it stays deterministic and the absolute std values are small. The correct versus error separation remains highly significant nonetheless. A future training run including a non-zero `drop_path_rate` would enable uncertainty quantification over the whole network.
 
 Code: [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analysis.py). Figures: [`figures_v2/uncertainty/`](figures_v2/uncertainty). Metrics: [`evaluation_pro/results/mc_dropout.json`](evaluation_pro/results/mc_dropout.json).
 
