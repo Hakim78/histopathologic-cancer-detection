@@ -1,0 +1,19 @@
+{
+  "index_type": "IndexFlatIP (exact, cosine on L2-normalized 768-d embeddings)",
+  "n_indexed": 20000,
+  "n_queries": 1000,
+  "k": 5,
+  "base_source": "train split (balanced sample)",
+  "query_source": "locked test split (balanced sample)",
+  "precision_at_1": {
+    "global": 0.977,
+    "cancer": 0.974,
+    "non_cancer": 0.98
+  },
+  "precision_at_5": {
+    "global": 0.979,
+    "cancer": 0.976,
+    "non_cancer": 0.982
+  },
+  "note": "Patch-level split (not WSI-level): nearby patches from the same slide may sit in both base and queries, which can slightly inflate precision. Index base limited to PatchCamelyon with binary labels. Proof of concept, not a clinical tool."
+}

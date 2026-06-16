@@ -385,6 +385,27 @@ Code: [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analys
 
 ---
 
+## 🔎 Similarity Search (FAISS)
+
+As an explainability-by-analogy tool, I index the 768-d backbone embeddings (the same features as the t-SNE) with FAISS and retrieve, for a query patch, its nearest cases in a reference base. The embeddings are L2-normalized and indexed with an exact `IndexFlatIP` (inner product on normalized vectors equals cosine similarity), which is instant at this scale and avoids the approximation of an IVF or PQ index.
+
+Setup: a balanced reference base of 20,000 training patches, queried by 1,000 locked-test patches (the two sets are disjoint).
+
+- **Retrieval precision@1 = 0.977**, **precision@5 = 0.979** (cancer 0.976, non-cancer 0.982). About 98% of the nearest neighbours share the query's true class.
+
+This quantifies what the t-SNE only showed visually: the embedding space is semantically structured, with geometric proximity matching the biological class. It supports an explainability-by-analogy view ("here are the most similar cases in the base").
+
+<div align="center">
+<img src="figures_v2/similarity/01_similarity_retrieval.png" alt="Similarity retrieval: queries and their nearest neighbours" width="90%"/>
+<p><em>Three query patches (left) and their 5 nearest neighbours. Confident cancer and non-cancer queries retrieve fully homogeneous neighbours, while the ambiguous query retrieves a mixed set.</em></p>
+</div>
+
+**Limitation.** The split is patch-level, not WSI-level, so nearby patches from the same slide can appear in both the base and the queries, which makes this precision an upper bound. The reference base is limited to PatchCamelyon with binary labels, so this is a proof of concept rather than a clinical case-retrieval tool. A production-scale version would rely on a dedicated vector database such as Qdrant, containerized and deployable in a certified health-data hosting (HDS) environment.
+
+Code: [`evaluation_pro/faiss_similarity.py`](evaluation_pro/faiss_similarity.py). Figures: [`figures_v2/similarity/`](figures_v2/similarity). Metrics: [`evaluation_pro/results/faiss_similarity.json`](evaluation_pro/results/faiss_similarity.json).
+
+---
+
 ## 🔍 Interpretability & Explainability
 
 Interpretability is a cornerstone of this project. In medical imaging, understanding **why** a model makes a prediction is as important as the prediction itself. I employ three complementary explainability methods.

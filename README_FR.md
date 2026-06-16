@@ -385,6 +385,27 @@ Code : [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analy
 
 ---
 
+## 🔎 Recherche par similarité (FAISS)
+
+Comme outil d'explicabilité par analogie, j'indexe les embeddings 768-d du backbone (les mêmes features que le t-SNE) avec FAISS et je récupère, pour un patch requête, ses cas les plus proches dans une base de référence. Les embeddings sont normalisés en L2 et indexés avec un `IndexFlatIP` exact (le produit interne sur des vecteurs normalisés équivaut à la similarité cosinus), instantané à cette échelle et sans l'approximation d'un index IVF ou PQ.
+
+Dispositif : une base de référence équilibrée de 20 000 patchs d'entraînement, interrogée par 1 000 patchs du test verrouillé (les deux ensembles sont disjoints).
+
+- **Precision@1 = 0,977**, **precision@5 = 0,979** (cancer 0,976, non-cancer 0,982). Environ 98 % des plus proches voisins partagent la vraie classe de la requête.
+
+Cela quantifie ce que le t-SNE montrait seulement visuellement : l'espace d'embedding est structuré sémantiquement, la proximité géométrique correspondant à la classe biologique. Cela fonde une explicabilité par analogie ("voici les cas les plus similaires dans la base").
+
+<div align="center">
+<img src="figures_v2/similarity/01_similarity_retrieval.png" alt="Recherche par similarité : requêtes et plus proches voisins" width="90%"/>
+<p><em>Trois patchs requêtes (gauche) et leurs 5 plus proches voisins. Les requêtes confiantes (cancer, non-cancer) récupèrent des voisins parfaitement homogènes, alors que la requête ambiguë récupère un ensemble mixte.</em></p>
+</div>
+
+**Limite.** Le split est au niveau patch et non au niveau lame (WSI), donc des patchs voisins d'une même lame peuvent figurer à la fois dans la base et dans les requêtes, ce qui fait de cette précision une borne supérieure. La base de référence est limitée à PatchCamelyon avec des étiquettes binaires : c'est une preuve de concept et non un outil de recherche de cas clinique. Une version à l'échelle production reposerait sur une base de données vectorielle dédiée de type Qdrant, conteneurisée et déployable dans un environnement d'hébergement de données de santé certifié (HDS).
+
+Code : [`evaluation_pro/faiss_similarity.py`](evaluation_pro/faiss_similarity.py). Figures : [`figures_v2/similarity/`](figures_v2/similarity). Métriques : [`evaluation_pro/results/faiss_similarity.json`](evaluation_pro/results/faiss_similarity.json).
+
+---
+
 ## 🔍 Interprétabilité et explicabilité
 
 L'interprétabilité est une pierre angulaire de ce projet. En imagerie médicale, comprendre **pourquoi** un modèle fait une prédiction est aussi important que la prédiction elle-même. J'emploie trois méthodes d'explicabilité complémentaires.
