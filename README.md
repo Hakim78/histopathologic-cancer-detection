@@ -36,6 +36,7 @@
 - [Training](#-training)
 - [Results](#-results)
 - [Interpretability & Explainability](#-interpretability--explainability)
+- [Whole-Slide Images (Camelyon16 MIL)](#-extension-to-whole-slide-images-camelyon16-mil)
 - [Comparison with State of the Art](#-comparison-with-state-of-the-art)
 - [Installation & Usage](#-installation--usage)
 - [Project Structure](#-project-structure)
@@ -462,6 +463,61 @@ This confirms that the Grad-CAM visualizations are not artifacts — the model g
 
 ---
 
+## 🧬 Extension to Whole-Slide Images (Camelyon16 MIL)
+
+PatchCamelyon is a patch-level task. Real diagnosis happens at the **whole-slide** level: one gigapixel image (a WSI) carries a single slide-level label, and a metastasis can occupy a tiny fraction of the tissue. I extend the project to this setting with **weakly-supervised Multiple Instance Learning (MIL)** on **Camelyon16** (breast lymph-node WSIs), using one label per slide.
+
+### Approach
+
+<div align="center">
+<img src="figures_v2/wsi/schema_pipeline.png" alt="ABMIL + UNI pipeline" width="100%"/>
+<p><em>Each tissue tile is encoded by a frozen UNI foundation model (ViT-L, 1024-d). A gated-attention head (ABMIL) weights the tiles and pools them into a slide embedding, which a small classifier maps to P(tumor).</em></p>
+</div>
+
+A slide is treated as a **bag of tiles**. I use **pre-extracted UNI features** (a pathology foundation model, ViT-L/16, kept frozen) rather than raw pixels: the raw Camelyon16 slides total about 700 GB (impractical to store and re-tile), and shared features make the comparison with published foundation-model results fair and reproducible. An **ABMIL gated-attention** head (Ilse et al., 2018) learns one weight per tile and aggregates them into a single slide-level prediction. Only the lightweight attention head is trained; the encoder stays frozen.
+
+### Data and protocol
+
+Camelyon16 has 270 training slides (111 tumor, 159 normal) and 130 official test slides. The UNI feature release used here (`kaczmarj/camelyon16-uni`, CC-BY-NC-SA 4.0, academic use) provides features for **129 of the 130 test slides** (test_049 is absent from that release), so the test metrics are reported on 129 slides. To report a defensible number rather than a single lucky run, I use **5-fold stratified cross-validation** on the training slides and evaluate **each fold's model on the same official test set**.
+
+### Result
+
+<div align="center">
+<img src="figures_v2/wsi/cv_roc.png" alt="5-fold ROC on the Camelyon16 test set" width="70%"/>
+<p><em>ROC of the five independently trained folds on the official Camelyon16 test set (129 slides). Mean test AUC 0.9954 ± 0.0039.</em></p>
+</div>
+
+| Metric (official test, 5 folds) | Value |
+|:--------------------------------|:-----:|
+| **AUC-ROC** | **0.9954 ± 0.0039** (min 0.9890, max 0.9995) |
+| Accuracy (threshold 0.5) | 0.9876 ± 0.0069 |
+| Sensitivity (threshold 0.5) | 0.9755 ± 0.0091 |
+| Specificity (threshold 0.5) | 0.9950 ± 0.0068 |
+
+The very small standard deviation across folds shows the result is **stable, not a single lucky draw**. It is **consistent with, and at the upper end of, published ABMIL + UNI on Camelyon16 (about 0.97 to 0.977)**. I do not present it as beating the state of the art: this is slide-level binary AUC (the most favourable metric, not the lesion-level FROC task), the evaluation covers 129 of 130 slides, and the strength mostly reflects the quality of the UNI features rather than a new method.
+
+### Attention localization
+
+<div align="center">
+<img src="figures_v2/wsi/heatmap_test_064.png" alt="Spatial attention map" width="100%"/>
+<p><em>Attention weights reprojected onto tile coordinates for a tumor test slide (test_064): the model concentrates on a small focal region (left), with the top 1% of tiles highlighted (right).</em></p>
+</div>
+
+<div align="center">
+<img src="figures_v2/wsi/overlay_test_064.png" alt="Attention overlaid on H&E tissue" width="100%"/>
+<p><em>The same attention overlaid on the real H&E tissue (raw WSI from the public AWS Open Data mirror). The hot focus lands on a dense tissue region.</em></p>
+</div>
+
+The attention is **very concentrated**: on test_064 the **top 1% of tiles carry about 99.9% of the attention mass**. This cuts both ways. As a **strength**, it gives a precise, focal localization: the model points at a small region instead of spreading attention over the whole slide. As a **robustness caveat**, the slide-level decision then rests on very few tiles, so it is more sensitive to those tiles (noise, an artifact, or an extraction error there weighs heavily). These maps are **illustrative of the model's internal weighting; they are not validated against the Camelyon16 lesion annotations** (no FROC or IoU overlap), so they should not be read as a certified tumor-localization map.
+
+### Limitations
+
+This is one cross-validation set on a single dataset: the cross-fold spread captures training variance but not dataset shift. The features are third-party, pre-extracted and non-commercial (CC-BY-NC-SA), so the result reflects representation quality rather than an end-to-end system trained from pixels. Slide-level AUC is not the lesion-level FROC metric. The validation AUC saturates within a few epochs (UNI makes the internal train/val split trivially separable), so model selection carries little signal and the test AUC is the reported headline.
+
+> Reproducible pipeline in [`evaluation_pro/`](evaluation_pro/): `wsi_step1_data.py` (features and alignment check), `wsi_step2_train.py` (single run), `wsi_step2_cv.py` (5-fold cross-validation), `wsi_step3_overlay.py` (tissue overlay), plus `make_wsi_schema.py` and `make_wsi_heatmap.py` for the figures.
+
+---
+
 ## 🏅 Comparison with State of the Art
 
 ### PCam / Histopathologic Cancer Detection Leaderboard Context
@@ -604,6 +660,20 @@ CNN_Cancer_classification/
 │
 ├── models/
 │   └── .gitkeep                        # Weights hosted on HuggingFace
+│
+├── evaluation_pro/                     # Rigorous re-evaluation (v2) and WSI/MIL extension
+│   ├── cancer-eval-pro.ipynb           # 3-way split, 5-fold CV, locked-test evaluation
+│   ├── mc_dropout_analysis.py          # MC Dropout uncertainty
+│   ├── faiss_similarity.py             # FAISS similarity search
+│   ├── wsi_step1_data.py               # Camelyon16: UNI features + coords prep
+│   ├── wsi_step2_train.py              # ABMIL + UNI single run
+│   ├── wsi_step2_cv.py                 # ABMIL + UNI 5-fold cross-validation
+│   ├── wsi_step3_overlay.py            # attention overlay on the raw WSI tissue
+│   ├── make_wsi_schema.py              # MIL pipeline schematic
+│   └── make_wsi_heatmap.py             # spatial attention figure
+│
+├── figures_v2/                         # v2 figures + WSI extension
+│   └── wsi/                            # Camelyon16 MIL: schema, ROC, heatmap, overlay
 │
 └── figures/
     ├── eda/                            # Exploratory Data Analysis (6 figures)

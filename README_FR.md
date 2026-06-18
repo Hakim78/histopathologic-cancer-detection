@@ -36,6 +36,7 @@
 - [Entraînement](#-entraînement)
 - [Résultats](#-résultats)
 - [Interprétabilité et explicabilité](#-interprétabilité-et-explicabilité)
+- [Lames entières (MIL Camelyon16)](#-extension-aux-lames-entières-mil-camelyon16)
 - [Comparaison avec l'état de l'art](#-comparaison-avec-létat-de-lart)
 - [Installation et utilisation](#-installation-et-utilisation)
 - [Structure du projet](#-structure-du-projet)
@@ -462,6 +463,61 @@ Cela confirme que les visualisations Grad-CAM ne sont pas des artefacts — le m
 
 ---
 
+## 🧬 Extension aux lames entières (MIL Camelyon16)
+
+PatchCamelyon est une tâche au niveau patch. Le diagnostic réel se fait au niveau de la **lame entière** : une image gigapixel (une WSI) ne porte qu'un seul label, et une métastase peut n'occuper qu'une infime partie du tissu. J'étends le projet à ce cadre par **apprentissage à instances multiples faiblement supervisé (MIL)** sur **Camelyon16** (lames de ganglions lymphatiques mammaires), avec un seul label par lame.
+
+### Approche
+
+<div align="center">
+<img src="figures_v2/wsi/schema_pipeline.png" alt="Pipeline ABMIL + UNI" width="100%"/>
+<p><em>Chaque tuile de tissu est encodée par un modèle de fondation UNI gelé (ViT-L, 1024-d). Une tête d'attention gated (ABMIL) pondère les tuiles et les agrège en une représentation de lame, qu'un petit classifieur transforme en P(tumeur).</em></p>
+</div>
+
+Une lame est traitée comme un **sac de tuiles**. J'utilise des **features UNI pré-extraites** (un modèle de fondation en pathologie, ViT-L/16, gelé) plutôt que les pixels bruts : les lames Camelyon16 brutes totalisent environ 700 Go (impossible à stocker et re-tuiler raisonnablement), et des features partagées rendent la comparaison avec les résultats publiés équitable et reproductible. Une tête d'**attention gated ABMIL** (Ilse et al., 2018) apprend un poids par tuile et les agrège en une prédiction de lame. Seule la tête d'attention, légère, est entraînée ; l'encodeur reste gelé.
+
+### Données et protocole
+
+Camelyon16 compte 270 lames d'entraînement (111 tumeur, 159 normal) et 130 lames de test officielles. Le release de features UNI utilisé ici (`kaczmarj/camelyon16-uni`, CC-BY-NC-SA 4.0, usage académique) fournit les features de **129 des 130 lames de test** (test_049 est absent de ce release), donc les métriques de test sont rapportées sur 129 lames. Pour donner un chiffre défendable plutôt qu'un tirage unique chanceux, j'utilise une **validation croisée stratifiée à 5 plis** sur les lames d'entraînement, et j'évalue **le modèle de chaque pli sur le même jeu de test officiel**.
+
+### Résultat
+
+<div align="center">
+<img src="figures_v2/wsi/cv_roc.png" alt="ROC 5 plis sur le test Camelyon16" width="70%"/>
+<p><em>ROC des cinq plis entraînés indépendamment sur le test officiel Camelyon16 (129 lames). AUC test moyenne 0,9954 ± 0,0039.</em></p>
+</div>
+
+| Métrique (test officiel, 5 plis) | Valeur |
+|:---------------------------------|:------:|
+| **AUC-ROC** | **0,9954 ± 0,0039** (min 0,9890, max 0,9995) |
+| Précision (seuil 0,5) | 0,9876 ± 0,0069 |
+| Sensibilité (seuil 0,5) | 0,9755 ± 0,0091 |
+| Spécificité (seuil 0,5) | 0,9950 ± 0,0068 |
+
+L'écart-type très faible entre les plis montre que le résultat est **stable, pas un coup de chance isolé**. Il est **cohérent avec, et en haut de fourchette de, l'ABMIL + UNI publié sur Camelyon16 (environ 0,97 à 0,977)**. Je ne le présente pas comme battant l'état de l'art : il s'agit d'une AUC binaire au niveau lame (la métrique la plus favorable, pas la tâche FROC au niveau lésion), l'évaluation porte sur 129 des 130 lames, et la performance reflète surtout la qualité des features UNI plutôt qu'une nouvelle méthode.
+
+### Localisation par attention
+
+<div align="center">
+<img src="figures_v2/wsi/heatmap_test_064.png" alt="Carte d'attention spatiale" width="100%"/>
+<p><em>Poids d'attention reprojetés sur les coordonnées des tuiles pour une lame tumeur de test (test_064) : le modèle se concentre sur un foyer restreint (gauche), avec les 1% de tuiles les plus fortes surlignées (droite).</em></p>
+</div>
+
+<div align="center">
+<img src="figures_v2/wsi/overlay_test_064.png" alt="Attention superposée au tissu H&E" width="100%"/>
+<p><em>La même attention superposée au vrai tissu H&E (WSI brute depuis le miroir public AWS Open Data). Le foyer chaud tombe sur une zone de tissu dense.</em></p>
+</div>
+
+L'attention est **très concentrée** : sur test_064, les **1% de tuiles les plus fortes portent environ 99,9% de la masse d'attention**. Cela joue dans les deux sens. Comme **force**, cela donne une localisation précise et focale : le modèle désigne une petite région au lieu de disperser son attention sur toute la lame. Comme **réserve de robustesse**, la décision au niveau lame repose alors sur très peu de tuiles, donc elle est plus sensible à ces tuiles (du bruit, un artefact ou une erreur d'extraction y pèse lourd). Ces cartes sont **illustratives de la pondération interne du modèle ; elles ne sont pas validées contre les annotations lésionnelles de Camelyon16** (pas de recouvrement FROC ou IoU), donc elles ne doivent pas être lues comme une carte de localisation tumorale certifiée.
+
+### Limites
+
+Il s'agit d'un seul jeu de validation croisée sur un seul dataset : la dispersion entre plis capture la variance d'entraînement, pas le changement de distribution. Les features sont tierces, pré-extraites et non commerciales (CC-BY-NC-SA), donc le résultat reflète la qualité de la représentation plutôt qu'un système entraîné de bout en bout depuis les pixels. L'AUC au niveau lame n'est pas la métrique FROC au niveau lésion. L'AUC de validation sature en quelques epochs (UNI rend le découpage train/val interne trivialement séparable), donc la sélection de modèle apporte peu de signal et l'AUC de test est le chiffre rapporté.
+
+> Pipeline reproductible dans [`evaluation_pro/`](evaluation_pro/) : `wsi_step1_data.py` (features et vérification d'alignement), `wsi_step2_train.py` (run unique), `wsi_step2_cv.py` (validation croisée 5 plis), `wsi_step3_overlay.py` (overlay tissu), plus `make_wsi_schema.py` et `make_wsi_heatmap.py` pour les figures.
+
+---
+
 ## 🏅 Comparaison avec l'état de l'art
 
 ### Contexte du classement PCam / Histopathologic Cancer Detection
@@ -604,6 +660,20 @@ CNN_Cancer_classification/
 │
 ├── models/
 │   └── .gitkeep                        # Poids hébergés sur HuggingFace
+│
+├── evaluation_pro/                     # Ré-évaluation rigoureuse (v2) et extension WSI/MIL
+│   ├── cancer-eval-pro.ipynb           # Découpage 3 voies, CV 5 plis, test verrouillé
+│   ├── mc_dropout_analysis.py          # Incertitude MC Dropout
+│   ├── faiss_similarity.py             # Recherche par similarité FAISS
+│   ├── wsi_step1_data.py               # Camelyon16 : features UNI + coords
+│   ├── wsi_step2_train.py              # ABMIL + UNI, run unique
+│   ├── wsi_step2_cv.py                 # ABMIL + UNI, validation croisée 5 plis
+│   ├── wsi_step3_overlay.py            # Overlay d'attention sur le tissu WSI brut
+│   ├── make_wsi_schema.py              # Schéma du pipeline MIL
+│   └── make_wsi_heatmap.py             # Figure d'attention spatiale
+│
+├── figures_v2/                         # Figures v2 + extension WSI
+│   └── wsi/                            # Camelyon16 MIL : schéma, ROC, heatmap, overlay
 │
 └── figures/
     ├── eda/                            # Analyse exploratoire (6 figures)

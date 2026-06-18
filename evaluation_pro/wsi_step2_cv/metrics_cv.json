@@ -1,0 +1,91 @@
+{
+  "protocol": "5-fold StratifiedKFold (seed 42), chaque pli evalue sur le test commun",
+  "n_test": 129,
+  "missing_test": [
+    "test_049"
+  ],
+  "test_auc_mean": 0.9954000000000001,
+  "test_auc_std": 0.003861994303465518,
+  "test_auc_min": 0.989,
+  "test_auc_max": 0.9995,
+  "acc05_mean": 0.98756,
+  "acc05_std": 0.006926254399024025,
+  "sens05_mean": 0.97552,
+  "sens05_std": 0.00912315734819913,
+  "spec05_mean": 0.9949999999999999,
+  "spec05_std": 0.0068465319688145515,
+  "sensJ_mean": 0.9510400000000001,
+  "sensJ_std": 0.030938131811730343,
+  "specJ_mean": 0.99,
+  "specJ_std": 0.022360679774997918,
+  "per_fold": [
+    {
+      "fold": 0,
+      "best_epoch": 50,
+      "val_auc": 1.0,
+      "test_auc": 0.9959,
+      "acc@0.5": 0.9922,
+      "sens@0.5": 0.9796,
+      "spec@0.5": 1.0,
+      "f1@0.5": 0.9897,
+      "youden_thr": 1.0,
+      "sens@J": 0.9184,
+      "spec@J": 1.0
+    },
+    {
+      "fold": 1,
+      "best_epoch": 23,
+      "val_auc": 1.0,
+      "test_auc": 0.9964,
+      "acc@0.5": 0.9845,
+      "sens@0.5": 0.9796,
+      "spec@0.5": 0.9875,
+      "f1@0.5": 0.9796,
+      "youden_thr": 1.0,
+      "sens@J": 0.9592,
+      "spec@J": 1.0
+    },
+    {
+      "fold": 2,
+      "best_epoch": 4,
+      "val_auc": 0.9673,
+      "test_auc": 0.9962,
+      "acc@0.5": 0.9922,
+      "sens@0.5": 0.9796,
+      "spec@0.5": 1.0,
+      "f1@0.5": 0.9897,
+      "youden_thr": 0.004,
+      "sens@J": 0.9796,
+      "spec@J": 0.95
+    },
+    {
+      "fold": 3,
+      "best_epoch": 45,
+      "val_auc": 1.0,
+      "test_auc": 0.9995,
+      "acc@0.5": 0.9922,
+      "sens@0.5": 0.9796,
+      "spec@0.5": 1.0,
+      "f1@0.5": 0.9897,
+      "youden_thr": 1.0,
+      "sens@J": 0.9796,
+      "spec@J": 1.0
+    },
+    {
+      "fold": 4,
+      "best_epoch": 19,
+      "val_auc": 1.0,
+      "test_auc": 0.989,
+      "acc@0.5": 0.9767,
+      "sens@0.5": 0.9592,
+      "spec@0.5": 0.9875,
+      "f1@0.5": 0.9691,
+      "youden_thr": 1.0,
+      "sens@J": 0.9184,
+      "spec@J": 1.0
+    }
+  ],
+  "seed": 42,
+  "ref_abmil_uni_published": 0.97,
+  "note": "eval sur 129/130 lames (test_049 absent du release UNI) ; AUC seul threshold-free."
+}
