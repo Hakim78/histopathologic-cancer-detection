@@ -4,3 +4,7 @@
 _smoke.*
 _mp4_render.log
 _schema_assets/
+
+*.log
+*.mp4
+

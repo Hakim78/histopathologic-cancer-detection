@@ -1,0 +1,5 @@
+﻿blend/
+*.blend
+*.blend1
+slider/_check.png
+__pycache__/

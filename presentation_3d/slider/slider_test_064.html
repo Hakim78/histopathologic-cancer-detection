@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8">
+<title>Camelyon16 test_064 - H&E vs attention du modele</title>
+<style>
+ body{margin:0;background:#faf7f0;font-family:Arial,Helvetica,sans-serif;color:#2b2b2b}
+ .wrap{max-width:1280px;margin:24px auto;padding:0 16px}
+ .legend{display:flex;gap:26px;align-items:center;margin:0 0 12px;font-size:15px;flex-wrap:wrap}
+ .dot{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:8px;
+      border:1px solid #8a8a8a;vertical-align:-2px}
+ .box{position:relative;overflow:hidden;border-radius:6px;user-select:none;cursor:ew-resize}
+ .box img{display:block;width:100%}
+ .top{position:absolute;inset:0;overflow:hidden}
+ .top img{position:absolute;top:0;right:0;height:100%;width:auto;max-width:none}
+ .bar{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 0 1px #aaa}
+ .knob{position:absolute;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
+       background:#fff;border:2px solid #aaa;display:flex;align-items:center;justify-content:center;
+       font-size:13px;color:#555}
+ .tag{position:absolute;top:14px;background:#fff;border:1px solid #e1dcd2;border-radius:6px;
+      padding:7px 11px;font-weight:bold;font-size:15px}
+ .note{margin-top:12px;font-size:14px;color:#787878}
+</style>
+<div class="wrap">
+ <div class="legend">
+   <span><i class="dot" style="background:#c83a26"></i>attention forte</span>
+   <span><i class="dot" style="background:#eba878"></i>attention faible</span>
+   <span><i class="dot" style="background:#b9c7d6"></i>tissu sans attention</span>
+   <span style="margin-left:auto;color:#888"><b>Camelyon16 - lame test_064</b></span>
+ </div>
+ <div class="box" id="box">
+   <img src="he.jpg" alt="H&E">
+   <div class="top" id="top"><img src="attention.jpg" alt="attention"></div>
+   <div class="bar" id="bar"></div><div class="knob" id="knob">&#9664;&#9654;</div>
+   <div class="tag" style="left:14px">H&amp;E</div>
+   <div class="tag" style="right:14px;color:#c83a26">Attention du modele</div>
+ </div>
+ <p class="note">ABMIL + UNI &middot; AUC test 0.9954 &plusmn; 0.0039 (5 plis, 129 lames) &middot;
+ carte d'attention du modele, non validee contre les annotations lesionnelles.</p>
+</div>
+<script>
+const box=document.getElementById('box'),top_=document.getElementById('top'),
+      bar=document.getElementById('bar'),knob=document.getElementById('knob');
+function set(p){p=Math.max(2,Math.min(98,p));top_.style.width=(100-p)+'%';
+  top_.style.left=p+'%';bar.style.left=p+'%';knob.style.left=p+'%';}
+function ev(e){const r=box.getBoundingClientRect();
+  const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;set(x/r.width*100);}
+let down=false;
+box.addEventListener('mousedown',e=>{down=true;ev(e)});
+window.addEventListener('mouseup',()=>down=false);
+window.addEventListener('mousemove',e=>{if(down)ev(e)});
+box.addEventListener('touchstart',ev);box.addEventListener('touchmove',ev);
+set(50);
+</script>
