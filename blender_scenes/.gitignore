@@ -1,4 +1,4 @@
-# fichiers Blender lourds / de travail (les scripts regenerent les .blend)
+﻿# fichiers Blender lourds / de travail (les scripts regenerent les .blend)
 *.blend
 *.blend1
 _smoke.*
@@ -6,5 +6,5 @@ _mp4_render.log
 _schema_assets/
 
 *.log
-*.mp4
+
 
