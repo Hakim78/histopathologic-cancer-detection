@@ -383,7 +383,8 @@ def render_mp4(name):
     return out
 
 
-def animate_flow(total=300, build_frac=0.72, dur=14, hold_start=8, axis='x'):
+def animate_flow(total=300, build_frac=0.72, dur=14, hold_start=8, axis='x',
+                 first=('title', 'sub', 'hdr', 'lg', 'axl')):
     """
     ANIME LE MECANISME (pas la camera) : les elements apparaissent dans le SENS DU FLUX.
     Revelation par VISIBILITE (hide_render/hide_viewport) : fiable sur tous les objets,
@@ -407,8 +408,12 @@ def animate_flow(total=300, build_frac=0.72, dur=14, hold_start=8, axis='x'):
     span = (x1 - x0) or 1.0
     last = hold_start + int(total * build_frac)
     for o in objs:
-        t = (pos[o] - x0) / span
-        f = max(2, hold_start + int(t * (last - hold_start)))
+        # les TITRES apparaissent en premier : ils posent le cadre de lecture
+        if any(o.name.startswith(pfx) for pfx in first):
+            f = 2
+        else:
+            t = (pos[o] - x0) / span
+            f = max(2, hold_start + int(t * (last - hold_start)))
         for prop in ('hide_viewport', 'hide_render'):
             setattr(o, prop, True)
             o.keyframe_insert(prop, frame=f - 1)
