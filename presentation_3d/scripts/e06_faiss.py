@@ -66,9 +66,11 @@ E.text("sub", "FAISS interroge le même espace que le t-SNE visualise : la proxi
 
 E.camera(target=(-1.0, 0, 0.0), radius=26, height=0.0, lens=48, yaw=YAW,
          ortho=True, ortho_scale=16.8,
-         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=14)
-E.save_blend(NAME)
+         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=7)
 print("PNG", os.path.exists(E.render_png(NAME)))
 if os.environ.get("DO_MP4") == "1":
+    E.animate_flow(total=300, build_frac=0.72, dur=14)
+if os.environ.get("DO_MP4") == "1":
     print("MP4", os.path.exists(E.render_mp4(NAME)))
+E.save_blend(NAME)
 print("DONE")

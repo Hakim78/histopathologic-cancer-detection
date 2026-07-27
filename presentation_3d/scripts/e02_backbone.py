@@ -102,9 +102,12 @@ E.text("sub", "la surface spatiale diminue, le nombre de canaux augmente",
 
 E.camera(target=(-1.0, 0, 0.05), radius=26.0, height=0.0, lens=48, yaw=YAW,
          ortho=True, ortho_scale=19.5,
-         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=12)
-E.save_blend(NAME)
+         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=7)
 print("PNG", os.path.exists(E.render_png(NAME)))
 if os.environ.get("DO_MP4") == "1":
+    E.animate_flow(total=300, build_frac=0.72, dur=14)
+    E.flow_pulse(-8.6, 6.7, 0.0, total=300, cycles=3)
+if os.environ.get("DO_MP4") == "1":
     print("MP4", os.path.exists(E.render_mp4(NAME)))
+E.save_blend(NAME)
 print("DONE")

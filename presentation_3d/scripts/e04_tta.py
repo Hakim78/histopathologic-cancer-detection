@@ -68,9 +68,12 @@ E.text("sub", "la même tuile est vue sous 5 transformations ; les probabilités
 
 E.camera(target=(-0.6, 0, 0.2), radius=26, height=0.0, lens=48, yaw=YAW,
          ortho=True, ortho_scale=16.2,
-         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=10)
-E.save_blend(NAME)
+         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=7)
 print("PNG", os.path.exists(E.render_png(NAME)))
 if os.environ.get("DO_MP4") == "1":
+    E.animate_flow(total=300, build_frac=0.72, dur=14)
+    E.flow_pulse(-6.2, 1.9, 0.0, total=300, cycles=3)
+if os.environ.get("DO_MP4") == "1":
     print("MP4", os.path.exists(E.render_mp4(NAME)))
+E.save_blend(NAME)
 print("DONE")

@@ -78,10 +78,12 @@ E.text("sub", "l'attention se concentre sur une région minuscule : c'est une fo
 
 E.camera(target=(0.4, 0, 0.0), radius=28, height=0.0, lens=48, yaw=YAW,
          ortho=True, ortho_scale=15.5,
-         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=14)
-E.save_blend(NAME)
+         animate=(os.environ.get("DO_MP4") == "1"), orbit_deg=7)
 print("REAL_DATA", real)
 print("PNG", os.path.exists(E.render_png(NAME)))
 if os.environ.get("DO_MP4") == "1":
+    E.animate_flow(total=300, build_frac=0.72, dur=14)
+if os.environ.get("DO_MP4") == "1":
     print("MP4", os.path.exists(E.render_mp4(NAME)))
+E.save_blend(NAME)
 print("DONE")

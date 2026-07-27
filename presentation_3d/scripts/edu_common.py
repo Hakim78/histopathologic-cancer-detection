@@ -381,3 +381,66 @@ def render_mp4(name):
     sc.render.filepath = out
     bpy.ops.render.render(animation=True)
     return out
+
+
+def animate_flow(total=300, build_frac=0.72, dur=14, hold_start=8, axis='x'):
+    """
+    ANIME LE MECANISME (pas la camera) : les elements apparaissent dans le SENS DU FLUX.
+    Revelation par VISIBILITE (hide_render/hide_viewport) : fiable sur tous les objets,
+    y compris ceux qui portent un modificateur de biseau.
+    """
+    sc = bpy.context.scene
+    objs = [o for o in sc.objects if o.type in {'MESH', 'FONT'}]
+    if not objs:
+        return 0
+    key = {'x': 0, 'y': 1, 'z': 2}[axis]
+
+    def wcenter(o):
+        # transform_apply integre la position dans la geometrie : l'origine reste a 0.
+        # On prend donc le centre de la boite englobante en coordonnees monde.
+        bb = [o.matrix_world @ mathutils.Vector(c) for c in o.bound_box]
+        return sum((v[key] for v in bb), 0.0) / len(bb)
+
+    pos = {o: wcenter(o) for o in objs}
+    xs = [pos[o] for o in objs]
+    x0, x1 = min(xs), max(xs)
+    span = (x1 - x0) or 1.0
+    last = hold_start + int(total * build_frac)
+    for o in objs:
+        t = (pos[o] - x0) / span
+        f = max(2, hold_start + int(t * (last - hold_start)))
+        for prop in ('hide_viewport', 'hide_render'):
+            setattr(o, prop, True)
+            o.keyframe_insert(prop, frame=f - 1)
+            setattr(o, prop, False)
+            o.keyframe_insert(prop, frame=f)
+        if o.animation_data and o.animation_data.action:
+            for fc in o.animation_data.action.fcurves:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = 'CONSTANT'
+    return last
+
+
+def flow_pulse(x_from, x_to, z=0.0, total=300, radius=0.16, cycles=3, color=None):
+    """Impulsion lumineuse qui parcourt le pipeline : materialise le sens du flux."""
+    m = bpy.data.materials.new('pulseM'); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    e = nt.nodes.new('ShaderNodeEmission')
+    e.inputs['Color'].default_value = color or (1.0, 0.55, 0.15, 1.0)
+    e.inputs['Strength'].default_value = 9.0
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(e.outputs['Emission'], out.inputs['Surface'])
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=(x_from, -0.6, z),
+                                         segments=18, ring_count=10)
+    o = bpy.context.active_object; o.name = 'FlowPulse'
+    bpy.ops.object.shade_smooth(); setmat(o, m)
+    seg = total // cycles
+    for c in range(cycles):
+        f0 = 1 + c * seg
+        o.location = (x_from, -0.6, z); o.keyframe_insert('location', frame=f0)
+        o.location = (x_to, -0.6, z); o.keyframe_insert('location', frame=f0 + int(seg * 0.85))
+    if o.animation_data and o.animation_data.action:
+        for fc in o.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation = 'LINEAR'
+    return o
