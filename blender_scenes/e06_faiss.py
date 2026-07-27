@@ -117,11 +117,12 @@ E.text("A_lgd", "le t-SNE résume chaque tuile en un point : les tuiles semblabl
 # ============ TEMPS 2 : l'espace obtenu (nuage 3D) ============
 CX = 4.6            # centre du nuage
 cancer_pts, sain_pts = [], []
+# clusters nettement separes : c'est le message (l'espace distingue les deux classes)
 for k in range(60):
-    p = (CX - 1.9 + random.gauss(0, 1.15), random.gauss(0, 1.5), 1.05 + random.gauss(0, 1.05))
+    p = (CX - 2.6 + random.gauss(0, 0.95), random.gauss(0, 1.25), 1.75 + random.gauss(0, 0.85))
     ball(f"B_ca{k}", p, 0.20, m_ca); cancer_pts.append(p)
 for k in range(60):
-    p = (CX + 2.0 + random.gauss(0, 1.15), random.gauss(0, 1.5), -1.05 + random.gauss(0, 1.05))
+    p = (CX + 2.7 + random.gauss(0, 0.95), random.gauss(0, 1.25), -1.75 + random.gauss(0, 0.85))
     ball(f"B_sa{k}", p, 0.20, m_sa); sain_pts.append(p)
 # boite englobante en fil de fer : donne les lignes de fuite qui ancrent le nuage
 _bw, _bh, _bd = 5.4, 3.4, 3.4
@@ -133,8 +134,12 @@ for _i in range(8):
         if _d == 1:
             E.line(_cs[_i], _cs[_j], 0.013, _m_box)
 
-E.text("B_lc", "cancer", (CX - 2.1, 0, 3.55), 0.42, E.hexcol('C23A26'), bold=True)
-E.text("B_ls", "sain", (CX + 2.2, 0, -3.35), 0.42, E.TEAL, bold=True)
+# libelles places HORS de la boite (sinon les aretes les barrent)
+# legende de classes placee dans l'espace libre en bas a gauche
+ball("B_lgca", (-8.6, -1.0, -3.25), 0.26, m_ca)
+E.text("B_lc", "tuiles cancer", (-8.1, 0, -3.25), 0.40, E.hexcol('C23A26'), bold=True, align='LEFT')
+ball("B_lgsa", (-8.6, -1.0, -4.05), 0.26, m_sa)
+E.text("B_ls", "tuiles saines", (-8.1, 0, -4.05), 0.40, E.TEAL, bold=True, align='LEFT')
 
 # ============ TEMPS 3 : ce que fait FAISS ============
 q = (CX - 1.75, 0.45, 1.45)
@@ -142,19 +147,25 @@ ball("C_query", q, 0.34, m_q)
 qv = mathutils.Vector(q)
 nn = sorted(cancer_pts, key=lambda p: (mathutils.Vector(p) - qv).length)[:5]
 for i, p in enumerate(nn):
-    E.line(q, p, 0.030, m_q)
+    # IMPORTANT : nommer le lien "C_..." pour qu'il tourne AVEC le nuage,
+    # sinon les traits restent fixes et se detachent des spheres.
+    lk = E.line(q, p, 0.030, m_q)
+    if lk:
+        lk.name = f"C_link{i}"
     ball(f"C_nn{i}", p, 0.26, m_q)
-E.text("C_lq", "requête", (q[0], 0, q[2] + 0.75), 0.30, E.ORANGE_D, bold=True)
-E.text("C_lnn", "FAISS : les 5 plus proches voisins", (CX, 0, -4.15), 0.38, E.ORANGE_D, bold=True)
-E.text("C_r1", "précision@5  =  0.979", (CX, 0, 4.35), 0.56, E.INK, bold=True, mono=True)
-E.text("C_r2", "98% des voisins partagent la classe de la requête", (CX, 0, 3.85), 0.26, E.GREY)
+E.text("C_lq", "requête", (q[0], 0, q[2] + 1.15), 0.38, E.ORANGE_D, bold=True)
+# legendes hors de la boite (les aretes barraient le texte)
+E.text("C_lnn", "FAISS : les 5 plus proches voisins", (CX, 0, -5.10), 0.40, E.ORANGE_D, bold=True)
+# resultat place en bas a droite : ne heurte plus le titre
+E.text("C_r1", "précision@5  =  0.979", (CX, 0, -6.05), 0.56, E.INK, bold=True, mono=True)
+E.text("C_r2", "98% des voisins partagent la classe de la requête", (CX, 0, -6.60), 0.30, E.GREY)
 
 # ============ titres ============
 E.text("title", "t-SNE et FAISS  -  le même espace de représentation", (-1.2, 0, 5.35), 0.56, E.INK, bold=True)
 E.text("sub", "le t-SNE le rend visible, FAISS l'interroge", (-1.2, 0, 4.80), 0.32, E.GREY)
 
 # ============ camera PERSPECTIVE + profondeur de champ ============
-cam, tgt = E.camera(target=(-1.2, 0, 0.35), radius=30, height=2.2, lens=38, yaw=-7,
+cam, tgt = E.camera(target=(-0.9, 0, 0.10), radius=30, height=2.0, lens=36, yaw=-7,
                     ortho=False, animate=False)
 
 print("PNG", os.path.exists(E.render_png(NAME)))
