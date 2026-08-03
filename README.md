@@ -2,15 +2,15 @@
 
 # 🔬 Histopathologic Cancer Detection with ConvNeXt
 
-### Achieving Top 1% Performance on PatchCamelyon (AUC 0.9983)
+### Locked-Test AUC of 0.9979 on PatchCamelyon, Verified by 5-Fold Cross-Validation
 
-<img src="figures/gradcam/04_gradcam_comparison.png" alt="Grad-CAM Visualization — Model Interpretability on Histopathologic Tissue" width="100%"/>
+<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Grad-CAM Visualization — Model Interpretability on Histopathologic Tissue" width="100%"/>
 
 <br/>
 
-[![AUC-ROC](https://img.shields.io/badge/AUC--ROC-0.9983-brightgreen?style=for-the-badge&logo=target)](https://www.kaggle.com/c/histopathologic-cancer-detection)
-[![Accuracy](https://img.shields.io/badge/Accuracy-98.67%25-blue?style=for-the-badge&logo=checkmarx)](https://www.kaggle.com/c/histopathologic-cancer-detection)
-[![F1-Score](https://img.shields.io/badge/F1--Score-0.9835-orange?style=for-the-badge)](https://www.kaggle.com/c/histopathologic-cancer-detection)
+[![AUC-ROC](https://img.shields.io/badge/AUC--ROC-0.9979-brightgreen?style=for-the-badge&logo=target)](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv)
+[![Accuracy](https://img.shields.io/badge/Accuracy-98.47%25-blue?style=for-the-badge&logo=checkmarx)](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv)
+[![F1-Score](https://img.shields.io/badge/F1--Score-0.9810-orange?style=for-the-badge)](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
@@ -52,12 +52,13 @@
 
 | Feature | Details |
 |:--------|:--------|
-| 🏆 **Top 1% Performance** | AUC-ROC of 0.9983 on the Kaggle PatchCamelyon challenge |
+| 🏆 **Locked-Test Result** | AUC-ROC of 0.9979 on a strictly held-out test set (33,004 patches), 95 % CI [0.9975, 0.9982] |
 | 🧠 **Modern Architecture** | ConvNeXt-Tiny backbone with custom Residual Head |
 | 🔍 **Full Explainability** | Grad-CAM, counterfactual analysis, center attention validation |
 | ⚡ **Efficient Training** | Mixed precision (AMP), cosine annealing, focal loss |
-| 📊 **Rigorous Evaluation** | 8 evaluation metrics, calibration curves, t-SNE embeddings |
-| 🔄 **Test Time Augmentation** | 5-augmentation TTA boosting AUC by +3.4 basis points |
+| 📊 **Rigorous Evaluation** | Locked test set, 5-fold CV (0.9975 ± 0.0001), bootstrap CIs, calibration |
+| 🔬 **Whole-Slide Extension** | ABMIL + UNI on Camelyon16: test AUC 0.9954 ± 0.0039 over 5 folds (129 slides) |
+| 🔄 **Test Time Augmentation** | 5-augmentation TTA, +4.5 basis points, significant (DeLong z = 6.62, p = 3.5e-11) |
 | 📦 **Model Hub** | Weights available on [HuggingFace](https://huggingface.co/hakim78/Cancer_pathos) |
 
 ---
@@ -220,8 +221,8 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 ### Train/Validation Split
 
 <div align="center">
-<img src="figures/augmentation/03_train_val_split.png" alt="Train Val Split" width="70%"/>
-<p><em>Figure 9 — Stratified train/validation split preserving class distribution.</em></p>
+<img src="figures_v2/11_data_split_70_15_15.png" alt="Data split 70/15/15" width="85%"/>
+<p><em>Figure 9 — Stratified 70/15/15 split of the 220,025 patches. The 15 % test set (33,004 patches) is locked and opened only once. Class balance is preserved at 40.50 % in all three subsets.</em></p>
 </div>
 
 ### Sample Batch
@@ -252,22 +253,24 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 ### Training Curves
 
 <div align="center">
-<img src="figures/training/01_training_curves.png" alt="Training Curves" width="85%"/>
-<p><em>Figure 11 — Training and validation loss/accuracy over 50 epochs. Smooth convergence with minimal overfitting.</em></p>
+<img src="figures_v2/09_learning_curves_final.png" alt="Training Curves" width="90%"/>
+<p><em>Figure 11 — Final v2 model: AUC and loss per epoch over 20 epochs, early stopping on validation AUC. Training metrics are measured on augmented data, which is why they sit below the validation curve.</em></p>
 </div>
 
 ### Generalization Gap
 
 <div align="center">
-<img src="figures/training/02_generalization_gap.png" alt="Generalization Gap" width="80%"/>
-<p><em>Figure 12 — Generalization gap analysis showing the train-validation metric difference remains small throughout training.</em></p>
+<img src="figures_v2/10_generalization_gap_final.png" alt="Generalization Gap" width="75%"/>
+<p><em>Figure 12 — Generalization gap of the final v2 model. It narrows from +0.0355 to +0.0007 across the 20 epochs: no overfitting.</em></p>
 </div>
 
 ---
 
 ## 📈 Results
 
-### Summary Metrics
+### Summary Metrics — v1 run (validation split)
+
+> These are **validation** metrics from the initial run. They also drove early stopping, which makes them slightly optimistic. The defensible figures are the locked-test ones reported in [Rigorous Re-evaluation](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv).
 
 | Metric | Without TTA | With TTA (×5) | Δ |
 |:-------|:-----------:|:-------------:|:-:|
@@ -294,7 +297,7 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 <div align="center">
 <img src="figures/evaluation/02_roc_curve.png" alt="ROC Curve" width="65%"/>
-<p><em>Figure 15 — Receiver Operating Characteristic curve. AUC = 0.9983, near-perfect discrimination.</em></p>
+<p><em>Figure 15 — Receiver Operating Characteristic curve, v1 validation split. AUC = 0.9983. The locked-test value is 0.9979.</em></p>
 </div>
 
 ### Precision-Recall Curve
@@ -314,8 +317,8 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 ### Feature Embeddings (t-SNE)
 
 <div align="center">
-<img src="figures/evaluation/05_tsne_2d.png" alt="t-SNE 2D" width="70%"/>
-<p><em>Figure 18 — 2D t-SNE visualization of 768-dimensional ConvNeXt features. Clear class separation confirms strong learned representations.</em></p>
+<img src="figures_v2/embeddings/01_tsne_2d.png" alt="t-SNE 2D" width="85%"/>
+<p><em>Figure 18 — 2D t-SNE of the 768-dimensional features, v2 weights, 5,000 locked-test patches. Left: ground truth. Right: predicted probability. The two lobes separate cleanly, and the overlap zone matches the probability gradient around 0.5.</em></p>
 </div>
 
 > 💡 **Interactive 3D t-SNE:** An interactive 3D visualization is available at [`figures/evaluation/06_tsne_3d.html`](figures/evaluation/06_tsne_3d.html) — open it in your browser.
@@ -323,8 +326,8 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 ### Error Analysis
 
 <div align="center">
-<img src="figures/evaluation/07_error_analysis.png" alt="Error Analysis" width="85%"/>
-<p><em>Figure 19 — Analysis of misclassified samples. Most errors occur on ambiguous boundary cases.</em></p>
+<img src="figures_v2/14_error_analysis.png" alt="Error Analysis" width="95%"/>
+<p><em>Figure 19 — Errors on the locked test set at threshold 0.5: 506 out of 33,004 (1.53 %), split into 231 false positives and 275 false negatives. Only about 10 % of them sit far from the threshold, which is what makes uncertainty-based triage work.</em></p>
 </div>
 
 ---
@@ -369,11 +372,11 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 To estimate epistemic uncertainty, I apply Monte Carlo Dropout on the v2 (locked-test) model: at inference the dropout layers are kept active (BatchNorm and LayerNorm stay frozen in eval mode) and the model is run 30 times per patch. The mean of the 30 sigmoid outputs is the prediction, and their standard deviation is the uncertainty.
 
-On 2,000 locked-test patches:
+On 20,000 locked-test patches (346 errors), 30 stochastic passes each:
 
-- **Uncertainty is higher on mistakes.** Misclassified patches have a mean predictive std of 0.0160 versus 0.0086 for correct ones (about 1.86x higher, Mann-Whitney p < 1e-12).
-- **Uncertainty peaks in the ambiguous zone.** Patches whose mean probability falls in [0.3, 0.7] carry about 2x the uncertainty of the confident extremes ([0, 0.1] and [0.9, 1.0]), exactly where the calibration curve showed mild over-confidence.
-- **A simple triage works.** Flagging the 10% most uncertain patches (std above the 90th percentile) captures 47% of the model's errors, and the flagged set is about 5x denser in errors. This supports routing uncertain cases to a pathologist.
+- **Uncertainty is higher on mistakes.** Misclassified patches have a mean predictive std of 0.0142 versus 0.0085 for correct ones (1.68x higher, one-sided Mann-Whitney p = 5.6e-70).
+- **Errors concentrate near the decision threshold.** Predictive standard deviation is lowest at the confident extremes and highest around 0.2 and 0.85, but the 346 errors cluster in the central band where the model hesitates.
+- **A simple triage works.** Ranking patches by decreasing uncertainty and reviewing the top 10 % captures 20.2 % of the model's errors; that flagged set holds 3.50 % errors against 1.73 % overall, a 2.0x enrichment. This supports routing uncertain cases to a pathologist.
 
 <div align="center">
 <img src="figures_v2/uncertainty/02_uncertainty_vs_confidence.png" alt="Uncertainty vs mean probability" width="70%"/>
@@ -416,12 +419,12 @@ Interpretability is a cornerstone of this project. In medical imaging, understan
 Gradient-weighted Class Activation Mapping (Grad-CAM) highlights the regions most influential for the model's decision.
 
 <div align="center">
-<img src="figures/gradcam/04_gradcam_comparison.png" alt="Grad-CAM Comparison" width="100%"/>
+<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Grad-CAM Comparison" width="100%"/>
 <p><em>Figure 20 — Grad-CAM heatmaps comparing cancer and non-cancer predictions. The model focuses on morphological features consistent with pathologist diagnostic criteria.</em></p>
 </div>
 
 <div align="center">
-<img src="figures/gradcam/03_gradcam_with_center.png" alt="Grad-CAM with Center" width="90%"/>
+<img src="figures_v2/gradcam/02_gradcam_with_center.png" alt="Grad-CAM with Center" width="90%"/>
 <p><em>Figure 21 — Grad-CAM overlaid with the diagnostic center 32×32 region (white box). The model's attention aligns with the PCam labeling protocol.</em></p>
 </div>
 
@@ -430,7 +433,7 @@ Gradient-weighted Class Activation Mapping (Grad-CAM) highlights the regions mos
 The PCam dataset labels are determined by the **center 32×32 pixels** of each 96×96 patch. I validate that the model has learned this domain constraint.
 
 <div align="center">
-<img src="figures/gradcam/01_center_attention_analysis.png" alt="Center Attention Analysis" width="85%"/>
+<img src="figures_v2/gradcam/03_center_attention_analysis.png" alt="Center Attention Analysis" width="85%"/>
 <p><em>Figure 22 — Center vs. peripheral attention ratio analysis.</em></p>
 </div>
 
@@ -446,7 +449,7 @@ The PCam dataset labels are determined by the **center 32×32 pixels** of each 9
 I mask high-attention regions and measure the drop in prediction confidence to verify that the model genuinely relies on the highlighted areas.
 
 <div align="center">
-<img src="figures/gradcam/02_counterfactual_analysis.png" alt="Counterfactual Analysis" width="85%"/>
+<img src="figures_v2/gradcam/04_counterfactual_large.png" alt="Counterfactual Analysis" width="85%"/>
 <p><em>Figure 23 — Counterfactual analysis: masking high-attention regions causes an average probability drop of 0.145, confirming the model's reliance on highlighted features.</em></p>
 </div>
 
@@ -457,7 +460,7 @@ This confirms that the Grad-CAM visualizations are not artifacts — the model g
 ### Error Explainability
 
 <div align="center">
-<img src="figures/gradcam/05_gradcam_errors.png" alt="Grad-CAM Errors" width="90%"/>
+<img src="figures_v2/gradcam/05_gradcam_errors.png" alt="Grad-CAM Errors" width="90%"/>
 <p><em>Figure 24 — Grad-CAM analysis of misclassified samples. Error patterns reveal ambiguous tissue morphology at class boundaries.</em></p>
 </div>
 
@@ -525,11 +528,9 @@ This is one cross-validation set on a single dataset: the cross-fold spread capt
 | Method | AUC-ROC | Accuracy | Year | Notes |
 |:-------|:-------:|:--------:|:----:|:------|
 | B. S. Veeling et al. (PCam baseline) | 0.963 | — | 2018 | DenseNet, original PCam paper |
-| Top Kaggle Solutions (ensemble) | ~0.998–0.999 | — | 2019 | Heavy ensembling, multiple models |
-| EfficientNet-B3 (single model) | ~0.995 | — | 2020 | Single model baseline |
-| **Mine (ConvNeXt-Tiny + TTA)** | **0.9983** | **98.67%** | **2026** | **Single model, no ensembling** |
+| **Mine (ConvNeXt-Tiny + TTA)** | **0.9979** | **98.47%** | **2026** | **Locked test set, single model, no ensembling** |
 
-> **Key insight:** My single-model approach achieves performance competitive with multi-model ensemble solutions, while maintaining full interpretability through Grad-CAM analysis.
+> **A word of caution.** Community results on the Kaggle version of PatchCamelyon are not centrally published, so no reliable distribution exists to compare against. The only sourced reference here is the original PCam paper. My figure is a locked-test AUC from a single model with no ensembling, and is reported as such rather than as a ranking claim.
 
 ---
 
@@ -749,7 +750,7 @@ If you find this work useful, please consider citing:
 ```bibtex
 @misc{djaalal2026histocancer,
   title     = {Histopathologic Cancer Detection with ConvNeXt:
-               Top 1\% Performance with Full Interpretability},
+               Locked-Test AUC 0.9979 with Full Interpretability},
   author    = {Djaalal, Hakim},
   year      = {2026},
   publisher = {GitHub},

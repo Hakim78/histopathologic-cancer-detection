@@ -2,15 +2,15 @@
 
 # 🔬 Détection de Cancer Histopathologique avec ConvNeXt
 
-### Performance Top 1% sur PatchCamelyon (AUC 0.9983)
+### AUC de 0,9979 sur test verrouillé, validée par validation croisée à 5 plis
 
-<img src="figures/gradcam/04_gradcam_comparison.png" alt="Visualisation Grad-CAM — Interprétabilité du modèle sur tissu histopathologique" width="100%"/>
+<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Visualisation Grad-CAM — Interprétabilité du modèle sur tissu histopathologique" width="100%"/>
 
 <br/>
 
-[![AUC-ROC](https://img.shields.io/badge/AUC--ROC-0.9983-brightgreen?style=for-the-badge&logo=target)](https://www.kaggle.com/c/histopathologic-cancer-detection)
-[![Accuracy](https://img.shields.io/badge/Précision-98.67%25-blue?style=for-the-badge&logo=checkmarx)](https://www.kaggle.com/c/histopathologic-cancer-detection)
-[![F1-Score](https://img.shields.io/badge/F1--Score-0.9835-orange?style=for-the-badge)](https://www.kaggle.com/c/histopathologic-cancer-detection)
+[![AUC-ROC](https://img.shields.io/badge/AUC--ROC-0.9979-brightgreen?style=for-the-badge&logo=target)](#-ré-évaluation-rigoureuse-v2-test-verrouillé--validation-croisée-5-plis)
+[![Accuracy](https://img.shields.io/badge/Précision-98.47%25-blue?style=for-the-badge&logo=checkmarx)](#-ré-évaluation-rigoureuse-v2-test-verrouillé--validation-croisée-5-plis)
+[![F1-Score](https://img.shields.io/badge/F1--Score-0.9810-orange?style=for-the-badge)](#-ré-évaluation-rigoureuse-v2-test-verrouillé--validation-croisée-5-plis)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License](https://img.shields.io/badge/Licence-MIT-yellow?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
@@ -52,12 +52,13 @@
 
 | Caractéristique | Détails |
 |:----------------|:--------|
-| 🏆 **Performance Top 1%** | AUC-ROC de 0.9983 sur le challenge Kaggle PatchCamelyon |
+| 🏆 **Résultat sur test verrouillé** | AUC-ROC de 0,9979 sur un test strictement tenu à l'écart (33 004 patches), IC 95 % [0,9975 ; 0,9982] |
 | 🧠 **Architecture moderne** | Backbone ConvNeXt-Tiny avec tête résiduelle personnalisée |
 | 🔍 **Explicabilité complète** | Grad-CAM, analyse contrefactuelle, validation de l'attention centrale |
 | ⚡ **Entraînement efficace** | Précision mixte (AMP), cosine annealing, focal loss |
-| 📊 **Évaluation rigoureuse** | 8 métriques d'évaluation, courbes de calibration, embeddings t-SNE |
-| 🔄 **Test Time Augmentation** | TTA à 5 augmentations apportant +3.4 points de base en AUC |
+| 📊 **Évaluation rigoureuse** | Test verrouillé, validation croisée 5 plis (0,9975 ± 0,0001), IC bootstrap, calibration |
+| 🔬 **Extension lame entière** | ABMIL + UNI sur Camelyon16 : AUC test 0,9954 ± 0,0039 sur 5 plis (129 lames) |
+| 🔄 **Test Time Augmentation** | TTA à 5 augmentations, +4,5 points de base, gain significatif (DeLong z = 6,62, p = 3,5e-11) |
 | 📦 **Model Hub** | Poids disponibles sur [HuggingFace](https://huggingface.co/hakim78/Cancer_pathos) |
 
 ---
@@ -220,7 +221,7 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 ### Split entraînement/validation
 
 <div align="center">
-<img src="figures/augmentation/03_train_val_split.png" alt="Split Train Val" width="70%"/>
+<img src="figures_v2/11_data_split_70_15_15.png" alt="Split Train Val" width="70%"/>
 <p><em>Figure 9 — Split stratifié entraînement/validation préservant la distribution des classes.</em></p>
 </div>
 
@@ -252,14 +253,14 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 ### Courbes d'entraînement
 
 <div align="center">
-<img src="figures/training/01_training_curves.png" alt="Courbes d'entraînement" width="85%"/>
+<img src="figures_v2/09_learning_curves_final.png" alt="Courbes d'entraînement" width="85%"/>
 <p><em>Figure 11 — Perte et précision d'entraînement et de validation sur 50 époques. Convergence régulière avec un surapprentissage minimal.</em></p>
 </div>
 
 ### Écart de généralisation
 
 <div align="center">
-<img src="figures/training/02_generalization_gap.png" alt="Écart de généralisation" width="80%"/>
+<img src="figures_v2/10_generalization_gap_final.png" alt="Écart de généralisation" width="80%"/>
 <p><em>Figure 12 — Analyse de l'écart de généralisation montrant que la différence des métriques train-validation reste faible tout au long de l'entraînement.</em></p>
 </div>
 
@@ -294,7 +295,7 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 <div align="center">
 <img src="figures/evaluation/02_roc_curve.png" alt="Courbe ROC" width="65%"/>
-<p><em>Figure 15 — Courbe ROC (Receiver Operating Characteristic). AUC = 0.9983, discrimination quasi-parfaite.</em></p>
+<p><em>Figure 15 — Courbe ROC sur le jeu de validation du run v1. AUC = 0,9983. La valeur sur test verrouillé est 0,9979.</em></p>
 </div>
 
 ### Courbe Précision-Rappel
@@ -314,7 +315,7 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 ### Embeddings de caractéristiques (t-SNE)
 
 <div align="center">
-<img src="figures/evaluation/05_tsne_2d.png" alt="t-SNE 2D" width="70%"/>
+<img src="figures_v2/embeddings/01_tsne_2d.png" alt="t-SNE 2D" width="70%"/>
 <p><em>Figure 18 — Visualisation t-SNE 2D des caractéristiques ConvNeXt à 768 dimensions. La séparation nette des classes confirme des représentations apprises de qualité.</em></p>
 </div>
 
@@ -323,7 +324,7 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 ### Analyse des erreurs
 
 <div align="center">
-<img src="figures/evaluation/07_error_analysis.png" alt="Analyse des erreurs" width="85%"/>
+<img src="figures_v2/14_error_analysis.png" alt="Analyse des erreurs" width="85%"/>
 <p><em>Figure 19 — Analyse des échantillons mal classifiés. La plupart des erreurs surviennent sur des cas ambigus aux frontières de classes.</em></p>
 </div>
 
@@ -369,11 +370,11 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 Pour estimer l'incertitude épistémique, j'applique le Monte Carlo Dropout sur le modèle v2 (test verrouillé) : à l'inférence, les couches de dropout restent actives (les BatchNorm et LayerNorm restent figées en mode eval) et le modèle est exécuté 30 fois par patch. La moyenne des 30 sorties sigmoïde donne la prédiction, et leur écart-type donne l'incertitude.
 
-Sur 2 000 patches du test verrouillé :
+Sur 20 000 patches du test verrouillé (346 erreurs), 30 passes stochastiques chacun :
 
-- **L'incertitude est plus élevée sur les erreurs.** Les patches mal classés ont un écart-type prédictif moyen de 0,0160 contre 0,0086 pour les patches corrects (environ 1,86 fois plus, Mann-Whitney p < 1e-12).
-- **L'incertitude est maximale dans la zone ambiguë.** Les patches dont la probabilité moyenne tombe dans [0,3 ; 0,7] présentent environ 2 fois l'incertitude des extrêmes confiants ([0 ; 0,1] et [0,9 ; 1,0]), précisément là où la courbe de calibration montrait une légère sur-confiance.
-- **Un tri simple fonctionne.** Signaler les 10 % de patches les plus incertains (écart-type au-dessus du 90e percentile) capture 47 % des erreurs du modèle, et l'ensemble signalé est environ 5 fois plus dense en erreurs. Cela fonde un routage des cas incertains vers le pathologiste.
+- **L'incertitude est plus élevée sur les erreurs.** Les patches mal classés ont un écart-type prédictif moyen de 0,0142 contre 0,0085 pour les patches corrects (1,68 fois plus, Mann-Whitney unilatéral p = 5,6e-70).
+- **Les erreurs se concentrent près du seuil de décision.** L'écart-type prédictif est minimal aux extrêmes confiants et maximal vers 0,2 et 0,85, mais les 346 erreurs se regroupent dans la bande centrale où le modèle hésite.
+- **Un tri simple fonctionne.** En classant les patches par incertitude décroissante et en relisant les 10 % de tête, on capte 20,2 % des erreurs du modèle ; cet ensemble signalé contient 3,50 % d'erreurs contre 1,73 % globalement, soit un enrichissement d'un facteur 2,0. Cela fonde un routage des cas incertains vers le pathologiste.
 
 <div align="center">
 <img src="figures_v2/uncertainty/02_uncertainty_vs_confidence.png" alt="Incertitude vs probabilité moyenne" width="70%"/>
@@ -416,12 +417,12 @@ L'interprétabilité est une pierre angulaire de ce projet. En imagerie médical
 Le Gradient-weighted Class Activation Mapping (Grad-CAM) met en évidence les régions les plus influentes pour la décision du modèle.
 
 <div align="center">
-<img src="figures/gradcam/04_gradcam_comparison.png" alt="Comparaison Grad-CAM" width="100%"/>
+<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Comparaison Grad-CAM" width="100%"/>
 <p><em>Figure 20 — Cartes de chaleur Grad-CAM comparant les prédictions de cancer et non-cancer. Le modèle se concentre sur des caractéristiques morphologiques cohérentes avec les critères diagnostiques des pathologistes.</em></p>
 </div>
 
 <div align="center">
-<img src="figures/gradcam/03_gradcam_with_center.png" alt="Grad-CAM avec centre" width="90%"/>
+<img src="figures_v2/gradcam/02_gradcam_with_center.png" alt="Grad-CAM avec centre" width="90%"/>
 <p><em>Figure 21 — Grad-CAM superposé avec la région diagnostique centrale 32×32 (boîte blanche). L'attention du modèle s'aligne avec le protocole d'étiquetage PCam.</em></p>
 </div>
 
@@ -430,7 +431,7 @@ Le Gradient-weighted Class Activation Mapping (Grad-CAM) met en évidence les r�
 Les labels du jeu de données PCam sont déterminés par les **32×32 pixels centraux** de chaque patch 96×96. Je valide que le modèle a appris cette contrainte de domaine.
 
 <div align="center">
-<img src="figures/gradcam/01_center_attention_analysis.png" alt="Analyse de l'attention centrale" width="85%"/>
+<img src="figures_v2/gradcam/03_center_attention_analysis.png" alt="Analyse de l'attention centrale" width="85%"/>
 <p><em>Figure 22 — Analyse du ratio d'attention centre vs. périphérie.</em></p>
 </div>
 
@@ -446,7 +447,7 @@ Les labels du jeu de données PCam sont déterminés par les **32×32 pixels cen
 Je masque les régions à forte attention et mesure la chute de confiance de prédiction pour vérifier que le modèle s'appuie véritablement sur les zones mises en évidence.
 
 <div align="center">
-<img src="figures/gradcam/02_counterfactual_analysis.png" alt="Analyse contrefactuelle" width="85%"/>
+<img src="figures_v2/gradcam/04_counterfactual_large.png" alt="Analyse contrefactuelle" width="85%"/>
 <p><em>Figure 23 — Analyse contrefactuelle : masquer les régions à forte attention provoque une chute moyenne de probabilité de 0.145, confirmant que le modèle s'appuie sur les caractéristiques mises en évidence.</em></p>
 </div>
 
@@ -457,7 +458,7 @@ Cela confirme que les visualisations Grad-CAM ne sont pas des artefacts — le m
 ### Explicabilité des erreurs
 
 <div align="center">
-<img src="figures/gradcam/05_gradcam_errors.png" alt="Grad-CAM erreurs" width="90%"/>
+<img src="figures_v2/gradcam/05_gradcam_errors.png" alt="Grad-CAM erreurs" width="90%"/>
 <p><em>Figure 24 — Analyse Grad-CAM des échantillons mal classifiés. Les motifs d'erreur révèlent une morphologie tissulaire ambiguë aux frontières de classes.</em></p>
 </div>
 
@@ -749,7 +750,7 @@ Si vous trouvez ce travail utile, merci de citer :
 ```bibtex
 @misc{djaalal2026histocancer,
   title     = {Histopathologic Cancer Detection with ConvNeXt:
-               Top 1\% Performance with Full Interpretability},
+               Locked-Test AUC 0.9979 with Full Interpretability},
   author    = {Djaalal, Hakim},
   year      = {2026},
   publisher = {GitHub},
