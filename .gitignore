@@ -46,3 +46,7 @@ evaluation_pro/evaluation_pro_bundle/
 evaluation_pro/evaluation_pro_pro/
 **/notebookdf*.ipynb
 *.zip
+# Local audit journal and runtime state
+journal/*.db
+journal/*.db-wal
+journal/*.db-shm
