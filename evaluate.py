@@ -239,7 +239,9 @@ def plot_tsne(features, labels, probs, n_samples, output_dir):
 
     plt.suptitle('Feature Space Visualization (t-SNE 2D)', fontsize=16, fontweight='bold')
     plt.tight_layout()
-    plt.savefig(f'{output_dir}/figures/evaluation/05_tsne_2d.png', dpi=150, bbox_inches='tight', facecolor='white')
+    os.makedirs(f'{output_dir}/figures_v2/embeddings', exist_ok=True)
+    plt.savefig(f'{output_dir}/figures_v2/embeddings/01_tsne_2d.png', dpi=300,
+                bbox_inches='tight', facecolor='white')
     plt.close()
     print("[OK] Saved: 05_tsne_2d.png")
 

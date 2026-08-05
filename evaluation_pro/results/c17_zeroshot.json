@@ -1,0 +1,46 @@
+{
+  "n": 20000,
+  "positifs": 9999,
+  "negatifs": 10001,
+  "auc": 0.99571,
+  "exactitude": 0.97215,
+  "sensibilite": 0.958396,
+  "specificite": 0.985901,
+  "vrais_positifs": 9583,
+  "vrais_negatifs": 9860,
+  "faux_positifs": 141,
+  "faux_negatifs": 416,
+  "jeu": "CAMELYON17-WILDS, split test (hors distribution)",
+  "protocole": "zero-shot, aucun reentrainement",
+  "tta": true,
+  "duree_s": 2171.6,
+  "ms_par_patch": 108.6,
+  "empreinte_modele": "C:\\Users\\willi\\Documents\\CNN_Cancer_classification\\kaggle_v2/evaluation_pro/results/final_model.pth",
+  "reperes": {
+    "wilds_erm_intra_distribution": 0.932,
+    "wilds_erm_hors_distribution": 0.703,
+    "pcam_test_verrouille_auc": 0.9979,
+    "pcam_test_verrouille_exactitude": 0.9847
+  },
+  "ecart_exactitude_vs_pcam": 0.0126,
+  "ecart_auc_vs_pcam": 0.0022,
+  "centres": {
+    "source": "Litjens et al., GigaScience 2018 + wilds/datasets/camelyon17_dataset.py",
+    "ordre_camelyon17": [
+      "RUMC",
+      "UMCU",
+      "RST",
+      "CWZ",
+      "LPON"
+    ],
+    "wilds_test_center": 2,
+    "wilds_test_hopital": "RST (Rijnstate Hospital)",
+    "wilds_val_center": 1,
+    "centres_camelyon16": [
+      "RUMC",
+      "UMCU"
+    ],
+    "recouvrement_avec_entrainement": false,
+    "nuance": "RST utilise le meme modele de scanner que RUMC (3DHistech Pannoramic Flash II 250). Le decalage porte donc sur le laboratoire et le protocole de coloration, pas sur le materiel de numerisation."
+  }
+}

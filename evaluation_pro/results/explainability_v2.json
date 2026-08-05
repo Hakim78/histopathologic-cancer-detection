@@ -1,0 +1,55 @@
+{
+  "n_test_sample": 20000,
+  "center_ratio": {
+    "cancer_mean": 1.9596600337823231,
+    "noncancer_mean": 0.5970173154274623,
+    "n_per_class": 150
+  },
+  "counterfactual": {
+    "n": 250,
+    "mask_top_pct": 20,
+    "median": 0.08493563532829285,
+    "mean": 0.1674671802520752,
+    "proportions": {
+      ">0.1": 0.44,
+      ">0.5": 0.096
+    }
+  },
+  "mc_dropout": {
+    "n_patches": 20000,
+    "n_passes": 30,
+    "accuracy": 0.9827,
+    "std_correct": 0.008464488200843334,
+    "std_error": 0.014207104220986366,
+    "ratio_error_over_correct": 1.678436295719673,
+    "mannwhitney_p": 5.5780464909520356e-70,
+    "welch_p": 1.6214278167083636e-92,
+    "n_errors": 346,
+    "pct_errors_captured_at_10pct": 20.23121387283237,
+    "error_rate_in_flagged_10pct": 0.035,
+    "error_rate_global": 0.0173,
+    "enrichment_factor": 2.023121387283237
+  },
+  "faiss": {
+    "moteur": "numpy (produit interne exact, equivalent a IndexFlatIP)",
+    "n_indexed": 20000,
+    "n_queries": 1000,
+    "k": 5,
+    "base_source": "train",
+    "query_source": "test verrouille",
+    "precision": {
+      "global": {
+        "p@1": 0.977,
+        "p@5": 0.9792000000000001
+      },
+      "cancer": {
+        "p@1": 0.974,
+        "p@5": 0.9764
+      },
+      "sain": {
+        "p@1": 0.98,
+        "p@5": 0.982
+      }
+    }
+  }
+}

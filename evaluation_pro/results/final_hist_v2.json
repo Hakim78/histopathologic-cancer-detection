@@ -1,0 +1,122 @@
+[
+  {
+    "epoch": 1,
+    "train_auc": 0.9497,
+    "val_auc": 0.9852,
+    "val_loss": 0.0099
+  },
+  {
+    "epoch": 2,
+    "train_auc": 0.9694,
+    "val_auc": 0.9874,
+    "val_loss": 0.0093
+  },
+  {
+    "epoch": 3,
+    "train_auc": 0.9749,
+    "val_auc": 0.9897,
+    "val_loss": 0.0083
+  },
+  {
+    "epoch": 4,
+    "train_auc": 0.9788,
+    "val_auc": 0.9911,
+    "val_loss": 0.0079
+  },
+  {
+    "epoch": 5,
+    "train_auc": 0.9815,
+    "val_auc": 0.9906,
+    "val_loss": 0.008
+  },
+  {
+    "epoch": 6,
+    "train_auc": 0.9834,
+    "val_auc": 0.9928,
+    "val_loss": 0.0068
+  },
+  {
+    "epoch": 7,
+    "train_auc": 0.9857,
+    "val_auc": 0.9942,
+    "val_loss": 0.0061
+  },
+  {
+    "epoch": 8,
+    "train_auc": 0.9872,
+    "val_auc": 0.9935,
+    "val_loss": 0.0068
+  },
+  {
+    "epoch": 9,
+    "train_auc": 0.9892,
+    "val_auc": 0.9954,
+    "val_loss": 0.0055
+  },
+  {
+    "epoch": 10,
+    "train_auc": 0.9901,
+    "val_auc": 0.9946,
+    "val_loss": 0.0062
+  },
+  {
+    "epoch": 11,
+    "train_auc": 0.9916,
+    "val_auc": 0.9961,
+    "val_loss": 0.0052
+  },
+  {
+    "epoch": 12,
+    "train_auc": 0.9927,
+    "val_auc": 0.9965,
+    "val_loss": 0.0049
+  },
+  {
+    "epoch": 13,
+    "train_auc": 0.9937,
+    "val_auc": 0.9966,
+    "val_loss": 0.0046
+  },
+  {
+    "epoch": 14,
+    "train_auc": 0.9944,
+    "val_auc": 0.9967,
+    "val_loss": 0.0046
+  },
+  {
+    "epoch": 15,
+    "train_auc": 0.9952,
+    "val_auc": 0.9971,
+    "val_loss": 0.0044
+  },
+  {
+    "epoch": 16,
+    "train_auc": 0.9958,
+    "val_auc": 0.9973,
+    "val_loss": 0.0043
+  },
+  {
+    "epoch": 17,
+    "train_auc": 0.9962,
+    "val_auc": 0.9975,
+    "val_loss": 0.0042
+  },
+  {
+    "epoch": 18,
+    "train_auc": 0.9965,
+    "val_auc": 0.9975,
+    "val_loss": 0.0043
+  },
+  {
+    "epoch": 19,
+    "train_auc": 0.9968,
+    "val_auc": 0.9975,
+    "val_loss": 0.0044
+  },
+  {
+    "epoch": 20,
+    "train_auc": 0.9968,
+    "val_auc": 0.9975,
+    "val_loss": 0.0043
+  }
+]

@@ -125,7 +125,12 @@ def main(args):
     train_dir = os.path.join(args.data_path, 'train')
     labels_path = os.path.join(args.data_path, 'train_labels.csv')
     df = pd.read_csv(labels_path)
-    _, val_df = train_test_split(df, test_size=0.2, random_state=args.seed, stratify=df['label'])
+    # Split v2 : 70/15/15 stratifie, seed 42 (identique a build_notebook.py:103-110).
+    # Les exemples Grad-CAM sont pris dans le TEST VERROUILLE, jamais vu a l'entrainement.
+    # (v1 utilisait un simple 80/20 : reutiliser ce split avec les poids v2 ferait tomber
+    #  les exemples dans le train du run v2.)
+    trainval_df, val_df = train_test_split(
+        df, test_size=0.15, random_state=42, stratify=df['label'])
 
     _, val_loader, _, val_dataset = build_dataloaders(
         val_df, val_df, train_dir,
@@ -134,8 +139,12 @@ def main(args):
 
     # Model
     model = CancerClassifier(pretrained=False)
+    # Deux formats coexistent :
+    #  - v1 (main.py)  : dict {'model_state_dict', 'optimizer_state_dict', 'history', ...}
+    #  - v2 (build_notebook.py:392) : state_dict NU, sauve via torch.save(model.state_dict(), ...)
     checkpoint = torch.load(args.model_path, map_location=device, weights_only=False)
-    model.load_state_dict(checkpoint['model_state_dict'])
+    state = checkpoint.get('model_state_dict', checkpoint) if isinstance(checkpoint, dict) else checkpoint
+    model.load_state_dict(state)
     model = model.to(device)
 
     # Get predictions for selecting examples

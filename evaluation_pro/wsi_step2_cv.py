@@ -425,7 +425,7 @@ mean_tpr = np.mean(tprs, axis=0); mean_tpr[-1] = 1.0
 ax.plot(mean_fpr, mean_tpr, color='#1976D2', lw=2.5,
         label=f'moyenne (AUC={auc_m:.3f} +/- {auc_s:.3f})')
 ax.plot([0, 1], [0, 1], 'k--', lw=1, alpha=0.5)
-ax.set_xlabel('1 - specificite'); ax.set_ylabel('sensibilite')
+ax.set_xlabel('1 - spécificité'); ax.set_ylabel('sensibilité')
 ax.set_title(f'ABMIL + UNI sur Camelyon16 - ROC {N_SPLITS} plis (test {len(test_ids)}/130)')
 ax.legend(loc='lower right', fontsize=9); ax.grid(alpha=.3); ax.set_aspect('equal')
 plt.tight_layout()

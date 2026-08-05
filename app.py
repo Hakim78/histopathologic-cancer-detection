@@ -37,8 +37,13 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 IMG_SIZE = 96
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
-MC_PASSES = 20            # nombre de passes Monte Carlo Dropout
-UNC_THRESHOLD = 0.15      # ecart-type au-dela duquel le cas est juge incertain
+MC_PASSES = 30            # nombre de passes Monte Carlo Dropout (identique au protocole evalue)
+# Seuil d'incertitude : 90e percentile de l'ecart-type mesure sur le test verrouille.
+# Il correspond au tri decrit dans le memoire : relire les 10 % de patches les plus
+# incertains capte 20,2 % des erreurs (taux d'erreur 3,50 % contre 1,73 % globalement).
+# L'ancienne valeur de 0.15 etait dix fois superieure au plus grand ecart-type observe
+# (~0.035) : le critere ne se declenchait jamais.
+UNC_THRESHOLD = 0.017
 CONF_THRESHOLD = 0.85     # confiance en-deca de laquelle on alerte
 
 # --------------------------------------------------------------------------------------
@@ -214,7 +219,7 @@ def analyse(image, use_tta):
     md.append(f"| Incertitude (MC Dropout, σ sur {MC_PASSES} passes) | **{mc_std:.3f}** |")
     if tta_std is not None:
         md.append(f"| Stabilite TTA (σ sur 5 vues) | {tta_std:.3f} |")
-    md.append(f"| Calibration du modele (Brier, validation) | 0.0110 |")
+    md.append(f"| Calibration du modele (Brier, test verrouille) | 0.0172 |")
     md.append("")
     if uncertain:
         md.append("> ⚠️ **Cas incertain — relecture humaine requise.** "
@@ -245,7 +250,8 @@ with gr.Blocks(css=CSS, title="Pathos Pro — Module 1", theme=gr.themes.Soft())
     gr.HTML("<div id='bar'></div>")
     gr.Markdown(
         "**Module 1 — Analyse d'image · aide au diagnostic histopathologique du cancer du sein.** "
-        "Detection de metastase ganglionnaire (ConvNeXt-Tiny, AUC 0.9983) avec Grad-CAM, TTA et incertitude MC Dropout. "
+        "Detection de metastase ganglionnaire (ConvNeXt-Tiny, AUC 0.9979 sur test verrouille, "
+        "IC 95 % 0.9975-0.9982, n = 33 004) avec Grad-CAM, TTA et incertitude MC Dropout. "
         "_Outil d'aide a la decision, non autonome — le pathologiste valide et signe._"
     )
 

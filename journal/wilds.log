@@ -1,0 +1,35 @@
+Downloading dataset to donnees\camelyon17_v1.0...
+You can also download the dataset manually at https://wilds.stanford.edu/downloads.
+Downloading https://worksheets.codalab.org/rest/bundles/0xe45e15f39fb54e9d9e919556af67aabe/contents/blob/ to donnees\camelyon17_v1.0\archive.tar.gz
+  0%|          | 0/10658709504 [00:00<?, ?Byte/s]Failed download. Trying https -> http instead. Downloading http://worksheets.codalab.org/rest/bundles/0xe45e15f39fb54e9d9e919556af67aabe/contents/blob/ to donnees\camelyon17_v1.0\archive.tar.gz
+
+  0%|          | 0/10658709504 [00:00<?, ?Byte/s][A  0%|          | 0/10658709504 [00:00<?, ?Byte/s]
+  0%|          | 0/10658709504 [00:01<?, ?Byte/s]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+  File "C:\Users\willi\AppData\Local\Programs\Python\Python312\Lib\site-packages\wilds\get_dataset.py", line 40, in get_dataset
+    return Camelyon17Dataset(version=version, **dataset_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\willi\AppData\Local\Programs\Python\Python312\Lib\site-packages\wilds\datasets\camelyon17_dataset.py", line 68, in __init__
+    self._metadata_df = pd.read_csv(
+                        ^^^^^^^^^^^^
+  File "C:\Users\willi\AppData\Local\Programs\Python\Python312\Lib\site-packages\pandas\io\parsers\readers.py", line 1026, in read_csv
+    return _read(filepath_or_buffer, kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\willi\AppData\Local\Programs\Python\Python312\Lib\site-packages\pandas\io\parsers\readers.py", line 620, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\willi\AppData\Local\Programs\Python\Python312\Lib\site-packages\pandas\io\parsers\readers.py", line 1620, in __init__
+    self._engine = self._make_engine(f, self.engine)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\willi\AppData\Local\Programs\Python\Python312\Lib\site-packages\pandas\io\parsers\readers.py", line 1880, in _make_engine
+    self.handles = get_handle(
+                   ^^^^^^^^^^^
+  File "C:\Users\willi\AppData\Local\Programs\Python\Python312\Lib\site-packages\pandas\io\common.py", line 873, in get_handle
+    handle = open(
+             ^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'donnees\\camelyon17_v1.0\\metadata.csv'
+
+donnees\camelyon17_v1.0\archive.tar.gz may be corrupted. Please try deleting it and rerunning this command.
+
+Exception:  HTTP Error 500: Internal Server Error

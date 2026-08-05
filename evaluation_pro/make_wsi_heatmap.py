@@ -90,11 +90,11 @@ fig.text(0.5, 0.925,
          rf"top-1% ({TOPK} tuiles) = {top_mass*100:.1f}% de l'attention{cv_txt}",
          ha='center', fontsize=12, color=MUTED)
 fig.text(0.5, 0.045,
-         "Poids d'attention reprojetes sur les coordonnees des tuiles : le modele concentre sa decision "
-         "sur un foyer restreint, coherent avec une localisation de metastase.",
+         "Poids d'attention reprojetés sur les coordonnées des tuiles : le modèle concentre sa décision "
+         "sur un foyer restreint, cohérent avec une localisation de métastase.",
          ha='center', fontsize=10.5, color=MUTED)
 fig.text(0.5, 0.018,
-         "Carte illustrative (attention du modele), non validee contre les annotations lesionnelles (pas de FROC/IoU).",
+         "Carte illustrative (attention du modèle), non validée contre les annotations lésionnelles (pas de FROC/IoU).",
          ha='center', fontsize=9.5, color='#9AA0A6', style='italic')
 
 plt.subplots_adjust(left=0.03, right=0.97, top=0.84, bottom=0.08, wspace=0.12)

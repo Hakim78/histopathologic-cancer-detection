@@ -50,3 +50,30 @@ evaluation_pro/evaluation_pro_pro/
 journal/*.db
 journal/*.db-wal
 journal/*.db-shm
+
+# Datasets and slides: too large for a repository, and not ours to redistribute
+donnees/
+kaggle_v2/
+lames_demo/
+exemple_image/
+
+# Build artefacts and regeneration runs
+export/
+regen_v2/
+regen_v2.1_old/
+regen_manquante_v2/
+regen_v2_derniere_version/
+regen_v2_output.zip1/
+figures_v1_archive/
+memoire_annexes/
+tests/captures/
+
+# Third party material: screenshots of a competitor's software, shared under a
+# personal access. Studied, never redistributed.
+etude_paige/
+
+# Personal documents
+memoire.pdf
+memoire_hakim_djaalal.pdf
+rules_school_exemple_memoire/
+owkin/
