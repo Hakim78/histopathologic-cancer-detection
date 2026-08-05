@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathos Pro — aide au diagnostic</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+
+<!-- Ecran d'accueil. Le logiciel ne s'ouvrait pas, il tombait sur une lame. Cet
+     ecran donne le contexte une fois : qui signe, ce qu'il y a a lire, quel modele
+     est charge, et pour quel usage. -->
+<div id="accueil">
+  <div class="accueil-carte">
+    <h1>Pathos&nbsp;Pro</h1>
+    <p class="accueil-sous-titre">Aide a la detection de metastases ganglionnaires</p>
+
+    <dl class="accueil-chiffres">
+      <div><dt>Cas</dt><dd id="accueil-cas">—</dd></div>
+      <div><dt>Lames</dt><dd id="accueil-lames">—</dd></div>
+      <div><dt>Cas incomplets</dt><dd id="accueil-incomplets">—</dd></div>
+    </dl>
+
+    <!-- La declaration du praticien n'est pas un controle d'acces : tout tourne en
+         local. C'est ce qui rend le journal exploitable sur un poste partage. -->
+    <form id="accueil-session" autocomplete="off">
+      <label>Praticien qui signera les decisions
+        <input id="accueil-operateur" type="text" required minlength="2"
+               placeholder="Nom et prenom">
+      </label>
+      <label>Fonction <span class="facultatif">facultatif</span>
+        <input id="accueil-fonction" type="text" placeholder="Pathologiste, interne…">
+      </label>
+      <p class="note" id="accueil-systeme"></p>
+      <button type="submit" class="primaire">Ouvrir la session</button>
+    </form>
+
+    <p class="accueil-modele" id="accueil-modele">—</p>
+    <p class="accueil-usage" id="accueil-usage">—</p>
+  </div>
+</div>
+
+<!-- Bandeau : 6 % de la hauteur, comme mesure sur HistomicsUI (5,5 %) -->
+<header id="bandeau">
+  <div class="identite">
+    <strong>Pathos&nbsp;Pro</strong>
+    <span id="fil-ariane">aucune lame ouverte</span>
+  </div>
+  <div class="navigation-lames">
+    <button id="lame-precedente" title="Lame precedente">&lsaquo;</button>
+    <span id="position-lame">—</span>
+    <button id="lame-suivante" title="Lame suivante">&rsaquo;</button>
+  </div>
+  <div class="operateur">
+    <span id="etat-modele" class="pastille" title="Etat du modele">modele</span>
+    <button id="bouton-aide" title="Raccourcis et mentions">?</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= COLONNE GAUCHE, 22 % ================= -->
+  <aside id="colonne-gauche">
+
+    <section class="bloc">
+      <h2>Liste de travail</h2>
+      <ul id="liste-lames" class="liste-travail"></ul>
+    </section>
+
+    <!-- L'etiquette rattache l'image au verre reste au laboratoire. Repliee par
+         defaut : elle porte parfois des mentions manuscrites identifiantes. -->
+    <section class="bloc" id="bloc-etiquette" hidden>
+      <h2>Etiquette de la lame</h2>
+      <div id="etiquette-onglets" class="onglets-etiquette"></div>
+      <img id="etiquette-image" alt="Etiquette de la lame" hidden>
+      <p id="etiquette-code" class="note" hidden></p>
+      <p id="etiquette-avertissement" class="note avertissement"></p>
+      <button id="bouton-detacher" class="lien">Detacher dans une fenetre</button>
+    </section>
+
+    <section class="bloc">
+      <h2>Couches</h2>
+      <ul id="liste-couches" class="liste-couches">
+        <li>
+          <label><input type="checkbox" id="couche-suspect" checked>
+            <span class="pastille-couleur" style="background:#c83a3a"></span> Suspect</label>
+        </li>
+        <li>
+          <label><input type="checkbox" id="couche-incertain" checked>
+            <span class="pastille-couleur" style="background:#e0a020"></span> A relire</label>
+        </li>
+      </ul>
+      <label class="curseur">
+        Opacite des couches
+        <input type="range" id="opacite-couches" min="0" max="1" step="0.05" value="0.5">
+        <output id="valeur-opacite">0,50</output>
+      </label>
+      <p class="note">Opacite effective = opacite de couche &times; opacite de classe.</p>
+    </section>
+
+    <section class="bloc">
+      <h2>Mesures</h2>
+      <dl id="mesures" class="mesures">
+        <dt>Tuiles analysees</dt><dd id="m-tuiles">—</dd>
+        <dt>Signalees a relire</dt><dd id="m-relire">—</dd>
+        <dt>Duree par tuile</dt><dd id="m-duree">—</dd>
+        <dt>Normalisation</dt><dd id="m-coloration">—</dd>
+      </dl>
+    </section>
+
+  </aside>
+
+  <!-- ================= ZONE IMAGE, 56 % ================= -->
+  <section id="zone-image">
+    <div id="visionneuse">
+      <canvas id="toile"></canvas>
+
+      <!-- Vignette de lame entiere, avec rectangle de champ de vue.
+           Present dans 6 visionneuses sur 6 : l'element le plus universel. -->
+      <div id="minimap" title="Cliquer pour se deplacer">
+        <img id="minimap-image" alt="Vue d'ensemble de la lame">
+        <div id="minimap-cadre"></div>
+      </div>
+
+      <!-- Bandeau d'alerte qualite : la litterature donne 20 % d'echec de scan en
+           debut de deploiement. Un outil qui ne sait pas dire « inexploitable »
+           rend des predictions sur du bruit. -->
+      <div id="alertes-qualite" hidden></div>
+
+      <!-- Rotation de lame. Aucune visionneuse libre examinee ne la propose, alors
+           que le pathologiste oriente sa lame au microscope sans y penser : le tissu
+           n'arrive pas toujours dans le bon sens sous le scanner, et une orientation
+           contrariee ralentit la lecture. -->
+      <div id="cadran" title="Rotation de la lame">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" class="cadran-fond"></circle>
+          <circle cx="50" cy="50" r="46" class="cadran-piste"></circle>
+          <line x1="50" y1="4" x2="50" y2="12" class="cadran-graduation"></line>
+          <line x1="96" y1="50" x2="88" y2="50" class="cadran-graduation"></line>
+          <line x1="50" y1="96" x2="50" y2="88" class="cadran-graduation"></line>
+          <line x1="4" y1="50" x2="12" y2="50" class="cadran-graduation"></line>
+          <g id="cadran-aiguille">
+            <line x1="50" y1="50" x2="50" y2="14" class="cadran-trait"></line>
+            <circle cx="50" cy="14" r="4" class="cadran-poignee"></circle>
+          </g>
+        </svg>
+        <output id="cadran-valeur">0°</output>
+      </div>
+
+      <div id="barre-bas">
+        <div id="echelle"><span id="echelle-trait"></span><span id="echelle-texte">—</span></div>
+        <div id="paliers-zoom"></div>
+        <div id="lecture-curseur">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COLONNE DROITE, 22 % ================= -->
+  <aside id="colonne-droite">
+
+    <!-- L'IA n'apparait pas avant que le pathologiste ait pose son diagnostic.
+         Paige impose une activation explicite ; Ibex n'analyse que des cas deja
+         signes. Une maquette qui affiche la heatmap a l'ouverture contredit les
+         deux seuls parcours autorises par la FDA. -->
+    <section class="bloc" id="bloc-activation">
+      <h2>Assistance</h2>
+      <p class="note">
+        Examinez la lame et arretez votre diagnostic <strong>avant</strong> d'activer
+        l'assistance. L'ordre inverse expose au biais d'ancrage.
+      </p>
+      <label class="choix-prealable">
+        Mon impression avant assistance
+        <select id="impression-prealable">
+          <option value="">—</option>
+          <option value="negatif">Negatif</option>
+          <option value="positif">Positif</option>
+          <option value="doute">Doute</option>
+        </select>
+      </label>
+      <button id="bouton-activer" class="primaire" disabled>Activer l'assistance</button>
+    </section>
+
+    <!-- Ce que voit le pathologiste en premier est une TAILLE et une CATEGORIE, pas
+         une probabilite. Ce sont les seuils de 0,2 mm et 2 mm qui decident du stade pN
+         et de la conduite a tenir ; un score de 0,95 ne lui dit rien.
+         Convention observee chez Paige, qui n'affiche aucune probabilite nulle part. -->
+    <section class="bloc" id="bloc-score" hidden>
+      <h2>Lesion la plus etendue</h2>
+      <div class="conclusion">
+        <span id="conclusion-titre">—</span>
+        <span id="conclusion-categorie" class="categorie">—</span>
+      </div>
+      <p class="note" id="conclusion-detail">—</p>
+      <p class="implication" id="conclusion-implication" hidden></p>
+
+      <!-- La probabilite reste consultable : elle n'est pas fausse, elle est
+           simplement inutilisable telle quelle par un praticien. On la relegue. -->
+      <details class="repli">
+        <summary>Detail technique</summary>
+        <dl class="mesures">
+          <dt>Probabilite maximale</dt><dd id="score-valeur">—</dd>
+          <dt>Seuil de decision</dt><dd>0,50</dd>
+          <dt>AUC, test verrouille</dt><dd>0,9979</dd>
+        </dl>
+        <p class="note">IC&nbsp;95&nbsp;% 0,9975–0,9982, n&nbsp;=&nbsp;33&nbsp;004.</p>
+      </details>
+    </section>
+
+    <!-- Verdict a l'echelle de la lame, par apprentissage a instances multiples.
+         Affiche separement du regroupement de regions, et jamais fondu avec lui :
+         les deux methodes ne mesurent pas la meme chose. -->
+    <section class="bloc" id="bloc-verdict" hidden>
+      <h2>Verdict de lame</h2>
+      <div id="verdict-disponible" hidden>
+        <p id="verdict-probabilite" class="verdict-valeur"></p>
+        <p id="verdict-methode" class="note"></p>
+        <p id="verdict-performance" class="note"></p>
+        <h3 class="sous-titre">Tuiles decisives</h3>
+        <ul id="verdict-decisives" class="liste-decisives"></ul>
+      </div>
+      <div id="verdict-indisponible" hidden>
+        <p id="verdict-raison" class="note"></p>
+        <p id="verdict-repli" class="note avertissement"></p>
+      </div>
+    </section>
+
+    <section class="bloc" id="bloc-regions" hidden>
+      <h2>Regions</h2>
+      <p class="note">Triees par taille&nbsp;: ce sont les seuils 0,2&nbsp;mm et
+        2&nbsp;mm qui decident du stade pN.</p>
+      <ul id="liste-regions" class="liste-regions"></ul>
+    </section>
+
+    <!-- Vocabulaire plutot que nombres, et les tuiles concernees sous chaque
+         etiquette. Repris de nuclei.io : un praticien ne sait pas agir sur un 0,9997,
+         il sait agir sur « le modele en jurerait ». -->
+    <section class="bloc" id="bloc-confiance" hidden>
+      <h2>Ce que le modele affirme</h2>
+      <p class="note">Regroupement par degre d'affirmation. Cliquer une tuile la centre
+        dans la vue.</p>
+      <div id="galerie-confiance"></div>
+    </section>
+
+    <section class="bloc" id="bloc-affichage" hidden>
+      <h2>Affichage</h2>
+      <div class="modes">
+        <label><input type="radio" name="mode" value="heatmap" checked> Regions en evidence</label>
+        <label><input type="radio" name="mode" value="contours"> Contours</label>
+        <label><input type="radio" name="mode" value="aucun"> Aucun</label>
+      </div>
+      <label class="bascule">
+        <input type="checkbox" id="mode-attenuation" checked>
+        Attenuer hors des regions
+      </label>
+      <p class="note">Le tissu retenu garde son aspect H&amp;E exact&nbsp;; le reste
+        s'efface. Aucune teinte ne se superpose a ce qui doit etre juge.</p>
+      <p class="raccourci">Touche <kbd>a</kbd> pour masquer et reafficher.</p>
+
+      <!-- Legende obligatoire : exigence de la notice Ibex. Chez eux la meme palette
+           encode tantot une probabilite, tantot une classe. Sans legende nommant la
+           couche active, bleu et rouge sont ambigus. -->
+      <figure id="legende">
+        <figcaption id="legende-titre">Probabilite de metastase</figcaption>
+        <div id="legende-degrade"></div>
+        <div class="legende-bornes"><span>0,00</span><span>0,50</span><span>1,00</span></div>
+      </figure>
+    </section>
+
+    <!-- Incertitude : aucune des interfaces examinees, libre ou commerciale, n'en
+         affiche. QuPath montre une probabilite de classe, Ibex un score continu, Paige
+         n'affiche meme pas de score. C'est l'apport propre de ce projet, et il doit
+         etre presente comme tel, jamais comme un standard existant. -->
+    <section class="bloc" id="bloc-incertitude" hidden>
+      <h2>Incertitude du modele</h2>
+      <dl class="mesures">
+        <dt>Tuiles mesurees</dt><dd id="i-mesurees">—</dd>
+        <dt>Signalees a relire</dt><dd id="i-signalees">—</dd>
+        <dt>Ecart-type median</dt><dd id="i-median">—</dd>
+      </dl>
+      <div id="tri-incertitude">
+        <div class="tri-barre"><span id="tri-part"></span></div>
+        <p class="note" id="tri-lecture">—</p>
+      </div>
+      <p class="note">Le seuil de 0,017 est le 90<sup>e</sup> percentile mesure sur le
+        test verrouille. Sur 20 000 patches, relire les 10 % les plus incertains capte
+        <strong>20,2 %</strong> des erreurs, avec un enrichissement de
+        <strong>&times;&nbsp;2,02</strong>.</p>
+    </section>
+
+    <!-- Explicabilite : composante structurante au titre de l'article L.4001-3 du
+         code de la sante publique, qui impose au concepteur de « s'assurer de
+         l'explicabilite du fonctionnement pour les utilisateurs ». -->
+    <section class="bloc" id="bloc-gradcam" hidden>
+      <h2>Ou le modele a regarde</h2>
+      <div id="gradcam-vide" class="vide">
+        <span class="symbole">◎</span>
+        <span class="titre">Cliquez une tuile dans l'image</span>
+        <span class="detail">La carte d'attention montre les zones qui ont pese sur la
+          decision. Elle ne delimite pas une lesion.</span>
+      </div>
+      <div id="gradcam-contenu" hidden>
+        <img id="gradcam-image" alt="Carte d'attention superposee a la tuile">
+        <dl class="mesures" id="gradcam-mesures">
+          <dt>Attention centrale</dt><dd id="g-ratio">—</dd>
+          <dt>Probabilite</dt><dd id="g-proba">—</dd>
+          <dt>Chute si masquee</dt><dd id="g-chute">—</dd>
+        </dl>
+        <p class="note" id="gradcam-lecture">—</p>
+        <figure id="legende-attention">
+          <figcaption>Attention relative du modele</figcaption>
+          <div id="degrade-attention"></div>
+          <div class="legende-bornes"><span>faible</span><span>forte</span></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Similarite : la seule des trois methodes qui parle le langage du praticien.
+         Un pathologiste ne demande pas la probabilite, il demande a quoi le cas
+         ressemble. -->
+    <section class="bloc" id="bloc-similaires" hidden>
+      <h2>Cas comparables</h2>
+      <div id="similaires-vide" class="vide">
+        <span class="symbole">&#8776;</span>
+        <span class="titre">Cliquez une tuile dans l'image</span>
+        <span class="detail">Les cas que le modele traite comme celui-ci, dans cette lame.</span>
+      </div>
+      <div id="similaires-contenu" hidden>
+        <ul id="liste-similaires" class="liste-similaires"></ul>
+        <p class="note" id="similaires-lecture">&#8212;</p>
+      </div>
+    </section>
+
+    <!-- Les trois issues de la notice Ibex, reprises telles quelles. -->
+    <section class="bloc" id="bloc-decision" hidden>
+      <h2>Decision</h2>
+      <textarea id="commentaire" rows="2" placeholder="Commentaire (facultatif)"></textarea>
+      <div class="issues">
+        <button data-issue="confirmee" class="issue confirmer">Confirmer</button>
+        <button data-issue="rejetee" class="issue rejeter">Rejeter</button>
+        <button data-issue="complements_requis" class="issue complements">Complements</button>
+      </div>
+      <p id="etat-decision" class="note">Aucune decision enregistree.</p>
+      <button id="bouton-audit" class="lien">Voir la piste d'audit</button>
+      <button id="bouton-compte-rendu" class="lien">Exporter le compte rendu</button>
+    </section>
+
+    <!-- Ce que le systeme ne sait pas faire, a l'ecran et non dans une documentation
+         que personne n'ouvre. Toujours visible, meme avant analyse : une limite lue
+         apres coup n'a servi a rien. -->
+    <section class="bloc" id="bloc-limites">
+      <h2>Limites declarees</h2>
+      <ul id="liste-limites" class="liste-limites"></ul>
+    </section>
+
+  </aside>
+</main>
+
+<footer id="mentions">
+  <span id="destination-usage">Outil de recherche et de second regard non contraignant.
+    Ne constitue pas un dispositif medical certifie. Le pathologiste valide et signe.</span>
+</footer>
+
+<dialog id="fenetre-audit">
+  <h2>Piste d'audit</h2>
+  <pre id="contenu-audit"></pre>
+  <button onclick="document.getElementById('fenetre-audit').close()">Fermer</button>
+</dialog>
+
+<dialog id="fenetre-aide">
+  <h2>Raccourcis</h2>
+  <dl class="aide">
+    <dt><kbd>a</kbd></dt><dd>Masquer / reafficher les couches</dd>
+    <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Lame precedente / suivante</dd>
+    <dt>Molette</dt><dd>Zoom</dd>
+    <dt>Glisser</dt><dd>Deplacement</dd>
+  </dl>
+  <h2>Ce que cet outil n'est pas</h2>
+  <p>Il ne pose pas de diagnostic, n'ordonne aucune conduite a tenir et ne remplace
+     aucun examen. Chaque prediction est journalisee, chaque decision est nominative.</p>
+  <button onclick="document.getElementById('fenetre-aide').close()">Fermer</button>
+</dialog>
+
+<script src="/web/app.js"></script>
+</body>
+</html>

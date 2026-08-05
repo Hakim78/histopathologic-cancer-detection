@@ -1,0 +1,720 @@
+/*
+  Pathos Pro — feuille de style.
+
+  Proportions mesurees sur les visionneuses reelles : la zone image ne descend jamais
+  sous 74 % chez QuPath (74,2 %), ASAP (75,0 %) et HistomicsUI (80,9 %). Ici l'image
+  fait 56 %, parce que le panneau droit porte la decision — qui n'existe dans aucun de
+  ces trois outils.
+
+  Hierarchie : dans un ecran ou tout est chiffre, la lisibilite ne vient pas de la
+  taille mais du POIDS et de la DESATURATION. Trois niveaux de gris, deux tailles
+  au-dessus du corps, et un seul element qui doit gagner le test du plissement des
+  yeux : le score de lame.
+
+  Aucune ressource externe : le logiciel doit fonctionner hors ligne, dans une salle
+  de soutenance comme dans un laboratoire sans acces internet.
+*/
+
+:root {
+  /* Fonds : la profondeur vient de l'ecart entre surfaces, pas de traits partout. */
+  --fond: #14171d;
+  --fond-panneau: #1b1f27;
+  --fond-bloc: #222731;
+  --fond-creux: #171a21;
+  --bordure: #2e3540;
+  --bordure-douce: #262c35;
+
+  /* Trois niveaux de texte. C'est la desaturation qui hierarchise, pas le gras. */
+  --texte: #eceef1;
+  --texte-second: #949cab;
+  --texte-tertiaire: #656d7b;
+
+  /* Couleurs reprises du mode validation de Cytomine, lues dans leur code source. */
+  --valide: rgb(51, 160, 79);
+  --rejete: rgb(200, 40, 40);
+  --selection: rgb(0, 153, 255);
+  --alerte: #d99a1e;
+
+  /* Echelle d'espacement : 4 / 8 / 12 / 16 / 24. Aucune valeur au pixel pres. */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px;
+  --rayon: 6px;
+  --rayon-interne: 4px;
+}
+
+* { box-sizing: border-box; }
+
+/* L'attribut hidden ne pose que display:none via la feuille de l'agent utilisateur :
+   n'importe quelle regle de classe fixant display l'emporte. Les etats vides, en
+   display:flex, restaient donc visibles alors que le code les avait masques. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fond);
+  color: var(--texte);
+  font: 13px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+/* Anneau de focus visible partout : un produit se juge sur ses etats. */
+:where(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- bandeau */
+
+#bandeau {
+  height: 6%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e4);
+  padding: 0 var(--e4);
+  background: var(--fond-panneau);
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.identite { display: flex; align-items: baseline; gap: var(--e3); min-width: 0; }
+.identite strong { font-size: 15px; letter-spacing: .2px; }
+#fil-ariane {
+  color: var(--texte-second); font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.navigation-lames { display: flex; align-items: center; gap: var(--e2); }
+.navigation-lames button {
+  width: 28px; height: 28px;
+  background: transparent; color: var(--texte-second);
+  border: 1px solid var(--bordure); border-radius: var(--rayon-interne);
+  cursor: pointer; font-size: 16px; line-height: 1;
+  transition: color .12s, border-color .12s, background .12s;
+}
+.navigation-lames button:hover:not(:disabled) {
+  color: var(--texte); border-color: var(--selection); background: #232a35;
+}
+.navigation-lames button:disabled { opacity: .3; cursor: default; }
+#position-lame {
+  color: var(--texte-second); min-width: 56px; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.operateur { display: flex; align-items: center; gap: var(--e2); }
+.pastille {
+  padding: 4px 10px; border-radius: 11px; font-size: 11px;
+  background: #262c35; color: var(--texte-second);
+}
+.pastille.conforme { background: rgba(51, 160, 79, .14); color: #74c98e; }
+.pastille.ecart { background: rgba(200, 40, 40, .14); color: #e88f8f; }
+#bouton-aide {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: transparent; color: var(--texte-tertiaire);
+  border: 1px solid var(--bordure); cursor: pointer;
+  transition: color .12s, border-color .12s;
+}
+#bouton-aide:hover { color: var(--texte); border-color: var(--selection); }
+
+/* ---------------------------------------------------------------- colonnes */
+
+main { flex: 1; display: flex; min-height: 0; }
+
+#colonne-gauche, #colonne-droite {
+  width: 22%;
+  min-width: 224px;
+  background: var(--fond-panneau);
+  overflow-y: auto;
+  padding: var(--e3);
+}
+#colonne-gauche { border-right: 1px solid var(--bordure-douce); }
+#colonne-droite { border-left: 1px solid var(--bordure-douce); }
+
+#zone-image { flex: 1; min-width: 0; position: relative; background: #0f1116; }
+
+/* Les blocs se distinguent par leur fond, pas par un cadre. Moins de traits, plus
+   de respiration : c'est ce qui separe un outil soigne d'un formulaire. */
+.bloc {
+  background: var(--fond-bloc);
+  border-radius: var(--rayon);
+  padding: var(--e3) var(--e3) var(--e4);
+  margin-bottom: var(--e3);
+}
+.bloc h2 {
+  margin: 0 0 var(--e3);
+  font-size: 10.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .8px;
+  color: var(--texte-tertiaire);
+}
+.note { margin: var(--e2) 0 0; font-size: 11px; line-height: 1.5; color: var(--texte-tertiaire); }
+
+/* ---------------------------------------------------------------- liste de travail */
+
+.liste-travail, .liste-couches, .liste-regions { list-style: none; margin: 0; padding: 0; }
+
+.liste-travail li {
+  display: flex; align-items: center; gap: var(--e3);
+  padding: var(--e2); border-radius: var(--rayon-interne); cursor: pointer;
+  transition: background .12s;
+}
+.liste-travail li + li { margin-top: var(--e1); }
+.liste-travail li:hover { background: #2a313c; }
+.liste-travail li.active { background: #2b3542; box-shadow: inset 2px 0 0 var(--selection); }
+.liste-travail .vignette {
+  width: 36px; height: 36px; object-fit: cover;
+  border-radius: var(--rayon-interne); background: var(--fond-creux); flex-shrink: 0;
+}
+.liste-travail .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liste-travail .marque { font-size: 11px; color: var(--valide); }
+
+/* ---------------------------------------------------------------- couches */
+
+.liste-couches li + li { margin-top: var(--e1); }
+.liste-couches label {
+  display: flex; align-items: center; gap: var(--e2);
+  padding: var(--e1) 0; cursor: pointer; color: var(--texte-second);
+}
+.liste-couches label:hover { color: var(--texte); }
+.pastille-couleur {
+  width: 11px; height: 11px; border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, .55);   /* contour opaque, modele Cytomine */
+}
+.curseur {
+  display: block; margin-top: var(--e3);
+  font-size: 11px; color: var(--texte-tertiaire);
+}
+.curseur input { width: 100%; margin-top: var(--e1); accent-color: var(--selection); }
+output { font-variant-numeric: tabular-nums; color: var(--texte-second); }
+
+/* Les nombres s'alignent a droite et en chasse fixe : c'est ce qui rend une colonne
+   de mesures comparable d'un coup d'oeil. */
+.mesures {
+  display: grid; grid-template-columns: 1fr auto;
+  gap: var(--e2) var(--e3); margin: 0; font-size: 12px;
+}
+.mesures dt { color: var(--texte-second); }
+.mesures dd {
+  margin: 0; text-align: right;
+  font-variant-numeric: tabular-nums; font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- visionneuse */
+
+#visionneuse { position: absolute; inset: 0; overflow: hidden; }
+#toile { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+#toile.deplacement { cursor: grabbing; }
+
+#minimap {
+  position: absolute; top: var(--e4); right: var(--e4);
+  width: 15%; max-width: 190px; min-width: 112px;
+  border-radius: var(--rayon-interne); overflow: hidden;
+  background: rgba(0, 0, 0, .5);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .09);
+  cursor: pointer;
+}
+#minimap-image { display: block; width: 100%; height: auto; }
+#minimap-cadre {
+  position: absolute;
+  border: 2px solid #d94a4a;   /* rappel du rectangle de champ de vue d'OpenSeadragon */
+  pointer-events: none;
+}
+
+#alertes-qualite {
+  position: absolute; top: var(--e4); left: var(--e4); right: 34%;
+  display: flex; flex-direction: column; gap: var(--e1);
+  padding: var(--e3) var(--e4);
+  background: rgba(217, 154, 30, .94); color: #1f1804;
+  border-radius: var(--rayon);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+  font-size: 12px; line-height: 1.45;
+}
+
+#barre-bas {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: var(--e4);
+  padding: var(--e2) var(--e4) var(--e3);
+  background: linear-gradient(transparent, rgba(0, 0, 0, .75));
+  font-size: 11px; color: #d6dae1;
+}
+
+/* Barre d'echelle en bas a gauche : unanime sur les quatre visionneuses examinees. */
+#echelle { display: flex; align-items: center; gap: var(--e2); }
+#echelle-trait {
+  display: inline-block; width: 76px; height: 3px;
+  background: #fff; border-left: 2px solid #fff; border-right: 2px solid #fff;
+}
+/* Rouge des que l'on depasse le grossissement optique : convention Cytomine. */
+#echelle.numerique #echelle-trait { background: #ff5b5b; border-color: #ff5b5b; }
+#echelle.numerique #echelle-texte { color: #ff9a9a; }
+#echelle.inconnue #echelle-trait { background: var(--texte-tertiaire); border-color: var(--texte-tertiaire); }
+#echelle.inconnue #echelle-texte { color: var(--texte-tertiaire); font-style: italic; }
+
+#paliers-zoom { display: flex; gap: 2px; margin-left: auto; }
+#paliers-zoom button {
+  padding: 3px 9px; font-size: 11px;
+  background: rgba(255, 255, 255, .08); color: #cfd4dc;
+  border: none; border-radius: var(--rayon-interne); cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#paliers-zoom button:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+#paliers-zoom button.actif { background: rgba(0, 153, 255, .28); color: #a8d8ff; }
+
+#lecture-curseur {
+  font-variant-numeric: tabular-nums; min-width: 132px; text-align: right;
+  color: #b8bfc9;
+}
+
+/* ---------------------------------------------------------------- panneau droit */
+
+.choix-prealable {
+  display: block; margin: var(--e3) 0;
+  font-size: 11px; color: var(--texte-second);
+}
+.choix-prealable select {
+  width: 100%; margin-top: var(--e1); padding: var(--e2);
+  background: var(--fond-creux); color: var(--texte);
+  border: 1px solid var(--bordure); border-radius: var(--rayon-interne);
+  font: inherit;
+}
+
+/* Un seul bouton primaire par zone. Les autres restent en retrait. */
+button.primaire {
+  width: 100%; padding: 10px;
+  background: var(--selection); color: #04223a;
+  border: none; border-radius: var(--rayon-interne);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: filter .12s;
+}
+button.primaire:hover:not(:disabled) { filter: brightness(1.1); }
+button.primaire:disabled { background: #2e3540; color: var(--texte-tertiaire); cursor: default; }
+
+/* Le score doit gagner le test du plissement des yeux : c'est le seul element de
+   l'ecran qui a droit a cette taille. */
+.score { display: flex; align-items: baseline; gap: var(--e3); }
+#score-valeur {
+  font-size: 34px; font-weight: 650; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.5px;
+}
+.libelle { font-size: 12px; font-weight: 600; color: var(--texte-second); }
+.libelle.suspect { color: #ef8f8f; }
+.libelle.negatif { color: #74c98e; }
+
+/* Regions : la taille est ce qui compte, le reste s'efface. */
+.liste-regions li {
+  display: flex; align-items: center; gap: var(--e3);
+  padding: var(--e2) var(--e3);
+  background: var(--fond-creux); border-radius: var(--rayon-interne);
+  cursor: pointer;
+  transition: background .12s, box-shadow .12s;
+}
+.liste-regions li + li { margin-top: var(--e1); }
+.liste-regions li:hover { background: #212832; box-shadow: inset 2px 0 0 var(--selection); }
+.liste-regions .rang {
+  color: var(--texte-tertiaire); font-size: 11px;
+  min-width: 16px; font-variant-numeric: tabular-nums;
+}
+.liste-regions .details { flex: 1; min-width: 0; }
+.liste-regions .taille {
+  font-weight: 600; font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.liste-regions .categorie {
+  display: block; font-size: 11px; color: var(--texte-tertiaire);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.liste-regions .drapeau { color: var(--alerte); font-size: 12px; }
+
+/* Etat vide travaille : une icone, une phrase, et ce que ca signifie. */
+.vide {
+  display: flex; flex-direction: column; align-items: center; gap: var(--e2);
+  padding: var(--e5) var(--e3); text-align: center;
+}
+.vide .symbole { font-size: 22px; opacity: .5; }
+.vide .titre { font-size: 12px; color: var(--texte-second); }
+.vide .detail { font-size: 11px; color: var(--texte-tertiaire); line-height: 1.5; }
+
+.modes { display: flex; flex-direction: column; gap: var(--e1); }
+.modes label {
+  display: flex; align-items: center; gap: var(--e2);
+  padding: 3px 0; cursor: pointer; color: var(--texte-second);
+}
+.modes label:hover { color: var(--texte); }
+.modes input { accent-color: var(--selection); }
+.raccourci { margin: var(--e3) 0 0; font-size: 11px; color: var(--texte-tertiaire); }
+kbd {
+  padding: 2px 6px; border-radius: 3px;
+  background: #2e3540; border: 1px solid #3a424f;
+  font-family: inherit; font-size: 11px; color: var(--texte-second);
+}
+
+/* Legende : imposee par la notice Ibex des qu'une carte de chaleur est affichee. */
+#legende { margin: var(--e3) 0 0; padding: 0; }
+#legende-titre { font-size: 11px; color: var(--texte-second); margin-bottom: var(--e1); }
+#legende-degrade {
+  height: 10px; border-radius: 5px;
+  background: linear-gradient(to right, #2c5aa0, #f0f0c0, #c83a3a);
+}
+.legende-bornes {
+  display: flex; justify-content: space-between;
+  font-size: 10px; color: var(--texte-tertiaire); margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+#commentaire {
+  width: 100%; padding: var(--e2); resize: vertical;
+  background: var(--fond-creux); color: var(--texte);
+  border: 1px solid var(--bordure); border-radius: var(--rayon-interne);
+  font: inherit;
+}
+#commentaire::placeholder { color: var(--texte-tertiaire); }
+
+.issues { display: flex; flex-direction: column; gap: var(--e1); margin-top: var(--e3); }
+.issue {
+  padding: 9px; border: 1px solid var(--bordure); border-radius: var(--rayon-interne);
+  background: transparent; color: var(--texte-second);
+  font: inherit; font-size: 12px; cursor: pointer;
+  transition: color .12s, border-color .12s, background .12s;
+}
+.issue.confirmer:hover { border-color: var(--valide); color: #74c98e; background: rgba(51,160,79,.08); }
+.issue.rejeter:hover { border-color: var(--rejete); color: #e88f8f; background: rgba(200,40,40,.08); }
+.issue.complements:hover { border-color: var(--alerte); color: #e5b556; background: rgba(217,154,30,.08); }
+.issue.retenue {
+  background: rgba(51, 160, 79, .14); border-color: var(--valide); color: #74c98e;
+  font-weight: 600;
+}
+
+button.lien {
+  margin-top: var(--e2); padding: 0;
+  background: none; border: none; color: var(--selection);
+  font: inherit; font-size: 11px; cursor: pointer;
+}
+button.lien:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- mentions */
+
+#mentions {
+  padding: var(--e2) var(--e4);
+  background: var(--fond-panneau);
+  border-top: 1px solid var(--bordure-douce);
+  font-size: 11px; color: var(--texte-tertiaire);
+  text-align: center;
+}
+
+dialog {
+  max-width: 640px; padding: var(--e5);
+  background: var(--fond-bloc); color: var(--texte);
+  border: 1px solid var(--bordure); border-radius: var(--rayon);
+  /* Une modale flotte plus haut qu'une carte : ombre plus diffuse et plus decalee. */
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .66); }
+dialog h2 { margin: 0 0 var(--e3); font-size: 14px; }
+dialog pre {
+  max-height: 50vh; overflow: auto; padding: var(--e3);
+  background: var(--fond-creux); border-radius: var(--rayon-interne);
+  font-size: 11px; line-height: 1.55; white-space: pre-wrap;
+  color: var(--texte-second);
+}
+dialog button {
+  margin-top: var(--e4); padding: var(--e2) var(--e4);
+  background: var(--selection); color: #04223a;
+  border: none; border-radius: var(--rayon-interne);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.aide {
+  display: grid; grid-template-columns: auto 1fr;
+  gap: var(--e2) var(--e4); margin: 0 0 var(--e4);
+}
+.aide dt { text-align: right; }
+.aide dd { margin: 0; color: var(--texte-second); }
+
+/* ---------------------------------------------------------------- explicabilite */
+
+#gradcam-image {
+  display: block; width: 100%; image-rendering: pixelated;
+  border-radius: var(--rayon-interne); background: var(--fond-creux);
+  margin-bottom: var(--e3);
+}
+#gradcam-mesures { margin-bottom: var(--e2); }
+#gradcam-lecture { line-height: 1.5; }
+#gradcam-lecture strong { color: var(--texte-second); font-weight: 600; }
+
+/* La legende d'attention ne reprend PAS le degrade des probabilites : deux echelles
+   distinctes ne doivent jamais se ressembler dans la meme interface, sous peine de
+   faire lire une attention comme une probabilite. */
+#legende-attention { margin: var(--e3) 0 0; padding: 0; }
+#legende-attention figcaption {
+  font-size: 11px; color: var(--texte-second); margin-bottom: var(--e1);
+}
+#degrade-attention {
+  height: 10px; border-radius: 5px;
+  background: linear-gradient(to right, #000004, #57106e, #bc3754, #f98e09, #fcffa4);
+}
+
+/* ---------------------------------------------------------------- incertitude */
+
+#tri-incertitude { margin-top: var(--e3); }
+.tri-barre {
+  height: 8px; border-radius: 4px; overflow: hidden;
+  background: var(--fond-creux); display: flex;
+}
+/* La part signalee se lit comme une proportion, pas comme un score : une barre
+   horizontale repond a « combien de mon travail cela represente-t-il ». */
+.tri-barre span {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, var(--alerte), #e5b556);
+  transition: width .3s;
+}
+#tri-lecture { margin-top: var(--e2); }
+#tri-lecture strong { color: var(--texte-second); font-weight: 600; }
+
+/* ---------------------------------------------------------------- similarite */
+
+.liste-similaires { list-style: none; margin: 0; padding: 0; }
+.liste-similaires li {
+  display: flex; align-items: center; gap: var(--e2);
+  padding: var(--e2); background: var(--fond-creux);
+  border-radius: var(--rayon-interne); cursor: pointer;
+  transition: background .12s, box-shadow .12s;
+}
+.liste-similaires li + li { margin-top: var(--e1); }
+.liste-similaires li:hover { background: #212832; box-shadow: inset 2px 0 0 var(--selection); }
+.liste-similaires img {
+  width: 40px; height: 40px; border-radius: var(--rayon-interne);
+  background: var(--fond-panneau); flex-shrink: 0; image-rendering: pixelated;
+}
+.liste-similaires .infos { flex: 1; min-width: 0; }
+.liste-similaires .sim { font-weight: 600; font-variant-numeric: tabular-nums; }
+.liste-similaires .etiq { display: block; font-size: 11px; color: var(--texte-tertiaire); }
+/* La provenance est visible, jamais implicite : une prediction voisine ne valide rien,
+   un verdict humain si. Les confondre serait la faute la plus grave de cet ecran. */
+.liste-similaires .provenance {
+  font-size: 10px; padding: 2px 6px; border-radius: 8px;
+  background: #2e3540; color: var(--texte-tertiaire);
+}
+.liste-similaires .provenance.verdict { background: rgba(51,160,79,.16); color: #74c98e; }
+#similaires-lecture strong { color: var(--texte-second); font-weight: 600; }
+
+/* ---------------------------------------------------------------- conclusion */
+
+/* La taille domine l'ecran, pas le score. Un pathologiste lit une mesure et une
+   categorie ; une probabilite ne lui dit rien de ce qu'il doit faire. */
+.conclusion { display: flex; flex-direction: column; gap: var(--e1); }
+#conclusion-titre {
+  font-size: 30px; font-weight: 650; line-height: 1.1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.4px;
+}
+#conclusion-titre.indetermine {
+  font-size: 17px; font-weight: 600; color: var(--texte-second);
+}
+.categorie {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .5px;
+}
+/* La couleur suit la CONSEQUENCE therapeutique, pas le score. Des cellules tumorales
+   isolees ne changent rien pour la patiente : les afficher en rouge serait un
+   contresens clinique. */
+.categorie.grave { color: #ef8f8f; }
+.categorie.intermediaire { color: #e5b556; }
+.categorie.sans-suite { color: var(--texte-second); }
+
+.implication {
+  margin: var(--e3) 0 0; padding: var(--e2) var(--e3);
+  background: var(--fond-creux); border-radius: var(--rayon-interne);
+  border-left: 2px solid var(--bordure);
+  font-size: 11px; line-height: 1.55; color: var(--texte-second);
+}
+
+/* Le detail technique reste consultable mais ne s'impose pas. */
+.repli { margin-top: var(--e3); }
+.repli summary {
+  font-size: 11px; color: var(--texte-tertiaire); cursor: pointer;
+  list-style: none; padding: var(--e1) 0;
+}
+.repli summary::before { content: '▸ '; }
+.repli[open] summary::before { content: '▾ '; }
+.repli summary:hover { color: var(--texte-second); }
+.repli .mesures { margin-top: var(--e2); }
+
+.bascule {
+  display: flex; align-items: center; gap: var(--e2);
+  margin-top: var(--e3); font-size: 12px; color: var(--texte-second);
+  cursor: pointer;
+}
+.bascule input { accent-color: var(--selection); }
+.bascule:hover { color: var(--texte); }
+
+/* ---------------------------------------------------------------- rotation */
+
+#cadran {
+  position: absolute; left: var(--e4); bottom: 56px;
+  width: 92px; height: 92px; cursor: grab;
+  user-select: none; touch-action: none;
+}
+#cadran.tourne { cursor: grabbing; }
+#cadran svg { width: 100%; height: 100%; }
+.cadran-fond { fill: rgba(20, 23, 29, .72); }
+.cadran-piste { fill: none; stroke: rgba(255, 255, 255, .16); stroke-width: 1.5; }
+.cadran-graduation { stroke: rgba(255, 255, 255, .34); stroke-width: 2; }
+.cadran-trait { stroke: var(--selection); stroke-width: 2.5; stroke-linecap: round; }
+.cadran-poignee { fill: var(--selection); }
+#cadran-valeur {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 12px; font-weight: 600; color: var(--texte);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+
+/* ------------------------------------------------- cas, limites, verdict de lame */
+
+.entete-cas {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 10px var(--e3) 4px; cursor: default;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+}
+.entete-cas:hover { background: none; }
+.cas-identifiant { font-weight: 600; font-size: 12px; letter-spacing: .02em; }
+.cas-tissu { flex: 1; font-size: 11px; color: var(--texte-faible); }
+/* Une fraction plutot qu'un compte : une lame manquante doit se voir sans ouvrir
+   le cas. Convention relevee chez Paige. */
+.cas-compte {
+  font-size: 11px; font-variant-numeric: tabular-nums;
+  color: var(--texte-faible); padding: 1px 5px; border-radius: 3px;
+}
+.cas-compte.incomplet {
+  color: #f0c674; background: rgba(240, 198, 116, .12);
+}
+.feuille-cas { padding-left: var(--e4); }
+
+.liste-limites { list-style: none; margin: 0; padding: 0; }
+.limite { border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.limite:last-child { border-bottom: none; }
+.limite-titre {
+  width: 100%; text-align: left; background: none; border: none;
+  color: var(--texte); font: inherit; font-size: 12px; line-height: 1.4;
+  padding: 8px 0 8px 14px; cursor: pointer; position: relative;
+}
+.limite-titre::before {
+  content: '▸'; position: absolute; left: 0; color: var(--texte-faible);
+  transition: transform .12s;
+}
+.limite-titre.ouverte::before { transform: rotate(90deg); }
+.limite-titre:hover { color: var(--selection); }
+.limite-detail { padding: 0 0 10px 14px; font-size: 11px; line-height: 1.5; }
+.limite-detail p { margin: 0 0 6px; color: var(--texte-faible); }
+.limite-detail .source { font-style: italic; opacity: .8; }
+
+.verdict-valeur {
+  font-size: 22px; font-weight: 600; margin: 0 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.verdict-valeur.positive { color: #e06c6c; }
+.verdict-valeur.negative { color: #6cbf8a; }
+.sous-titre {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--texte-faible); margin: 12px 0 6px;
+}
+.liste-decisives { list-style: none; margin: 0; padding: 0; font-size: 11px; }
+.liste-decisives li {
+  display: flex; gap: 8px; align-items: baseline; padding: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+.liste-decisives .rang { width: 16px; color: var(--texte-faible); }
+.liste-decisives .tuile { flex: 1; }
+.liste-decisives .poids { color: var(--selection); font-weight: 600; }
+.avertissement { color: #f0c674; }
+
+/* ------------------------------------------------------------- etiquette de lame */
+
+.onglets-etiquette { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.onglets-etiquette button {
+  background: rgba(255, 255, 255, .05); border: 1px solid transparent;
+  color: var(--texte-faible); font: inherit; font-size: 10px;
+  padding: 3px 7px; border-radius: 3px; cursor: pointer;
+}
+.onglets-etiquette button.actif {
+  color: var(--texte); border-color: var(--selection);
+  background: rgba(255, 255, 255, .09);
+}
+#etiquette-image {
+  width: 100%; border-radius: 4px; background: #0c0e12;
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+#etiquette-avertissement { margin: 6px 0 4px; font-size: 10px; line-height: 1.4; }
+
+/* --------------------------------------------------- accueil et session declaree */
+
+#accueil {
+  position: fixed; inset: 0; z-index: 100;
+  background: #0c0e12; display: grid; place-items: center; padding: var(--e4);
+}
+#accueil[hidden] { display: none !important; }
+.accueil-carte {
+  width: min(460px, 92vw);
+  background: var(--fond-bloc, #161a21); border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .08); padding: 28px;
+}
+.accueil-carte h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+.accueil-sous-titre {
+  margin: 4px 0 22px; font-size: 12px; color: var(--texte-faible);
+}
+.accueil-chiffres {
+  display: flex; gap: 8px; margin: 0 0 22px; padding: 0;
+}
+.accueil-chiffres > div {
+  flex: 1; background: rgba(255, 255, 255, .04); border-radius: 5px;
+  padding: 10px; text-align: center;
+}
+.accueil-chiffres dt {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--texte-faible);
+}
+.accueil-chiffres dd {
+  margin: 4px 0 0; font-size: 20px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.accueil-chiffres dd.alerte { color: #f0c674; }
+#accueil-session label {
+  display: block; font-size: 11px; color: var(--texte-faible); margin-bottom: 12px;
+}
+#accueil-session input {
+  display: block; width: 100%; margin-top: 5px; padding: 8px 10px;
+  background: rgba(255, 255, 255, .05); color: var(--texte); font: inherit;
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 4px;
+}
+#accueil-session input:focus { outline: none; border-color: var(--selection); }
+.facultatif { opacity: .55; font-style: italic; }
+#accueil-session .primaire { width: 100%; margin-top: 6px; }
+.accueil-modele, .accueil-usage {
+  margin: 16px 0 0; font-size: 10px; line-height: 1.5; color: var(--texte-faible);
+}
+.accueil-usage { padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .07); }
+
+/* ------------------------------------------------------- vocabulaire de confiance */
+
+.groupe-confiance { margin-bottom: 14px; }
+.groupe-confiance h3 {
+  display: flex; align-items: baseline; gap: 6px; margin: 0 0 6px;
+  font-size: 11px; font-weight: 600;
+}
+.groupe-confiance .compte {
+  font-size: 10px; color: var(--texte-faible); font-variant-numeric: tabular-nums;
+}
+/* La couleur suit le degre d'affirmation, du rouge assume au gris indecis. */
+.groupe-confiance.certain h3,
+.groupe-confiance.tres_confiant h3 { color: #e06c6c; }
+.groupe-confiance.confiant h3,
+.groupe-confiance.probable h3 { color: #e0a020; }
+.groupe-confiance.penche_positif h3 { color: #d9b06a; }
+.groupe-confiance.indecis h3 { color: var(--texte-faible); }
+.groupe-confiance.penche_negatif h3 { color: #6cbf8a; }
+.vignettes { display: flex; flex-wrap: wrap; gap: 3px; }
+.vignette-confiance {
+  width: 34px; height: 34px; border-radius: 2px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .1); object-fit: cover;
+}
+.vignette-confiance:hover { border-color: var(--selection); }
+.vignettes .reste {
+  align-self: center; font-size: 10px; color: var(--texte-faible); padding-left: 4px;
+}
