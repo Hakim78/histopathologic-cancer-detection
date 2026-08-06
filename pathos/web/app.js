@@ -220,7 +220,7 @@ async function ouvrirLame(index) {
   // Retour a l'etat neuf : l'assistance doit etre reactivee lame par lame.
   etat.analyse = null;
   etat.assistanceActive = false;
-  ['bloc-score', 'bloc-verdict', 'bloc-regions', 'bloc-confiance', 'bloc-affichage',
+  ['bloc-score', 'bloc-confiance', 'bloc-verdict', 'bloc-regions', 'bloc-affichage',
    'bloc-incertitude', 'bloc-gradcam', 'bloc-similaires', 'bloc-decision'].forEach((id) => { $(id).hidden = true; });
   $('similaires-vide').hidden = false;
   $('similaires-contenu').hidden = true;
@@ -392,7 +392,10 @@ function attenuerHorsRegions(tuilesRetenues) {
 
   contexte.save();
   // Voile pale sur toute la vue.
-  contexte.fillStyle = 'rgba(250, 246, 250, 0.72)';
+  /* 0,72 effacait le tissu hors regions au point qu'on ne pouvait plus le lire.
+     Le but est de designer, pas d'aveugler : le pathologiste doit garder la
+     possibilite de contredire le modele sur ce qu'il n'a pas retenu. */
+  contexte.fillStyle = 'rgba(250, 246, 250, 0.45)';
   contexte.fillRect(0, 0, toile.width, toile.height);
 
   // Puis on redessine l'image d'origine dans les seules regions retenues.
@@ -548,7 +551,7 @@ function activerAssistance() {
   chargerVerdict();
   peuplerConfiance();
   $('bloc-activation').hidden = true;
-  ['bloc-score', 'bloc-verdict', 'bloc-regions', 'bloc-confiance', 'bloc-affichage',
+  ['bloc-score', 'bloc-confiance', 'bloc-verdict', 'bloc-regions', 'bloc-affichage',
    'bloc-incertitude', 'bloc-gradcam', 'bloc-similaires', 'bloc-decision'].forEach((id) => { $(id).hidden = false; });
 
   const analyse = etat.analyse;
@@ -591,14 +594,19 @@ function peuplerRegions(regions) {
     return;
   }
   regions.forEach((region, rang) => {
+    /* Sans echelle physique, la taille en millimetres n'existe pas. On donne le
+       nombre de tuiles, accorde, plutot que de repeter « echelle inconnue » a
+       chaque ligne : l'information est deja portee une fois par la conclusion. */
     const taille = region.taille_mm !== null
-      ? `${nombre(region.taille_mm, 2)} mm` : `${region.tuiles} tuiles`;
+      ? `${nombre(region.taille_mm, 2)} mm`
+      : `${region.tuiles} tuile${region.tuiles > 1 ? 's' : ''}`;
     const element = document.createElement('li');
     element.innerHTML =
       `<span class="rang">${rang + 1}</span>
        <span class="details">
          <span class="taille">${taille}</span>
-         <span class="categorie">${region.categorie}</span>
+         <span class="categorie">${
+           region.taille_mm !== null ? region.categorie : 'taille non mesurable'}</span>
        </span>
        ${region.a_relire ? '<span class="drapeau" title="Contient une tuile signalee">⚠</span>' : ''}`;
     element.title = region.note
