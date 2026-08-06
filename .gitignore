@@ -80,3 +80,6 @@ owkin/
 journal/annotations.db
 journal/annotations.db-wal
 journal/annotations.db-shm
+
+# Profil local du poste : etat d execution, propre a chaque installation
+journal/profil_laboratoire.json
