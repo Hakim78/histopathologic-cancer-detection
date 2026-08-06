@@ -220,8 +220,13 @@
       <!-- Mesurer est le geste central du pathologiste : ce sont les seuils de
            0,2 mm et 2 mm qui decident du stade pN. Afficher une echelle sans
            permettre de mesurer laisse le travail a moitie fait. -->
+      <!-- Chaque outil porte sa lettre. Au microscope on ne lache pas la lame pour
+           chercher un bouton ; la convention est celle de FullFocus. -->
       <div id="outils-vue">
-        <button id="outil-mesure" title="Mesurer une distance (M)">Mesurer</button>
+        <button id="outil-mesure" data-outil="mesure" title="Mesurer (M)">Mesurer</button>
+        <button id="outil-point" data-outil="point" title="Point d'interet (P)">Point</button>
+        <button id="outil-note" data-outil="note" title="Note (N)">Note</button>
+        <button id="outil-capture" title="Capture du champ (E)">Capture</button>
         <output id="mesure-valeur" hidden></output>
       </div>
 
@@ -419,6 +424,15 @@
     </section>
 
     <!-- Les trois issues de la notice Ibex, reprises telles quelles. -->
+    <!-- Registre des marques. Chacune porte son auteur et son horodatage : c'est
+         ce qui distingue une annotation d'un dessin. -->
+    <section class="bloc" id="bloc-annotations">
+      <h2>Annotations</h2>
+      <ul id="liste-annotations" class="liste-annotations"></ul>
+      <p class="vide" id="annotations-vides">Aucune annotation sur cette lame.
+        Les outils Mesurer, Point et Note en creent, signees et horodatees.</p>
+    </section>
+
     <section class="bloc" id="bloc-decision" hidden>
       <h2>Decision</h2>
       <textarea id="commentaire" rows="2" placeholder="Commentaire (facultatif)"></textarea>

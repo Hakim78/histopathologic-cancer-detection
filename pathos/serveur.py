@@ -27,9 +27,10 @@ from fastapi.staticfiles import StaticFiles                         # noqa: E402
 from PIL import Image                                               # noqa: E402
 from pydantic import BaseModel                                      # noqa: E402
 
-from pathos import (DESTINATION_USAGE, __version__, balayage, cas,  # noqa: E402
-                    coloration, configuration, gradcam, inference, journal,
-                    lame, lame_entiere, modele, similarite, tuilage)
+from pathos import (DESTINATION_USAGE, __version__, annotations,  # noqa: E402
+                    balayage, cas, coloration, configuration, gradcam,
+                    inference, journal, lame, lame_entiere, modele,
+                    similarite, tuilage)
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
@@ -51,6 +52,7 @@ etat = {
     'progression': None,    # avancement de l'analyse en cours, lu sans verrou
     'operateur': None,      # praticien declare a l'ouverture de session
     'profil': None,         # profil du laboratoire : calibration locale
+    'annotations': None,    # registre des marques du praticien
     'verrou': threading.Lock(),
 }
 
@@ -194,6 +196,14 @@ class RequeteProfil(BaseModel):
     scanner: str = ''
     coloration: str = 'H&E'
     calibrable: dict = {}
+
+
+class RequeteAnnotation(BaseModel):
+    lame: str
+    type: str
+    geometrie: dict
+    texte: str | None = None
+    mesure_um: float | None = None
 
 
 class RequeteDecision(BaseModel):
@@ -525,7 +535,9 @@ def analyser(requete: RequeteAnalyse):
         'inference': rapport_inference.resume(),
         'coloration': infos_coloration,
         'balayage': rapport_balayage.resume() if rapport_balayage else None,
-        'regions': regions,
+        'regions': [dict(r, densite=annotations.densite_par_surface(
+            1, r.get('tuiles', 1), requete.cote, source.microns_par_pixel))
+            for r in regions],
         'conclusion': _conclusion(regions, source),
         'tuiles': [
             {'x': t.x, 'y': t.y, 'cote': t.cote,
@@ -835,6 +847,38 @@ def enregistrer_profil(requete: RequeteProfil):
     return etat['profil'].resume()
 
 
+@application.get('/api/annotations/{nom:path}')
+def lister_annotations(nom: str):
+    return etat['annotations'].resume(nom)
+
+
+@application.post('/api/annotations')
+def ajouter_annotation(requete: RequeteAnnotation):
+    """Enregistre une marque du praticien, signee et horodatee.
+
+    Une annotation n'est pas un ornement : c'est la trace qu'une personne a regarde
+    cet endroit a ce moment. Elle appartient donc au registre d'audit, pas au
+    navigateur, ou elle serait perissable et invérifiable.
+    """
+    try:
+        identifiant = etat['annotations'].ajouter(
+            requete.lame, requete.type, requete.geometrie,
+            auteur=etat['operateur'], texte=requete.texte,
+            mesure_um=requete.mesure_um)
+    except annotations.TypeInconnu as erreur:
+        raise HTTPException(400, str(erreur))
+    return {'id': identifiant}
+
+
+@application.delete('/api/annotations/{identifiant}')
+def supprimer_annotation(identifiant: int):
+    # Rien n'est efface : la suppression est datee et signee. Dans un registre
+    # destine a l'audit, faire disparaitre une trace est exactement ce qu'il ne
+    # faut pas pouvoir faire.
+    etat['annotations'].supprimer(identifiant, etat['operateur'])
+    return {'supprimee': identifiant}
+
+
 @application.get('/api/limites')
 def lire_limites():
     """Ce que le systeme ne sait pas faire, avec les sources.
@@ -992,6 +1036,16 @@ def _lignes_compte_rendu(nom, resultat):
         lignes += ['', 'ALERTES', '-' * 74]
         lignes += [f"  - {alerte}" for alerte in alertes]
 
+    marques = etat['annotations'].resume(nom)
+    if marques['total']:
+        lignes += ['', 'ANNOTATIONS DU PRATICIEN', '-' * 74]
+        for marque in marques['annotations']:
+            detail = f" — {marque['texte']}" if marque['texte'] else ''
+            mesure = (f" — {marque['mesure_um']:.0f} µm"
+                      if marque['mesure_um'] else '')
+            lignes.append(f"  [{marque['horodatage']}] {marque['auteur']} : "
+                          f"{marque['libelle_type']}{mesure}{detail}")
+
     lignes += ['', 'DECISION DU PATHOLOGISTE', '-' * 74]
     if decision:
         lignes.append(f"  Issue : {decision['issue']}")
@@ -1041,6 +1095,8 @@ def preparer(dossier_lames, chemin_journal=None, chemin_poids=None):
     etat['infos_modele'] = infos
     etat['empreinte'] = journal.empreinte_modele(infos['chemin'])
     etat['profil'] = configuration.ProfilLaboratoire()
+    etat['annotations'] = annotations.Annotations(
+        os.path.join(RACINE, 'journal', 'annotations.db'))
     etat['journal'] = journal.Journal(
         chemin_journal or os.path.join(RACINE, 'journal', 'pathos_audit.db'))
     return etat

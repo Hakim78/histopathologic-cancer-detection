@@ -77,3 +77,6 @@ memoire.pdf
 memoire_hakim_djaalal.pdf
 rules_school_exemple_memoire/
 owkin/
+journal/annotations.db
+journal/annotations.db-wal
+journal/annotations.db-shm

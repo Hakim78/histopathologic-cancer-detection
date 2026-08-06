@@ -249,6 +249,7 @@ async function ouvrirLame(index) {
     .forEach((id) => { $(id).textContent = '—'; });
 
   chargerEtiquette().then(lireCodeEtiquette);
+  chargerAnnotations();
 
   const alertes = [];
   if (etat.infos.topographie_reelle === false) {
@@ -398,6 +399,7 @@ function dessiner() {
     dessinerCouches();
   }
   dessinerMesure();
+  dessinerAnnotations();
 }
 
 /* Attenue tout SAUF les regions retenues, au lieu de poser une teinte par-dessus.
@@ -1386,6 +1388,87 @@ function montrerOnglet(nom) {
   bouton.onclick = () => montrerOnglet(bouton.dataset.onglet);
 });
 
+// ---------------------------------------------------------------- annotations
+
+/* Les annotations vivent au serveur, jamais dans la page : une trace de lecture qui
+   disparait au rechargement n'est pas une trace. Chacune porte son auteur et son
+   horodatage, comme chez FullFocus ou survoler un point les affiche. */
+async function chargerAnnotations() {
+  if (!etat.lame) return;
+  const registre = await api(`/api/annotations/${cheminLame(etat.lame)}`)
+    .catch(() => ({ total: 0, annotations: [] }));
+  etat.annotations = registre.annotations;
+  const liste = $('liste-annotations');
+  $('annotations-vides').hidden = registre.total > 0;
+  liste.innerHTML = registre.annotations.map((marque) => {
+    const quand = marque.horodatage.replace('T', ' ').replace('+00:00', '');
+    const mesure = marque.mesure_um ? ` — ${Math.round(marque.mesure_um)} µm` : '';
+    return `<li data-id="${marque.id}">
+      <span class="annot-type">${marque.libelle_type}${mesure}</span>
+      ${marque.texte ? `<span class="annot-texte">${marque.texte}</span>` : ''}
+      <span class="annot-signature">${marque.auteur} · ${quand}</span>
+      <button class="annot-retirer" title="Retirer (la trace est conservee)">×</button>
+    </li>`;
+  }).join('');
+  [...liste.querySelectorAll('.annot-retirer')].forEach((bouton) => {
+    bouton.onclick = async (evenement) => {
+      evenement.stopPropagation();
+      await api(`/api/annotations/${bouton.closest('li').dataset.id}`,
+                { method: 'DELETE' });
+      chargerAnnotations();
+      dessiner();
+    };
+  });
+  [...liste.querySelectorAll('li')].forEach((ligne) => {
+    ligne.onclick = () => {
+      const marque = etat.annotations.find((a) => a.id == ligne.dataset.id);
+      if (!marque) return;
+      const [x, y] = marque.geometrie.points[0];
+      etat.vue.x = x - toile.width / (2 * etat.vue.echelle);
+      etat.vue.y = y - toile.height / (2 * etat.vue.echelle);
+      contraindreVue(); rendre();
+    };
+  });
+  dessiner();
+}
+
+async function poserAnnotation(type, geometrie, texte, mesure) {
+  await api('/api/annotations', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lame: etat.lame, type, geometrie,
+                           texte: texte || null, mesure_um: mesure || null }),
+  });
+  chargerAnnotations();
+}
+
+function dessinerAnnotations() {
+  (etat.annotations || []).forEach((marque) => {
+    const points = marque.geometrie.points.map(([lx, ly]) =>
+      [(lx - etat.vue.x) * etat.vue.echelle, (ly - etat.vue.y) * etat.vue.echelle]);
+    contexte.strokeStyle = '#4fc3f7'; contexte.lineWidth = 2;
+    if (points.length > 1) {
+      contexte.beginPath();
+      contexte.moveTo(...points[0]);
+      points.slice(1).forEach((p) => contexte.lineTo(...p));
+      contexte.stroke();
+    }
+    const [x, y] = points[0];
+    contexte.fillStyle = marque.type === 'note' ? '#e0a020' : '#4fc3f7';
+    contexte.beginPath(); contexte.arc(x, y, 6, 0, 2 * Math.PI); contexte.fill();
+    contexte.strokeStyle = '#0c0e12'; contexte.lineWidth = 2; contexte.stroke();
+  });
+}
+
+/* Capture du champ courant. Le compte rendu etait en texte pur : un pathologiste
+   illustre ce qu'il decrit. */
+$('outil-capture').onclick = () => {
+  const lien = document.createElement('a');
+  lien.download = `champ_${etat.lame.replace(/[\\/]/g, '_')}_`
+    + `${Math.round(etat.vue.x)}_${Math.round(etat.vue.y)}.png`;
+  lien.href = toile.toDataURL('image/png');
+  lien.click();
+};
+
 // ---------------------------------------------------------------- mesure
 
 /* Mesure de distance a la regle. Les coordonnees sont prises dans le repere de la
@@ -1404,13 +1487,39 @@ function installerMesure() {
   };
 
   bouton.onclick = () => activer(!etat.mesure);
-  document.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'm' && !/input|textarea|select/i.test(e.target.tagName)) {
-      activer(!etat.mesure);
-    }
+  const RACCOURCIS = { m: 'outil-mesure', p: 'outil-point',
+                       n: 'outil-note', e: 'outil-capture' };
+  document.addEventListener('keydown', (evenement) => {
+    if (/input|textarea|select/i.test(evenement.target.tagName)) return;
+    const cible = RACCOURCIS[evenement.key.toLowerCase()];
+    if (!cible) return;
+    evenement.preventDefault();
+    if (cible === 'outil-mesure') activer(!etat.mesure);
+    else $(cible).click();
+  });
+
+  ['point', 'note'].forEach((type) => {
+    $(`outil-${type}`).onclick = () => {
+      etat.outil = etat.outil === type ? null : type;
+      [...document.querySelectorAll('#outils-vue button[data-outil]')].forEach((b) =>
+        b.classList.toggle('actif', b.dataset.outil === etat.outil));
+      toile.style.cursor = etat.outil ? 'crosshair' : '';
+    };
   });
 
   toile.addEventListener('pointerdown', (evenement) => {
+    if (etat.outil === 'point' || etat.outil === 'note') {
+      evenement.stopPropagation();
+      const rect = toile.getBoundingClientRect();
+      const r = ratioPixel();
+      const position = ecranVersLame((evenement.clientX - rect.left) * r,
+                                     (evenement.clientY - rect.top) * r);
+      const texte = etat.outil === 'note'
+        ? prompt('Note sur ce champ :') : null;
+      if (etat.outil === 'note' && !texte) return;
+      poserAnnotation(etat.outil, { points: [position] }, texte);
+      return;
+    }
     if (!etat.mesure) return;
     evenement.stopPropagation();
     const rect = toile.getBoundingClientRect();
@@ -1447,7 +1556,20 @@ function installerMesure() {
   }, true);
 
   toile.addEventListener('pointerup', (evenement) => {
-    if (etat.mesure) { evenement.stopPropagation(); depart = null; }
+    if (!etat.mesure) return;
+    evenement.stopPropagation();
+    // Une mesure qu'on ne garde pas se refait ; on la verse au registre.
+    if (etat.mesure.depart && etat.mesure.arrivee && depart) {
+      const [x0, y0] = etat.mesure.depart;
+      const [x1, y1] = etat.mesure.arrivee;
+      const pixels = Math.hypot(x1 - x0, y1 - y0);
+      const mpp = etat.infos?.microns_par_pixel;
+      if (pixels > 4) {
+        poserAnnotation('mesure', { points: [etat.mesure.depart, etat.mesure.arrivee] },
+                        null, mpp ? pixels * mpp : null);
+      }
+    }
+    depart = null;
   }, true);
 }
 
