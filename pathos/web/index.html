@@ -44,7 +44,14 @@
 <!-- Bandeau : 6 % de la hauteur, comme mesure sur HistomicsUI (5,5 %) -->
 <header id="bandeau">
   <div class="identite">
-    <strong>Pathos&nbsp;Pro</strong>
+    <button id="retour-accueil" title="Revenir a l'accueil">Pathos&nbsp;Pro</button>
+    <!-- Deux vues, pas une. Le pathologiste passe sa journee dans une liste de cas
+         et n'entre dans une lame que ponctuellement ; forcer la visionneuse comme
+         seule entree inverse son flux de travail. -->
+    <nav id="vues">
+      <button data-vue="tableau" title="Liste des cas">Cas</button>
+      <button data-vue="lame" class="actif" title="Lame ouverte">Lame</button>
+    </nav>
     <span id="fil-ariane">aucune lame ouverte</span>
   </div>
   <div class="navigation-lames">
@@ -70,8 +77,17 @@
 
     <!-- L'etiquette rattache l'image au verre reste au laboratoire. Repliee par
          defaut : elle porte parfois des mentions manuscrites identifiantes. -->
-    <section class="bloc" id="bloc-etiquette" hidden>
+    <section class="bloc" id="bloc-etiquette">
       <h2>Etiquette de la lame</h2>
+      <!-- Etat vide EXPLICITE. Masquer le bloc quand le fichier ne porte pas
+           d'etiquette se lit comme une panne : l'utilisateur cherche une fonction
+           qu'il croit cassee. Mieux vaut dire pourquoi il n'y a rien. -->
+      <p class="vide" id="etiquette-absente">
+        Ce fichier ne porte pas d'image d'etiquette. Les dossiers de tuiles et les
+        TIFF simples n'en embarquent pas : seule une lame de scanner
+        (<code>.svs</code>, <code>.ndpi</code>, <code>.mrxs</code>) contient la photo
+        de l'etiquette physique et son code.
+      </p>
       <div id="etiquette-onglets" class="onglets-etiquette"></div>
       <img id="etiquette-image" alt="Etiquette de la lame" hidden>
       <p id="etiquette-code" class="note" hidden></p>
@@ -110,6 +126,30 @@
     </section>
 
   </aside>
+
+  <!-- Vue tableau : ce que Paige appelle sa worklist. Colonnes triables, statut
+       visible, et le compte de lames en fraction pour reperer un cas incomplet
+       sans l'ouvrir. -->
+  <section id="vue-tableau" hidden>
+    <div class="tableau-entete">
+      <h2>Liste de travail</h2>
+      <input id="recherche-cas" type="search" placeholder="Rechercher un cas, un tissu...">
+    </div>
+    <table id="tableau-cas">
+      <thead>
+        <tr>
+          <th data-tri="identifiant">Cas</th>
+          <th data-tri="tissu">Tissu</th>
+          <th data-tri="prelevement">Prelevement</th>
+          <th data-tri="colorations">Colorations</th>
+          <th data-tri="lames">Lames</th>
+          <th data-tri="statut">Statut</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="note" id="tableau-vide" hidden>Aucun cas ne correspond.</p>
+  </section>
 
   <!-- ================= ZONE IMAGE, 56 % ================= -->
   <section id="zone-image">

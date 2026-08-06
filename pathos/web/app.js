@@ -1004,16 +1004,27 @@ async function chargerLimites() {
    masque si le fichier n'en porte pas, ce qui est le cas de tout dossier de tuiles. */
 async function chargerEtiquette() {
   const bloc = $('bloc-etiquette');
+  const absente = $('etiquette-absente');
+  const vider = () => {
+    absente.hidden = false;
+    $('etiquette-onglets').innerHTML = '';
+    $('etiquette-image').hidden = true;
+    $('etiquette-code').hidden = true;
+    $('bouton-detacher').hidden = true;
+    $('etiquette-avertissement').textContent = '';
+  };
+
   let disponibles;
   try {
     disponibles = await api(`/api/associees/${cheminLame(etat.lame)}`);
   } catch (erreur) {
-    bloc.hidden = true;
+    vider();
     return;
   }
-  if (!disponibles.images.length) { bloc.hidden = true; return; }
+  if (!disponibles.images.length) { vider(); return; }
 
-  bloc.hidden = false;
+  absente.hidden = true;
+  $('bouton-detacher').hidden = false;
   $('etiquette-avertissement').textContent = disponibles.avertissement || '';
   $('etiquette-onglets').innerHTML = disponibles.images.map((image, rang) =>
     `<button data-cle="${image.cle}" class="${rang === 0 ? 'actif' : ''}"
@@ -1172,6 +1183,98 @@ async function lireCodeEtiquette() {
   ligne.classList.toggle('avertissement', !lecture.concorde);
   ligne.hidden = false;
 }
+
+// ---------------------------------------------------------------- vues
+
+/* Deux vues de premier niveau : la liste des cas et la lame ouverte. La liste est
+   l'ecran de travail reel d'un pathologiste ; la visionneuse est ce dans quoi il
+   entre pour un cas donne. */
+function montrerVue(nom) {
+  etat.vue2 = nom;
+  $('vue-tableau').hidden = nom !== 'tableau';
+  $('zone-image').hidden = nom !== 'lame';
+  $('colonne-gauche').hidden = nom !== 'lame';
+  $('colonne-droite').hidden = nom !== 'lame';
+  [...document.querySelectorAll('#vues button')].forEach((b) =>
+    b.classList.toggle('actif', b.dataset.vue === nom));
+  if (nom === 'tableau') peuplerTableau();
+}
+
+[...document.querySelectorAll('#vues button')].forEach((bouton) => {
+  bouton.onclick = () => montrerVue(bouton.dataset.vue);
+});
+
+$('retour-accueil').onclick = () => {
+  // Retour a l'accueil sans perdre la session : le praticien reste declare.
+  $('accueil').hidden = false;
+  $('accueil-session').querySelector('button').textContent = 'Reprendre la session';
+};
+
+let triCourant = { colonne: 'identifiant', ordre: 1 };
+
+function peuplerTableau() {
+  const filtre = ($('recherche-cas').value || '').toLowerCase();
+  const lignes = etat.cas
+    .filter((c) => !filtre
+      || `${c.identifiant} ${c.tissu} ${c.prelevement} ${c.colorations.join(' ')}`
+        .toLowerCase().includes(filtre))
+    .map((c) => {
+      /* Le statut d'un cas est celui de sa lame la moins avancee : un cas n'est
+         valide que lorsque toutes ses lames le sont. */
+      const statuts = c.feuilles.map((f) => f.statut || 'a_lire');
+      const statut = statuts.includes('a_lire') ? 'a_lire'
+        : statuts.includes('en_cours') ? 'en_cours' : 'signe';
+      return Object.assign({}, c, { statut });
+    });
+
+  const ordre = { a_lire: 0, en_cours: 1, signe: 2 };
+  lignes.sort((a, b) => {
+    const col = triCourant.colonne;
+    const va = col === 'statut' ? ordre[a.statut]
+      : col === 'lames' ? a.lames
+      : col === 'colorations' ? a.colorations.join(' ') : a[col];
+    const vb = col === 'statut' ? ordre[b.statut]
+      : col === 'lames' ? b.lames
+      : col === 'colorations' ? b.colorations.join(' ') : b[col];
+    return (va > vb ? 1 : va < vb ? -1 : 0) * triCourant.ordre;
+  });
+
+  const LIBELLES_STATUT = { a_lire: 'A lire', en_cours: 'En cours', signe: 'Validee' };
+  const corps = $('tableau-cas').querySelector('tbody');
+  corps.innerHTML = lignes.map((c) => `
+    <tr data-cas="${c.identifiant}">
+      <td class="cellule-cas">${c.identifiant}</td>
+      <td>${c.tissu}</td>
+      <td>${c.prelevement}</td>
+      <td class="cellule-colorations">${c.colorations.join(' · ')}</td>
+      <td class="cellule-lames ${c.complet ? '' : 'incomplet'}"
+          title="${c.complet ? 'Cas complet' : 'Lames attendues non numerisees'}"
+        >${c.lames}/${c.lames_attendues}</td>
+      <td><span class="etiquette-statut ${c.statut}">${LIBELLES_STATUT[c.statut]}</span></td>
+    </tr>`).join('');
+  $('tableau-vide').hidden = lignes.length > 0;
+
+  [...corps.querySelectorAll('tr')].forEach((ligne) => {
+    ligne.onclick = () => {
+      const cible = etat.lames.findIndex((f) =>
+        f.nom === ligne.dataset.cas || f.nom.startsWith(ligne.dataset.cas + '/'));
+      if (cible >= 0) { montrerVue('lame'); ouvrirLame(cible); }
+    };
+  });
+}
+
+$('recherche-cas').oninput = peuplerTableau;
+[...document.querySelectorAll('#tableau-cas th[data-tri]')].forEach((entete) => {
+  entete.onclick = () => {
+    triCourant = triCourant.colonne === entete.dataset.tri
+      ? { colonne: entete.dataset.tri, ordre: -triCourant.ordre }
+      : { colonne: entete.dataset.tri, ordre: 1 };
+    [...document.querySelectorAll('#tableau-cas th')].forEach((e) =>
+      e.classList.remove('tri-asc', 'tri-desc'));
+    entete.classList.add(triCourant.ordre > 0 ? 'tri-asc' : 'tri-desc');
+    peuplerTableau();
+  };
+});
 
 // ---------------------------------------------------------------- onglets
 

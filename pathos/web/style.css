@@ -780,3 +780,79 @@ dialog button {
   color: #4fc3f7; font-size: 12px; font-weight: 600; padding: 5px 11px;
   border-radius: 4px; font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------- navigation haute et vue tableau */
+
+#retour-accueil {
+  background: none; border: none; color: var(--texte); font: inherit;
+  font-weight: 700; font-size: 14px; cursor: pointer; padding: 0;
+  letter-spacing: -.01em;
+}
+#retour-accueil:hover { color: var(--selection); }
+
+#vues { display: flex; gap: 2px; margin-left: var(--e3); }
+#vues button {
+  background: rgba(255, 255, 255, .05); border: 1px solid transparent;
+  color: var(--texte-faible); font: inherit; font-size: 11px;
+  padding: 4px 12px; border-radius: 4px; cursor: pointer;
+}
+#vues button.actif {
+  color: var(--texte); background: rgba(255, 255, 255, .1);
+  border-color: rgba(255, 255, 255, .14);
+}
+
+#vue-tableau { flex: 1; overflow: auto; padding: var(--e5, 28px); }
+#vue-tableau[hidden] { display: none !important; }
+.tableau-entete {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--e4); margin-bottom: var(--e4);
+}
+.tableau-entete h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+#recherche-cas {
+  width: min(320px, 40%); padding: 7px 12px; font: inherit; font-size: 12px;
+  background: rgba(255, 255, 255, .05); color: var(--texte);
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 5px;
+}
+#recherche-cas:focus { outline: none; border-color: var(--selection); }
+
+#tableau-cas { width: 100%; border-collapse: collapse; font-size: 12px; }
+#tableau-cas th {
+  text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--texte-faible); padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .12); cursor: pointer;
+  white-space: nowrap; user-select: none;
+}
+#tableau-cas th:hover { color: var(--texte); }
+#tableau-cas th.tri-asc::after { content: ' ↑'; opacity: .7; }
+#tableau-cas th.tri-desc::after { content: ' ↓'; opacity: .7; }
+#tableau-cas td {
+  padding: 11px 12px; border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+#tableau-cas tbody tr { cursor: pointer; }
+#tableau-cas tbody tr:hover { background: rgba(255, 255, 255, .045); }
+.cellule-cas { font-weight: 600; }
+.cellule-colorations { color: var(--texte-faible); font-size: 11px; }
+.cellule-lames { font-variant-numeric: tabular-nums; }
+.cellule-lames.incomplet { color: #f0c674; }
+.etiquette-statut {
+  font-size: 10px; padding: 2px 9px; border-radius: 10px;
+  background: rgba(255, 255, 255, .07); color: var(--texte-faible);
+  white-space: nowrap;
+}
+.etiquette-statut.en_cours { background: rgba(224, 160, 32, .16); color: #e0a020; }
+.etiquette-statut.signe { background: rgba(108, 191, 138, .16); color: #6cbf8a; }
+
+/* ------------------------------------------------------- hierarchie de lecture */
+
+/* Une explication deroulee en permanence met tout au meme niveau de lecture.
+   Elle reste accessible, mais repliee : ce qu'on lit en une seconde d'abord. */
+.bloc .note { font-size: 10.5px; line-height: 1.5; }
+.vide {
+  font-size: 11px; line-height: 1.55; color: var(--texte-faible);
+  background: rgba(255, 255, 255, .03); border-radius: 5px;
+  padding: 10px 12px; margin: 0;
+}
+.vide code {
+  font-size: 10px; background: rgba(255, 255, 255, .07);
+  padding: 1px 4px; border-radius: 3px;
+}
