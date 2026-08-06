@@ -149,6 +149,7 @@ async function demarrer() {
   etat.lames = etat.cas.flatMap((dossier) => dossier.feuilles);
 
   await chargerLimites();
+  installerMesure();
   peuplerListeLames();
   if (etat.lames.length) ouvrirLame(0);
 }
@@ -181,7 +182,8 @@ function peuplerListeLames() {
       element.innerHTML =
         `<img class="vignette" src="/api/vignette/${cheminLame(feuille.nom)}?cote=96" alt="">
          <span class="nom" title="${feuille.nom}">${feuille.libelle}</span>
-         <span class="marque">${feuille.analysee ? '✓' : ''}</span>`;
+         <span class="statut ${feuille.statut || 'a_lire'}"
+               title="${feuille.statut_libelle || 'A lire'}"></span>`;
       if (feuille.signification) element.title = feuille.signification;
       element.dataset.position = String(position);
       element.onclick = () => ouvrirLame(position);
@@ -209,8 +211,20 @@ async function ouvrirLame(index) {
     el.classList.toggle('active', Number(el.dataset.position) === index));
 
   etat.infos = await api(`/api/lame/${cheminLame(etat.lame)}`);
-  $('fil-ariane').textContent =
-    `${etat.lame} — ${etat.infos.largeur} × ${etat.infos.hauteur} px`;
+  /* Les dimensions en pixels n'interessent personne en clinique. A cette place
+     doivent figurer le cas, la lame et son statut. */
+  const feuille = etat.lames[index];
+  const dossier = etat.cas.find((c) => c.feuilles.includes(feuille));
+  const statut = await api(`/api/statut/${cheminLame(etat.lame)}`).catch(() => null);
+  // Une lame isolee porte le meme nom comme cas et comme lame : l'ecrire deux fois
+  // n'apprend rien.
+  const nomCas = dossier ? dossier.identifiant : etat.lame;
+  $('fil-ariane').innerHTML =
+    `<span class="ariane-cas">${nomCas}</span>`
+    + (feuille.libelle === nomCas ? ''
+       : `<span class="ariane-lame">${feuille.libelle}</span>`)
+    + (statut ? `<span class="ariane-statut ${statut.statut}">${statut.libelle}</span>` : '')
+    + `<span class="ariane-taille">${etat.infos.largeur} × ${etat.infos.hauteur} px</span>`;
   $('position-lame').textContent = `${index + 1} / ${etat.lames.length}`;
   $('lame-precedente').disabled = index === 0;
   $('lame-suivante').disabled = index === etat.lames.length - 1;
@@ -365,9 +379,12 @@ function dessiner() {
   }
 
   if (imageCourante) {
-    // Au-dela du 1:1 on veut voir les pixels du scanner, pas un lissage qui
-    // inventerait une nettete que la lame n'a pas.
-    contexte.imageSmoothingEnabled = etat.vue.echelle < 1;
+    /* Le lissage reste actif au-dela du 1:1. Couper net donnait des carres durs
+       qui suggerent un damier absent du tissu — ce n'est pas plus honnete qu'un
+       flou leger, c'est seulement plus trompeur dans l'autre sens. C'est la mention
+       portee par la barre d'echelle qui dit la verite sur le grossissement, pas
+       l'aspect de l'image. */
+    contexte.imageSmoothingEnabled = true;
     contexte.imageSmoothingQuality = 'high';
     const image = imageCourante;
     contexte.drawImage(
@@ -380,6 +397,7 @@ function dessiner() {
   if (etat.assistanceActive && etat.couchesVisibles && etat.mode !== 'aucun') {
     dessinerCouches();
   }
+  dessinerMesure();
 }
 
 /* Attenue tout SAUF les regions retenues, au lieu de poser une teinte par-dessus.
@@ -489,12 +507,22 @@ function majEchelle() {
   element.classList.remove('inconnue');
   const micronsParPixelEcran = mpp / etat.vue.echelle;
   const microns = 76 * micronsParPixelEcran;
-  texte.textContent = microns >= 1000
+  const mesure = microns >= 1000
     ? `${nombre(microns / 1000, 2)} mm` : `${Math.round(microns)} µm`;
-  texte.title = '';
-  // Rouge des que l'on depasse la resolution native : convention Cytomine, qui evite
-  // de laisser croire a une nettete que la lame ne porte pas.
-  element.classList.toggle('numerique', etat.vue.echelle > 1);
+
+  /* Au-dela du 1:1 il n'y a plus de donnee : chaque pixel numerise est etale sur
+     plusieurs pixels d'ecran. La barre passait deja en rouge, convention Cytomine,
+     mais une couleur seule se remarque mal. On nomme le depassement et son facteur :
+     le praticien doit savoir qu'il regarde de l'agrandissement, pas du tissu. */
+  const audela = etat.vue.echelle > 1;
+  texte.textContent = audela
+    ? `${mesure}  ·  ×${nombre(etat.vue.echelle, 1)} au-dela du natif` : mesure;
+  texte.title = audela
+    ? "Grossissement superieur a la resolution de numerisation. Aucun detail "
+      + "supplementaire n'existe dans le fichier : les blocs visibles sont des "
+      + "pixels du scanner, pas une structure du tissu."
+    : '';
+  element.classList.toggle('numerique', audela);
 }
 
 // ---------------------------------------------------------------- assistance
@@ -548,6 +576,8 @@ $('bouton-activer').onclick = async () => {
 
 function activerAssistance() {
   etat.assistanceActive = true;
+  $('onglets').hidden = false;
+  montrerOnglet('resultat');
   chargerVerdict();
   peuplerConfiance();
   $('bloc-activation').hidden = true;
@@ -1141,6 +1171,112 @@ async function lireCodeEtiquette() {
     : `Code lu : ${lecture.contenu} — NE CONCORDE PAS avec ${lecture.attendu}. A verifier.`;
   ligne.classList.toggle('avertissement', !lecture.concorde);
   ligne.hidden = false;
+}
+
+// ---------------------------------------------------------------- onglets
+
+/* Chaque bloc appartient a un onglet. La repartition suit la question posee :
+   qu'est-ce que le modele conclut, sur quoi il se fonde, et que decide-t-on. */
+const ONGLETS = {"resultat": ["bloc-score", "bloc-confiance", "bloc-verdict", "bloc-regions"], "explication": ["bloc-affichage", "bloc-incertitude", "bloc-gradcam", "bloc-similaires"], "decision": ["bloc-decision", "bloc-limites"]};
+
+function montrerOnglet(nom) {
+  etat.onglet = nom;
+  [...document.querySelectorAll('#onglets button')].forEach((b) =>
+    b.classList.toggle('actif', b.dataset.onglet === nom));
+  Object.entries(ONGLETS).forEach(([onglet, blocs]) => {
+    blocs.forEach((id) => {
+      const bloc = $(id);
+      if (!bloc) return;
+      // Un bloc masque par l'assistance le reste : l'onglet ne le ressuscite pas.
+      bloc.classList.toggle('hors-onglet', onglet !== nom);
+    });
+  });
+}
+
+[...document.querySelectorAll('#onglets button')].forEach((bouton) => {
+  bouton.onclick = () => montrerOnglet(bouton.dataset.onglet);
+});
+
+// ---------------------------------------------------------------- mesure
+
+/* Mesure de distance a la regle. Les coordonnees sont prises dans le repere de la
+   LAME, pas de l'ecran : la mesure reste juste quel que soit le zoom, et la
+   rotation d'affichage ne la fausse pas. */
+function installerMesure() {
+  const bouton = $('outil-mesure');
+  const sortie = $('mesure-valeur');
+  let depart = null;
+
+  const activer = (actif) => {
+    etat.mesure = actif ? { depart: null, arrivee: null } : null;
+    bouton.classList.toggle('actif', actif);
+    toile.style.cursor = actif ? 'crosshair' : '';
+    if (!actif) { sortie.hidden = true; dessiner(); }
+  };
+
+  bouton.onclick = () => activer(!etat.mesure);
+  document.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'm' && !/input|textarea|select/i.test(e.target.tagName)) {
+      activer(!etat.mesure);
+    }
+  });
+
+  toile.addEventListener('pointerdown', (evenement) => {
+    if (!etat.mesure) return;
+    evenement.stopPropagation();
+    const rect = toile.getBoundingClientRect();
+    const r = ratioPixel();
+    depart = ecranVersLame((evenement.clientX - rect.left) * r,
+                           (evenement.clientY - rect.top) * r);
+    etat.mesure = { depart, arrivee: depart };
+    dessiner();
+  }, true);
+
+  toile.addEventListener('pointermove', (evenement) => {
+    if (!etat.mesure || !depart) return;
+    const rect = toile.getBoundingClientRect();
+    const r = ratioPixel();
+    etat.mesure.arrivee = ecranVersLame((evenement.clientX - rect.left) * r,
+                                        (evenement.clientY - rect.top) * r);
+    const [x0, y0] = etat.mesure.depart;
+    const [x1, y1] = etat.mesure.arrivee;
+    const pixels = Math.hypot(x1 - x0, y1 - y0);
+    const mpp = etat.infos?.microns_par_pixel;
+    if (!mpp) {
+      sortie.textContent = `${Math.round(pixels)} px — echelle inconnue`;
+    } else {
+      const microns = pixels * mpp;
+      /* Les seuils de stadification sont rappeles a cote de la mesure : c'est la
+         seule chose que le praticien cherche en mesurant un foyer. */
+      const seuil = microns <= 200 ? ' · ≤ 0,2 mm'
+        : microns <= 2000 ? ' · 0,2 à 2 mm' : ' · > 2 mm';
+      sortie.textContent = (microns >= 1000
+        ? `${nombre(microns / 1000, 2)} mm` : `${Math.round(microns)} µm`) + seuil;
+    }
+    sortie.hidden = false;
+    dessiner();
+  }, true);
+
+  toile.addEventListener('pointerup', (evenement) => {
+    if (etat.mesure) { evenement.stopPropagation(); depart = null; }
+  }, true);
+}
+
+function dessinerMesure() {
+  if (!etat.mesure || !etat.mesure.depart || !etat.mesure.arrivee) return;
+  const point = ([lx, ly]) => [(lx - etat.vue.x) * etat.vue.echelle,
+                               (ly - etat.vue.y) * etat.vue.echelle];
+  const [ax, ay] = point(etat.mesure.depart);
+  const [bx, by] = point(etat.mesure.arrivee);
+  contexte.strokeStyle = '#4fc3f7';
+  contexte.lineWidth = 2;
+  contexte.beginPath();
+  contexte.moveTo(ax, ay); contexte.lineTo(bx, by);
+  contexte.stroke();
+  [[ax, ay], [bx, by]].forEach(([x, y]) => {
+    contexte.beginPath(); contexte.arc(x, y, 4, 0, 2 * Math.PI);
+    contexte.fillStyle = '#4fc3f7'; contexte.fill();
+  });
 }
 
 // ---------------------------------------------------------------- interactions

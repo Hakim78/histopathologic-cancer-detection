@@ -718,3 +718,65 @@ dialog button {
 .vignettes .reste {
   align-self: center; font-size: 10px; color: var(--texte-faible); padding-left: 4px;
 }
+
+/* ------------------------------------------------------------------- onglets */
+
+#onglets { display: flex; gap: 2px; margin-bottom: var(--e3); }
+#onglets button {
+  flex: 1; background: rgba(255, 255, 255, .04); border: none;
+  border-bottom: 2px solid transparent; color: var(--texte-faible);
+  font: inherit; font-size: 11px; padding: 8px 4px; cursor: pointer;
+  border-radius: 3px 3px 0 0;
+}
+#onglets button:hover { color: var(--texte); }
+#onglets button.actif {
+  color: var(--texte); background: rgba(255, 255, 255, .08);
+  border-bottom-color: var(--selection);
+}
+/* Un bloc hors de l'onglet courant disparait, mais un bloc masque par
+   l'assistance reste masque : les deux etats se cumulent, ils ne s'annulent pas. */
+.hors-onglet { display: none !important; }
+
+/* ------------------------------------------------------- statut et fil d'ariane */
+
+.statut {
+  width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto;
+  background: rgba(255, 255, 255, .18);
+}
+.statut.en_cours { background: #e0a020; }
+.statut.signe { background: #6cbf8a; }
+
+#fil-ariane { display: flex; align-items: baseline; gap: 10px; }
+.ariane-cas { font-weight: 600; }
+.ariane-lame { color: var(--texte-faible); }
+.ariane-statut {
+  font-size: 10px; padding: 1px 7px; border-radius: 9px;
+  background: rgba(255, 255, 255, .08); color: var(--texte-faible);
+}
+.ariane-statut.en_cours { background: rgba(224, 160, 32, .16); color: #e0a020; }
+.ariane-statut.signe { background: rgba(108, 191, 138, .16); color: #6cbf8a; }
+.ariane-taille { font-size: 10px; opacity: .4; }
+
+/* ------------------------------------------------------------------- mesure */
+
+#outils-vue {
+  /* Au-dessus du cadran de rotation, pas en haut a gauche : cette zone est celle
+     du bandeau d'alerte qualite, qui doit rester lisible en entier. */
+  position: absolute; bottom: 164px; left: var(--e4);
+  display: flex; align-items: center; gap: 8px;
+}
+#outil-mesure {
+  background: rgba(20, 23, 29, .82); border: 1px solid rgba(255, 255, 255, .14);
+  color: var(--texte); font: inherit; font-size: 11px;
+  padding: 5px 11px; border-radius: 4px; cursor: pointer;
+}
+#outil-mesure:hover { border-color: var(--selection); }
+#outil-mesure.actif {
+  background: var(--selection); border-color: var(--selection); color: #08131c;
+  font-weight: 600;
+}
+#mesure-valeur {
+  background: rgba(20, 23, 29, .9); border: 1px solid rgba(79, 195, 247, .5);
+  color: #4fc3f7; font-size: 12px; font-weight: 600; padding: 5px 11px;
+  border-radius: 4px; font-variant-numeric: tabular-nums;
+}

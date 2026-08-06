@@ -75,8 +75,12 @@ with sync_playwright() as p:
     cible = next((i for i, n in enumerate(noms) if 'lame_A' in (n or '')), 0)
     feuilles[cible].click()
     page.wait_for_timeout(3000)
-    constat('lame_A' in page.inner_text('#fil-ariane'),
-            "Le fil d'ariane suit la lame", page.inner_text('#fil-ariane')[:48])
+    ariane = page.inner_text('#fil-ariane')
+    constat('lame_A' in ariane, "Le fil d'ariane nomme le cas",
+            ' '.join(ariane.split())[:56])
+    constat(page.query_selector('.ariane-statut') is not None,
+            "Le fil d'ariane porte un statut",
+            page.inner_text('.ariane-statut') if page.query_selector('.ariane-statut') else '')
 
     print('\n=== 6. ANALYSE ET PROGRESSION ===')
     page.select_option('#impression-prealable', 'negatif')
@@ -110,7 +114,35 @@ with sync_playwright() as p:
     constat(page.is_visible('#bloc-verdict'), "Le bloc verdict de lame apparait")
     constat(page.is_visible('#verdict-indisponible'),
             "Le verdict annonce l'absence de representations UNI")
-    constat(page.is_visible('#bloc-decision'), "Le bloc decision apparait")
+    constat(page.is_visible('#onglets'), "La barre d'onglets apparait")
+    constat(page.is_hidden('#bloc-decision'),
+            "La decision est rangee dans son onglet, pas empilee")
+
+    print('\n=== 7bis. ONGLETS ===')
+    page.click('#onglets button[data-onglet=explication]')
+    page.wait_for_timeout(500)
+    constat(page.is_visible('#bloc-gradcam'), "L'onglet Explication montre Grad-CAM")
+    constat(page.is_hidden('#bloc-score'), "Il masque le resultat")
+    page.click('#onglets button[data-onglet=decision]')
+    page.wait_for_timeout(500)
+    constat(page.is_visible('#bloc-decision'), "L'onglet Decision montre la decision")
+    constat(page.is_visible('#bloc-limites'), "Il montre aussi les limites")
+    page.screenshot(path=f'{SORTIE}\\09_onglets.png')
+
+    print('\n=== 7ter. MESURE ===')
+    page.click('#onglets button[data-onglet=resultat]')
+    page.click('#outil-mesure')
+    page.wait_for_timeout(300)
+    boite_m = page.query_selector('#toile').bounding_box()
+    page.mouse.move(boite_m['x'] + 400, boite_m['y'] + 300)
+    page.mouse.down()
+    page.mouse.move(boite_m['x'] + 620, boite_m['y'] + 430, steps=8)
+    page.wait_for_timeout(400)
+    mesure = page.inner_text('#mesure-valeur') if page.is_visible('#mesure-valeur') else ''
+    page.mouse.up()
+    constat(bool(mesure), "L'outil de mesure affiche une distance", mesure[:44])
+    page.screenshot(path=f'{SORTIE}\\10_mesure.png')
+    page.click('#outil-mesure')
 
     print('\n=== 8. ZOOM ET ALIGNEMENT ===')
     boite = page.query_selector('#toile').bounding_box()
@@ -129,6 +161,8 @@ with sync_playwright() as p:
     constat(True, "Zoom molette sans erreur de console")
 
     print('\n=== 9. DECISION ET COMPTE RENDU ===')
+    page.click('#onglets button[data-onglet=decision]')
+    page.wait_for_timeout(400)
     page.fill('#commentaire', 'Relecture faite, aucune metastase retenue.')
     page.click('button[data-issue=confirmee]')
     page.wait_for_timeout(2000)

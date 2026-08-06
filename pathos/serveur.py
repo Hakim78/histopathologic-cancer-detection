@@ -798,6 +798,12 @@ def lire_qr(nom: str, cle: str = 'label'):
     }
 
 
+@application.get('/api/statut/{nom:path}')
+def lire_statut(nom: str):
+    cle = _statut(nom)
+    return {'statut': cle, 'libelle': STATUTS[cle]}
+
+
 @application.get('/api/limites')
 def lire_limites():
     """Ce que le systeme ne sait pas faire, avec les sources.
@@ -835,6 +841,10 @@ def decrire_cas(identifiant: str):
                     reference = os.path.join(identifiant, feuille['fichier'])
                     feuille['analysee'] = (reference in etat['analyses']
                                            or feuille['fichier'] in etat['analyses'])
+                    cle = (reference if reference in etat['analyses']
+                           else feuille['fichier'])
+                    feuille['statut'] = _statut(cle)
+                    feuille['statut_libelle'] = STATUTS[feuille['statut']]
             return detail
     raise HTTPException(404, f"Cas « {identifiant} » introuvable")
 
@@ -842,6 +852,23 @@ def decrire_cas(identifiant: str):
 # --------------------------------------------------------------------------------------
 # Verdict a l'echelle de la lame
 # --------------------------------------------------------------------------------------
+
+# Etats d'une lame dans la journee de travail. Une liste de fichiers ne se pilote
+# pas : sur cinquante cas, le praticien a besoin de savoir ou il en est. Le statut
+# se DEDUIT de l'etat reel du journal, il n'est jamais saisi a la main.
+STATUTS = {
+    'a_lire': "A lire",
+    'en_cours': "Analysee, non validee",
+    'signe': "Validee",
+}
+
+
+def _statut(nom):
+    resultat = etat['analyses'].get(nom)
+    if resultat is None:
+        return 'a_lire'
+    return 'signe' if resultat.get('decision') else 'en_cours'
+
 
 def _reseau_verdict():
     """Charge le reseau ABMIL au premier appel, jamais au demarrage."""

@@ -148,6 +148,14 @@
         <output id="cadran-valeur">0°</output>
       </div>
 
+      <!-- Mesurer est le geste central du pathologiste : ce sont les seuils de
+           0,2 mm et 2 mm qui decident du stade pN. Afficher une echelle sans
+           permettre de mesurer laisse le travail a moitie fait. -->
+      <div id="outils-vue">
+        <button id="outil-mesure" title="Mesurer une distance (M)">Mesurer</button>
+        <output id="mesure-valeur" hidden></output>
+      </div>
+
       <div id="barre-bas">
         <div id="echelle"><span id="echelle-trait"></span><span id="echelle-texte">—</span></div>
         <div id="paliers-zoom"></div>
@@ -180,6 +188,16 @@
       </label>
       <button id="bouton-activer" class="primaire" disabled>Activer l'assistance</button>
     </section>
+
+    <!-- Trois onglets plutot qu'un empilement. Avec huit blocs a la suite, la
+         DECISION — l'action qui compte — se trouvait tout en bas, atteignable
+         seulement en faisant defiler. Convention relevee chez nuclei.io, qui
+         separe NucFinder, Action et Slide Annotation. -->
+    <nav id="onglets" hidden>
+      <button data-onglet="resultat" class="actif">Resultat</button>
+      <button data-onglet="explication">Explication</button>
+      <button data-onglet="decision">Decision</button>
+    </nav>
 
     <!-- Ce que voit le pathologiste en premier est une TAILLE et une CATEGORIE, pas
          une probabilite. Ce sont les seuils de 0,2 mm et 2 mm qui decident du stade pN
