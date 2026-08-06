@@ -966,3 +966,71 @@ td.colonne-ia.signe { color: #6cbf8a; }
   font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px;
 }
 .annot-retirer:hover { color: #e06c6c; }
+
+/* --------------------------------------------- grille, apercu, ecran de reglages */
+
+#grille-couverture {
+  background: rgba(20, 23, 29, .9); border: 1px solid rgba(224, 160, 32, .5);
+  color: #e0a020; font-size: 11px; font-weight: 600; padding: 5px 11px;
+  border-radius: 4px; font-variant-numeric: tabular-nums;
+}
+#grille-couverture.complete { border-color: rgba(108, 191, 138, .6); color: #6cbf8a; }
+
+/* Apercu au survol : eviter d'ouvrir une lame pour savoir a quoi elle ressemble. */
+.tiroir-lame { position: relative; }
+.tiroir-lame:hover .tiroir-macro {
+  position: absolute; right: calc(100% + 10px); top: -20px; z-index: 20;
+  width: 240px; height: auto; max-height: 180px; object-fit: contain;
+  box-shadow: 0 6px 26px rgba(0, 0, 0, .65);
+  border-color: rgba(255, 255, 255, .22); background: #0c0e12;
+}
+
+#vue-reglages { flex: 1; overflow: auto; padding: var(--e5, 28px); }
+#vue-reglages[hidden] { display: none !important; }
+#form-profil { max-width: 720px; }
+#form-profil fieldset {
+  border: 1px solid rgba(255, 255, 255, .09); border-radius: 6px;
+  padding: var(--e4); margin: 0 0 var(--e4);
+}
+#form-profil legend {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--texte-faible); padding: 0 8px;
+}
+#form-profil label {
+  display: block; font-size: 11px; color: var(--texte-faible); margin-bottom: 12px;
+}
+#form-profil input {
+  display: block; width: 100%; margin-top: 4px; padding: 7px 10px;
+  background: rgba(255, 255, 255, .05); color: var(--texte); font: inherit;
+  font-size: 12px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 4px;
+}
+#form-profil input:focus { outline: none; border-color: var(--selection); }
+#form-profil input[readonly] { opacity: .5; cursor: not-allowed; }
+.champ-calibrable {
+  display: grid; grid-template-columns: 1fr 130px; gap: 2px 12px;
+  align-items: baseline; padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .05); margin-bottom: 12px;
+}
+.champ-titre { font-size: 12px; color: var(--texte); font-weight: 600; }
+.champ-calibrable input { grid-row: span 3; align-self: start; }
+.champ-bornes { font-size: 10px; opacity: .5; font-variant-numeric: tabular-nums; }
+.champ-aide { font-size: 10.5px; line-height: 1.5; }
+.champ-calibrable.fixe .champ-titre { opacity: .55; }
+
+#verrouilles { max-width: 720px; margin-top: var(--e5, 28px); }
+#verrouilles h3 { font-size: 13px; margin: 0 0 6px; }
+#liste-verrouilles { margin: var(--e3) 0 0; }
+#liste-verrouilles > div {
+  padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+#liste-verrouilles dt {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 12px; font-weight: 600; text-transform: capitalize;
+}
+#liste-verrouilles dt code {
+  font-size: 12px; color: var(--selection); background: rgba(79, 195, 247, .1);
+  padding: 1px 8px; border-radius: 3px; font-variant-numeric: tabular-nums;
+}
+#liste-verrouilles dd {
+  margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: var(--texte-faible);
+}

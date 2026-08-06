@@ -51,6 +51,7 @@
     <nav id="vues">
       <button data-vue="tableau" title="Liste des cas">Cas</button>
       <button data-vue="lame" class="actif" title="Lame ouverte">Lame</button>
+      <button data-vue="reglages" title="Profil du laboratoire">Reglages</button>
     </nav>
     <span id="fil-ariane">aucune lame ouverte</span>
   </div>
@@ -227,6 +228,8 @@
         <button id="outil-point" data-outil="point" title="Point d'interet (P)">Point</button>
         <button id="outil-note" data-outil="note" title="Note (N)">Note</button>
         <button id="outil-capture" title="Capture du champ (E)">Capture</button>
+        <button id="outil-grille" title="Grille de couverture (G)">Grille</button>
+        <output id="grille-couverture" hidden></output>
         <output id="mesure-valeur" hidden></output>
       </div>
 
@@ -236,6 +239,45 @@
         <div id="lecture-curseur">—</div>
       </div>
     </div>
+  </section>
+
+  <!-- Ecran de reglages : le profil du laboratoire. La ligne de partage entre ce
+       qui se calibre et ce qui ne se touche pas est celle du reglement IVDR. -->
+  <section id="vue-reglages" hidden>
+    <div class="tableau-entete">
+      <h2>Profil du laboratoire</h2>
+      <span id="reglages-empreinte" class="note"></span>
+    </div>
+
+    <form id="form-profil">
+      <fieldset>
+        <legend>Identification du site</legend>
+        <label>Laboratoire <input id="p-laboratoire" type="text"></label>
+        <label>Site <input id="p-site" type="text"></label>
+        <label>Scanner <input id="p-scanner" type="text"></label>
+        <label>Coloration de routine <input id="p-coloration" type="text"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Calibration locale</legend>
+        <p class="note">Ces valeurs decrivent VOTRE materiel. Les ajuster adapte
+          l'instrument au tissu qu'on lui presente.</p>
+        <div id="champs-calibrables"></div>
+      </fieldset>
+
+      <button type="submit" class="primaire">Enregistrer le profil</button>
+      <p id="profil-message" class="note"></p>
+    </form>
+
+    <!-- Les parametres verrouilles sont AFFICHES, pas absents. L'utilisateur doit
+         savoir ce qui n'est pas negociable, et pourquoi. -->
+    <section id="verrouilles">
+      <h3>Parametres verrouilles</h3>
+      <p class="note">Sous le reglement IVDR, modifier un seuil de decision est une
+        modification du dispositif : les performances publiees ne s'appliqueraient
+        plus. Ces valeurs sont affichees en lecture seule.</p>
+      <dl id="liste-verrouilles"></dl>
+    </section>
   </section>
 
   <!-- ================= COLONNE DROITE, 22 % ================= -->

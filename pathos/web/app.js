@@ -398,6 +398,7 @@ function dessiner() {
   if (etat.assistanceActive && etat.couchesVisibles && etat.mode !== 'aucun') {
     dessinerCouches();
   }
+  dessinerGrille();
   dessinerMesure();
   dessinerAnnotations();
 }
@@ -1193,6 +1194,8 @@ async function lireCodeEtiquette() {
    entre pour un cas donne. */
 function montrerVue(nom) {
   etat.vue2 = nom;
+  $('vue-reglages').hidden = nom !== 'reglages';
+  if (nom === 'reglages') chargerProfil();
   $('vue-tableau').hidden = nom !== 'tableau';
   $('zone-image').hidden = nom !== 'lame';
   $('colonne-gauche').hidden = nom !== 'lame';
@@ -1364,6 +1367,119 @@ $('recherche-cas').oninput = peuplerTableau;
   };
 });
 
+// ---------------------------------------------------------------- reglages
+
+async function chargerProfil() {
+  const profil = await api('/api/profil');
+  $('reglages-empreinte').textContent = `Empreinte du profil : ${profil.empreinte}`
+    + (profil.modifie_le ? ` · modifie le ${profil.modifie_le.slice(0, 10)}`
+       + (profil.modifie_par ? ` par ${profil.modifie_par}` : '') : '');
+  ['laboratoire', 'site', 'scanner', 'coloration'].forEach((cle) => {
+    $(`p-${cle}`).value = profil[cle] || '';
+  });
+
+  $('champs-calibrables').innerHTML = Object.entries(profil.calibrable_specifications)
+    .map(([cle, spec]) => {
+      const fixe = spec.min === spec.max;
+      return `<label class="champ-calibrable ${fixe ? 'fixe' : ''}">
+        <span class="champ-titre">${spec.libelle}</span>
+        <input data-calibrable="${cle}" type="number" step="any"
+               min="${spec.min}" max="${spec.max}"
+               value="${profil.calibrable[cle]}" ${fixe ? 'readonly' : ''}>
+        <span class="champ-bornes">${spec.min} à ${spec.max}</span>
+        <span class="champ-aide">${spec.aide}</span>
+      </label>`;
+    }).join('');
+
+  $('liste-verrouilles').innerHTML = Object.entries(profil.verrouille)
+    .map(([cle, spec]) => `
+      <div>
+        <dt>${cle.replace(/_/g, ' ')}<code>${JSON.stringify(spec.valeur)}</code></dt>
+        <dd>${spec.raison}</dd>
+      </div>`).join('');
+}
+
+/* Un message de succes qui survit a une saisie suivante ment sur l'etat reel :
+   il faut l'effacer des que la valeur change, y compris quand le navigateur bloque
+   la soumission au titre des bornes du champ. */
+$('form-profil').addEventListener('input', () => {
+  $('profil-message').textContent = '';
+});
+
+$('form-profil').onsubmit = async (evenement) => {
+  evenement.preventDefault();
+  const calibrable = {};
+  [...document.querySelectorAll('[data-calibrable]')].forEach((champ) => {
+    calibrable[champ.dataset.calibrable] = Number(champ.value);
+  });
+  try {
+    const profil = await api('/api/profil', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        laboratoire: $('p-laboratoire').value, site: $('p-site').value,
+        scanner: $('p-scanner').value, coloration: $('p-coloration').value,
+        calibrable,
+      }),
+    });
+    $('profil-message').textContent =
+      `Profil enregistre. Nouvelle empreinte : ${profil.empreinte}. `
+      + "Elle figurera dans les comptes rendus produits desormais.";
+    $('profil-message').className = 'note';
+    chargerProfil();
+  } catch (erreur) {
+    $('profil-message').textContent = erreur.message;
+    $('profil-message').className = 'note avertissement';
+  }
+};
+
+// ---------------------------------------------------------------- grille
+
+/* Grille de couverture. La machine balaie la lame en deux passes ; l'humain aussi
+   doit pouvoir attester qu'il n'a rien saute. Une case cochee dit « j'ai regarde
+   ici », et le compteur dit ce qu'il reste. C'est l'Area Grid de FullFocus. */
+const COTE_GRILLE = 6;
+
+function basculerGrille() {
+  etat.grille = etat.grille ? null : { vues: new Set() };
+  $('outil-grille').classList.toggle('actif', !!etat.grille);
+  $('grille-couverture').hidden = !etat.grille;
+  majCouverture();
+  dessiner();
+}
+
+function majCouverture() {
+  if (!etat.grille) return;
+  const total = COTE_GRILLE * COTE_GRILLE;
+  $('grille-couverture').textContent =
+    `${etat.grille.vues.size}/${total} zones parcourues`;
+  $('grille-couverture').classList.toggle('complete',
+                                          etat.grille.vues.size === total);
+}
+
+function dessinerGrille() {
+  if (!etat.grille || !etat.infos) return;
+  const pas = etat.infos.largeur / COTE_GRILLE;
+  const pasY = etat.infos.hauteur / COTE_GRILLE;
+  for (let ligne = 0; ligne < COTE_GRILLE; ligne += 1) {
+    for (let colonne = 0; colonne < COTE_GRILLE; colonne += 1) {
+      const x = (colonne * pas - etat.vue.x) * etat.vue.echelle;
+      const y = (ligne * pasY - etat.vue.y) * etat.vue.echelle;
+      const l = pas * etat.vue.echelle;
+      const hh = pasY * etat.vue.echelle;
+      const vue = etat.grille.vues.has(`${ligne}:${colonne}`);
+      contexte.fillStyle = vue ? 'rgba(108, 191, 138, .12)'
+        : 'rgba(224, 160, 32, .08)';
+      contexte.fillRect(x, y, l, hh);
+      contexte.strokeStyle = vue ? 'rgba(108, 191, 138, .5)'
+        : 'rgba(255, 255, 255, .18)';
+      contexte.lineWidth = 1;
+      contexte.strokeRect(x, y, l, hh);
+    }
+  }
+}
+
+$('outil-grille').onclick = basculerGrille;
+
 // ---------------------------------------------------------------- onglets
 
 /* Chaque bloc appartient a un onglet. La repartition suit la question posee :
@@ -1488,7 +1604,8 @@ function installerMesure() {
 
   bouton.onclick = () => activer(!etat.mesure);
   const RACCOURCIS = { m: 'outil-mesure', p: 'outil-point',
-                       n: 'outil-note', e: 'outil-capture' };
+                       n: 'outil-note', e: 'outil-capture',
+                       g: 'outil-grille' };
   document.addEventListener('keydown', (evenement) => {
     if (/input|textarea|select/i.test(evenement.target.tagName)) return;
     const cible = RACCOURCIS[evenement.key.toLowerCase()];
@@ -1508,6 +1625,22 @@ function installerMesure() {
   });
 
   toile.addEventListener('pointerdown', (evenement) => {
+    if (etat.grille && !etat.outil && !etat.mesure) {
+      const rect = toile.getBoundingClientRect();
+      const r = ratioPixel();
+      const [lx, ly] = ecranVersLame((evenement.clientX - rect.left) * r,
+                                     (evenement.clientY - rect.top) * r);
+      const colonne = Math.floor(lx / (etat.infos.largeur / COTE_GRILLE));
+      const ligne = Math.floor(ly / (etat.infos.hauteur / COTE_GRILLE));
+      if (ligne >= 0 && colonne >= 0
+          && ligne < COTE_GRILLE && colonne < COTE_GRILLE) {
+        const cle = `${ligne}:${colonne}`;
+        if (etat.grille.vues.has(cle)) etat.grille.vues.delete(cle);
+        else etat.grille.vues.add(cle);
+        majCouverture(); dessiner();
+      }
+      return;
+    }
     if (etat.outil === 'point' || etat.outil === 'note') {
       evenement.stopPropagation();
       const rect = toile.getBoundingClientRect();
