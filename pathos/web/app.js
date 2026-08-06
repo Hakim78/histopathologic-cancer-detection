@@ -1198,6 +1198,7 @@ function montrerVue(nom) {
   [...document.querySelectorAll('#vues button')].forEach((b) =>
     b.classList.toggle('actif', b.dataset.vue === nom));
   if (nom === 'tableau') peuplerTableau();
+  else $('tiroir-lames').hidden = true;
 }
 
 [...document.querySelectorAll('#vues button')].forEach((bouton) => {
@@ -1211,6 +1212,16 @@ $('retour-accueil').onclick = () => {
 };
 
 let triCourant = { colonne: 'identifiant', ordre: 1 };
+let filtresActifs = new Set();
+
+/* Etat de l'analyse, distinct du statut de travail. Chez Paige c'est une colonne a
+   part : que la machine ait tourne et que le medecin ait valide sont deux faits
+   independants, et les melanger ferait croire qu'une analyse vaut une validation. */
+const MARQUES_IA = {
+  a_lire: { signe: '○', titre: "Non analysee" },
+  en_cours: { signe: '◐', titre: "Analysee, en attente de validation" },
+  signe: { signe: '●', titre: "Analysee et validee" },
+};
 
 function peuplerTableau() {
   const filtre = ($('recherche-cas').value || '').toLowerCase();
@@ -1226,6 +1237,14 @@ function peuplerTableau() {
         : statuts.includes('en_cours') ? 'en_cours' : 'signe';
       return Object.assign({}, c, { statut });
     });
+
+  const retenues = lignes.filter((c) => !filtresActifs.size
+    || [...filtresActifs].some((f) => f === 'incomplet' ? !c.complet : c.statut === f));
+  $('filtres-compte').textContent = filtresActifs.size
+    ? `${retenues.length} sur ${etat.cas.length}` : `${etat.cas.length} cas`;
+  $('recherche-cas').placeholder = `Rechercher parmi ${etat.cas.length} cas`;
+  lignes.length = 0;
+  lignes.push(...retenues);
 
   const ordre = { a_lire: 0, en_cours: 1, signe: 2 };
   lignes.sort((a, b) => {
@@ -1243,6 +1262,8 @@ function peuplerTableau() {
   const corps = $('tableau-cas').querySelector('tbody');
   corps.innerHTML = lignes.map((c) => `
     <tr data-cas="${c.identifiant}">
+      <td class="colonne-ia ${c.statut}" title="${MARQUES_IA[c.statut].titre}"
+        >${MARQUES_IA[c.statut].signe}</td>
       <td class="cellule-cas">${c.identifiant}</td>
       <td>${c.tissu}</td>
       <td>${c.prelevement}</td>
@@ -1256,12 +1277,77 @@ function peuplerTableau() {
 
   [...corps.querySelectorAll('tr')].forEach((ligne) => {
     ligne.onclick = () => {
-      const cible = etat.lames.findIndex((f) =>
-        f.nom === ligne.dataset.cas || f.nom.startsWith(ligne.dataset.cas + '/'));
-      if (cible >= 0) { montrerVue('lame'); ouvrirLame(cible); }
+      [...corps.querySelectorAll('tr')].forEach((l) =>
+        l.classList.toggle('active', l === ligne));
+      ouvrirTiroir(ligne.dataset.cas);
     };
   });
 }
+
+/* Tiroir a lames. Le geste de FullFolio : on selectionne un cas dans la liste, le
+   panneau de droite montre ses lames groupees par prelevement, avec l'etiquette et
+   la vue macro de chacune, puis on entre. */
+function ouvrirTiroir(identifiant) {
+  const dossier = etat.cas.find((c) => c.identifiant === identifiant);
+  if (!dossier) return;
+  etat.casSelectionne = dossier;
+
+  const groupes = new Map();
+  dossier.feuilles.forEach((feuille) => {
+    // « P2 · HER2 » : le prelevement est le prefixe avant le point median.
+    const partie = feuille.libelle.includes(' · ')
+      ? feuille.libelle.split(' · ')[0] : '1';
+    if (!groupes.has(partie)) groupes.set(partie, []);
+    groupes.get(partie).push(feuille);
+  });
+
+  $('tiroir-cas').textContent = dossier.identifiant;
+  $('tiroir-compte').textContent =
+    `Prelevements : ${groupes.size}   ·   Lames : ${dossier.lames}`;
+
+  $('tiroir-contenu').innerHTML = [...groupes.entries()].map(([partie, feuilles]) => `
+    <section class="tiroir-groupe">
+      <h3>${partie}<span>${feuilles.length}</span></h3>
+      ${feuilles.map((feuille) => `
+        <div class="tiroir-lame" data-nom="${feuille.nom}">
+          <span class="tiroir-libelle">${feuille.libelle}
+            <em class="${feuille.statut || 'a_lire'}"></em></span>
+          <img class="tiroir-etiquette" alt=""
+               src="/api/associee/${cheminLame(feuille.nom)}?cle=label"
+               onerror="this.classList.add('absente'); this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'">
+          <img class="tiroir-macro" alt=""
+               src="/api/vignette/${cheminLame(feuille.nom)}?cote=160">
+        </div>`).join('')}
+    </section>`).join('');
+
+  [...document.querySelectorAll('.tiroir-lame')].forEach((element) => {
+    element.onclick = () => {
+      [...document.querySelectorAll('.tiroir-lame')].forEach((l) =>
+        l.classList.toggle('active', l === element));
+      etat.lameChoisie = element.dataset.nom;
+    };
+  });
+  etat.lameChoisie = dossier.feuilles[0].nom;
+  const premiere = document.querySelector('.tiroir-lame');
+  if (premiere) premiere.classList.add('active');
+  $('tiroir-lames').hidden = false;
+}
+
+$('tiroir-fermer').onclick = () => { $('tiroir-lames').hidden = true; };
+$('tiroir-ouvrir').onclick = () => {
+  const cible = etat.lames.findIndex((f) => f.nom === etat.lameChoisie);
+  if (cible >= 0) { montrerVue('lame'); ouvrirLame(cible); }
+};
+
+[...document.querySelectorAll('#filtres-cas .filtre')].forEach((bouton) => {
+  bouton.onclick = () => {
+    const cle = bouton.dataset.filtre;
+    if (filtresActifs.has(cle)) filtresActifs.delete(cle);
+    else filtresActifs.add(cle);
+    bouton.classList.toggle('actif', filtresActifs.has(cle));
+    peuplerTableau();
+  };
+});
 
 $('recherche-cas').oninput = peuplerTableau;
 [...document.querySelectorAll('#tableau-cas th[data-tri]')].forEach((entete) => {

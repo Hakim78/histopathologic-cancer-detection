@@ -133,11 +133,27 @@
   <section id="vue-tableau" hidden>
     <div class="tableau-entete">
       <h2>Liste de travail</h2>
-      <input id="recherche-cas" type="search" placeholder="Rechercher un cas, un tissu...">
+      <!-- Le nombre de cas figure DANS le champ, comme chez Paige : il repond a la
+           question « combien en ai-je » sans occuper une ligne de plus. -->
+      <input id="recherche-cas" type="search" placeholder="Rechercher parmi les cas">
+    </div>
+
+    <!-- Filtres en pastilles retirables : l'etat du filtrage se lit d'un coup d'oeil
+         et se defait d'un clic, au lieu d'etre cache dans un menu deroulant. -->
+    <div id="filtres-cas">
+      <button class="filtre" data-filtre="a_lire">A lire</button>
+      <button class="filtre" data-filtre="en_cours">En cours</button>
+      <button class="filtre" data-filtre="signe">Validees</button>
+      <button class="filtre" data-filtre="incomplet">Incomplets</button>
+      <span id="filtres-compte"></span>
     </div>
     <table id="tableau-cas">
       <thead>
         <tr>
+          <!-- Colonne IA distincte du statut, convention Paige : l'etat du
+               traitement automatique et l'etat du travail humain ne sont pas la
+               meme information et ne doivent pas se confondre. -->
+          <th class="colonne-ia" title="Etat de l'analyse">IA</th>
           <th data-tri="identifiant">Cas</th>
           <th data-tri="tissu">Tissu</th>
           <th data-tri="prelevement">Prelevement</th>
@@ -150,6 +166,19 @@
     </table>
     <p class="note" id="tableau-vide" hidden>Aucun cas ne correspond.</p>
   </section>
+
+  <!-- Tiroir a lames. C'est ici que l'etiquette et son code apparaissent, lame par
+       lame, groupees par prelevement — la disposition de FullFolio. Une vignette
+       absente le dit ; elle ne disparait pas. -->
+  <aside id="tiroir-lames" hidden>
+    <header>
+      <strong id="tiroir-cas">—</strong>
+      <button id="tiroir-fermer" title="Fermer">&times;</button>
+    </header>
+    <p class="tiroir-compte" id="tiroir-compte">—</p>
+    <div id="tiroir-contenu"></div>
+    <button id="tiroir-ouvrir" class="primaire">Ouvrir la lame</button>
+  </aside>
 
   <!-- ================= ZONE IMAGE, 56 % ================= -->
   <section id="zone-image">

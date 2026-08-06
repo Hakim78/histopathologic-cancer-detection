@@ -856,3 +856,86 @@ dialog button {
   font-size: 10px; background: rgba(255, 255, 255, .07);
   padding: 1px 4px; border-radius: 3px;
 }
+
+/* ------------------------------------------- filtres, colonne IA, tiroir a lames */
+
+#filtres-cas {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-bottom: var(--e4);
+}
+.filtre {
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1);
+  color: var(--texte-faible); font: inherit; font-size: 11px;
+  padding: 4px 12px; border-radius: 14px; cursor: pointer;
+}
+.filtre:hover { color: var(--texte); }
+/* Une pastille active porte sa croix : l'etat du filtrage se lit, et se defait
+   d'un clic au meme endroit. Convention FullFolio. */
+.filtre.actif {
+  color: var(--texte); background: rgba(79, 195, 247, .16);
+  border-color: rgba(79, 195, 247, .5);
+}
+.filtre.actif::after { content: ' ×'; opacity: .75; }
+#filtres-compte {
+  margin-left: auto; font-size: 11px; color: var(--texte-faible);
+  font-variant-numeric: tabular-nums;
+}
+
+.colonne-ia { width: 34px; text-align: center; font-size: 13px; }
+th.colonne-ia { cursor: default; }
+td.colonne-ia.a_lire { color: rgba(255, 255, 255, .22); }
+td.colonne-ia.en_cours { color: #e0a020; }
+td.colonne-ia.signe { color: #6cbf8a; }
+#tableau-cas tbody tr.active { background: rgba(79, 195, 247, .1); }
+
+#tiroir-lames {
+  width: 320px; flex: 0 0 auto; display: flex; flex-direction: column;
+  border-left: 1px solid rgba(255, 255, 255, .08); overflow: auto;
+  padding: var(--e4); gap: var(--e3);
+}
+#tiroir-lames[hidden] { display: none !important; }
+#tiroir-lames header {
+  display: flex; align-items: baseline; justify-content: space-between;
+}
+#tiroir-lames header strong { font-size: 13px; }
+#tiroir-fermer {
+  background: none; border: none; color: var(--texte-faible);
+  font-size: 18px; cursor: pointer; line-height: 1;
+}
+.tiroir-compte {
+  margin: 0; font-size: 10px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--texte-faible);
+}
+.tiroir-groupe { margin-bottom: var(--e3); }
+.tiroir-groupe h3 {
+  display: flex; justify-content: space-between; margin: 0 0 6px;
+  font-size: 11px; color: var(--texte-faible); font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, .07); padding-bottom: 4px;
+}
+.tiroir-lame {
+  display: grid; grid-template-columns: 64px 1fr 1fr; gap: 6px;
+  align-items: center; padding: 6px; border-radius: 5px; cursor: pointer;
+  border: 1px solid transparent;
+}
+.tiroir-lame:hover { background: rgba(255, 255, 255, .04); }
+.tiroir-lame.active {
+  background: rgba(79, 195, 247, .1); border-color: rgba(79, 195, 247, .45);
+}
+.tiroir-libelle { font-size: 10px; line-height: 1.3; }
+.tiroir-libelle em {
+  display: block; width: 6px; height: 6px; border-radius: 50%; margin-top: 4px;
+  background: rgba(255, 255, 255, .2);
+}
+.tiroir-libelle em.en_cours { background: #e0a020; }
+.tiroir-libelle em.signe { background: #6cbf8a; }
+.tiroir-etiquette, .tiroir-macro {
+  width: 100%; height: 46px; object-fit: cover; border-radius: 3px;
+  background: #0c0e12; border: 1px solid rgba(255, 255, 255, .08);
+}
+/* Une etiquette absente le DIT. Chez FullFolio la case porte « Not available » :
+   une vignette qui disparait se lit comme une panne. */
+.tiroir-etiquette.absente {
+  display: grid; place-items: center; font-size: 8px; color: var(--texte-faible);
+}
+.tiroir-etiquette.absente::after { content: 'etiquette\00000aindisponible'; white-space: pre; text-align: center; }
+#tiroir-ouvrir { margin-top: auto; }

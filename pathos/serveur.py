@@ -28,8 +28,8 @@ from PIL import Image                                               # noqa: E402
 from pydantic import BaseModel                                      # noqa: E402
 
 from pathos import (DESTINATION_USAGE, __version__, balayage, cas,  # noqa: E402
-                    coloration, gradcam, inference, journal, lame,
-                    lame_entiere, modele, similarite, tuilage)
+                    coloration, configuration, gradcam, inference, journal,
+                    lame, lame_entiere, modele, similarite, tuilage)
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
@@ -50,6 +50,7 @@ etat = {
     'verdict_lame': None,   # reseau ABMIL, ou None s'il n'a pas pu etre charge
     'progression': None,    # avancement de l'analyse en cours, lu sans verrou
     'operateur': None,      # praticien declare a l'ouverture de session
+    'profil': None,         # profil du laboratoire : calibration locale
     'verrou': threading.Lock(),
 }
 
@@ -185,6 +186,14 @@ class RequeteAnalyse(BaseModel):
 class RequeteSession(BaseModel):
     operateur: str
     fonction: str = ''
+
+
+class RequeteProfil(BaseModel):
+    laboratoire: str = ''
+    site: str = ''
+    scanner: str = ''
+    coloration: str = 'H&E'
+    calibrable: dict = {}
 
 
 class RequeteDecision(BaseModel):
@@ -804,6 +813,28 @@ def lire_statut(nom: str):
     return {'statut': cle, 'libelle': STATUTS[cle]}
 
 
+@application.get('/api/profil')
+def lire_profil():
+    """Profil du laboratoire : ce qui se calibre et ce qui ne se touche pas."""
+    return etat['profil'].resume()
+
+
+@application.post('/api/profil')
+def enregistrer_profil(requete: RequeteProfil):
+    """Applique une calibration locale.
+
+    Les parametres verrouilles ne sont pas exposes en ecriture. Sous IVDR, modifier
+    un seuil de decision est une modification du dispositif : un logiciel qui le
+    laisserait regler dans un ecran de preferences transformerait chaque laboratoire
+    en fabricant sans qu'il le sache.
+    """
+    try:
+        etat['profil'].enregistrer(requete.model_dump(), operateur=etat['operateur'])
+    except ValueError as erreur:
+        raise HTTPException(400, str(erreur))
+    return etat['profil'].resume()
+
+
 @application.get('/api/limites')
 def lire_limites():
     """Ce que le systeme ne sait pas faire, avec les sources.
@@ -932,6 +963,9 @@ def _lignes_compte_rendu(nom, resultat):
         f"Analyse              n° {resultat['analyse_id']}",
         f"Logiciel             Pathos Pro {__version__}",
         f"Empreinte du modele  {etat['empreinte']}",
+        f"Profil laboratoire   {etat['profil'].empreinte}"
+        + (f" ({etat['profil'].donnees['laboratoire']})"
+           if etat['profil'].donnees.get('laboratoire') else ''),
         '',
         'PROPOSITION DU SYSTEME',
         '-' * 74,
@@ -1006,6 +1040,7 @@ def preparer(dossier_lames, chemin_journal=None, chemin_poids=None):
     etat['modele'] = reseau
     etat['infos_modele'] = infos
     etat['empreinte'] = journal.empreinte_modele(infos['chemin'])
+    etat['profil'] = configuration.ProfilLaboratoire()
     etat['journal'] = journal.Journal(
         chemin_journal or os.path.join(RACINE, 'journal', 'pathos_audit.db'))
     return etat
