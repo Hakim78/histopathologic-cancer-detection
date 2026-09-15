@@ -12,15 +12,17 @@ Usage :  py -3.12 -m pathos.serveur [--lames DOSSIER] [--port 8000]
 """
 import argparse
 import getpass
+import hashlib
 import io
+import json
 import os
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import numpy as np                                                  # noqa: E402
 from fastapi import FastAPI, HTTPException                          # noqa: E402
 from fastapi.responses import FileResponse, Response                # noqa: E402
 from fastapi.staticfiles import StaticFiles                         # noqa: E402
@@ -30,7 +32,7 @@ from pydantic import BaseModel                                      # noqa: E402
 from pathos import (DESTINATION_USAGE, __version__, annotations,  # noqa: E402
                     balayage, cas, coloration, configuration, gradcam,
                     inference, journal, lame, lame_entiere, modele,
-                    similarite, tuilage)
+                    similarite, surveillance, tuilage)
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
@@ -41,6 +43,11 @@ application = FastAPI(title='Pathos Pro', version=__version__)
 # insupportable, et rien ne justifie de le recharger.
 etat = {
     'dossier_lames': None,
+    'dossier_lancement': None,  # dossier passe en ligne de commande, avant le profil
+    'surveillance': None,   # arrivee des lames dans le dossier de travail
+    'ouvertes': {},         # lames ouvertes a la main : nom -> {chemin, ouverte_le, par}
+    'hote': '127.0.0.1',    # adresse d'ecoute : le parcours des disques exige le poste local
+    'acces': {},            # nom -> instant du dernier acces a la source ouverte
     'modele': None,
     'infos_modele': None,
     'empreinte': None,
@@ -59,12 +66,12 @@ etat = {
 
 ETAPES = {
     'attente': "Mise en file",
-    'tuilage': "Reperage du tissu",
+    'tuilage': "Repérage du tissu",
     'coloration': "Calibration de la coloration",
-    'reperage': "Reperage sur toute la lame",
-    'examen': "Examen des zones signalees",
+    'reperage': "Repérage sur toute la lame",
+    'examen': "Examen des zones signalées",
     'inference': "Lecture des tuiles",
-    'journal': "Ecriture au journal",
+    'journal': "Écriture au journal",
     'termine': "Termine",
     'echec': "Interrompu",
 }
@@ -90,56 +97,79 @@ def _avancer(etape, courant=0, total=0, lame=None):
 
 
 # Limites du systeme, chacune avec sa source. Elles sont servies par l'API pour etre
-# affichees a l'ecran, et non releguees dans une documentation que personne n'ouvre.
+# affichees a l'écran, et non releguees dans une documentation que personne n'ouvre.
 # Une performance sans son domaine de validite se lit comme une performance universelle.
 LIMITES = [
     {
         'titre': "Valide sur ganglion sentinelle, pas sur curage axillaire",
-        'detail': ("Un meme modele passe d'un FROC de 0,838 sur CAMELYON16 a 0,744 sur "
-                   "des ganglions sentinelles reels, puis a 0,503 sur des curages "
-                   "axillaires, pendant que l'AUC de lame ne perd que 4 a 7 points. Sur "
-                   "les curages, 9 088 fausses alertes ont ete relevees sur 259 lames "
-                   "negatives, soit environ 35 par lame, dues a des remaniements "
-                   "post-operatoires absents du jeu d'entrainement."),
+        'detail': ("Un même modèle passe d'un FROC de 0,838 sur CAMELYON16 à 0,744 sur "
+                   "des ganglions sentinelles réels, puis a 0,503 sur des curages "
+                   "axillaires, pendant que l'AUC de lame ne perd que 4 à 7 points. Sur "
+                   "les curages, 9 088 fausses alertes ont été relevées sur 259 lames "
+                   "negatives, soit environ 35 par lame, dues à des remaniements "
+                   "post-opératoires absents du jeu d'entraînement."),
         'source': 'Jarkman et al., Cancers 2022;14(21):5424',
         'portee': 'domaine',
     },
     {
-        'titre': "Les cellules tumorales isolees sont mal detectees",
-        'detail': ("Le seul essai prospectif publie sur ganglion sentinelle mammaire "
-                   "donne, pour l'algorithme seul, 100 % de detection sur les "
-                   "macrometastases, 95,8 % sur les micrometastases, et 44,4 % sur les "
-                   "cellules tumorales isolees. Sur CAMELYON17, tous les participants "
+        'titre': "Les cellules tumorales isolées sont mal détectées",
+        'detail': ("Le seul essai prospectif publié sur ganglion sentinelle mammaire "
+                   "donne, pour l'algorithme seul, 100 % de détection sur les "
+                   "macrométastases, 95,8 % sur les micrométastases, et 44,4 % sur les "
+                   "cellules tumorales isolées. Sur CAMELYON17, tous les participants "
                    "restaient sous 40 % sur cette classe. A retenir : l'accord entre "
-                   "pathologistes experts sur cette meme classe n'est que de kappa 0,39 "
-                   "a 0,62, et une cellule tumorale isolee classe pN0(i+), sans "
-                   "consequence therapeutique documentee."),
+                   "pathologistes experts sur cette même classe n'est que de kappa 0,39 "
+                   "a 0,62, et une cellule tumorale isolée classe pN0(i+), sans "
+                   "consequence thérapeutique documentée."),
         'source': ("van Dooijeweert et al., Nature Cancer 2024;5:1195-1205 ; "
                    "Cserni et al., EWGBSP"),
         'portee': 'sensibilite',
     },
     {
-        'titre': "La performance publiee est auto-declaree",
-        'detail': ("Les etiquettes du jeu de test de CAMELYON16 sont publiquement "
-                   "telechargeables et le classement officiel est ferme depuis novembre "
-                   "2016. Aucune verification independante n'est possible, ni pour ce "
-                   "modele ni pour aucun de ceux publies depuis. Sur un protocole "
-                   "d'evaluation unique, onze modeles de fondation sur seize depassent "
+        'titre': "La performance publiée est auto-déclarée",
+        'detail': ("Les étiquettes du jeu de test de CAMELYON16 sont publiquement "
+                   "téléchargeables et le classement officiel est ferme depuis novembre "
+                   "2016. Aucune vérification indépendante n'est possible, ni pour ce "
+                   "modèle ni pour aucun de ceux publies depuis. Sur un protocole "
+                   "d'évaluation unique, onze modèles de fondation sur seize dépassent "
                    "0,98 sur ce jeu et deux atteignent 1,000 : il ne discrimine plus."),
         'source': 'Ehteshami Bejnordi et al., JAMA 2017;318(22):2199-2210',
         'portee': 'evaluation',
     },
     {
         'titre': "L'assistance n'est pas la somme des performances",
-        'detail': ("Quand le modele a raison, l'assistance ameliore la performance du "
-                   "lecteur (rapport de cotes 4,289). Quand il a tort, elle la degrade "
-                   "(rapport de cotes 0,253). Dans l'essai CONFIDENT-B, le pathologiste "
-                   "assiste fait moins bien que l'algorithme seul sur les "
-                   "micrometastases, 80,0 % contre 95,8 %. C'est pourquoi cet outil "
-                   "signale son incertitude au lieu de trancher systematiquement."),
+        'detail': ("Quand le modèle a raison, l'assistance améliore la performance du "
+                   "lecteur (rapport de côtés 4,289). Quand il a tort, elle la dégradé "
+                   "(rapport de côtés 0,253). Dans l'essai CONFIDENT-B, le pathologiste "
+                   "assisté fait moins bien que l'algorithme seul sur les "
+                   "micrométastases, 80,0 % contre 95,8 %. C'est pourquoi cet outil "
+                   "signalé son incertitude au lieu de trancher systématiquement."),
         'source': ('Kiani et al., npj Digital Medicine 2020;3:23 ; '
                    'van Dooijeweert et al., Nature Cancer 2024'),
         'portee': 'usage',
+    },
+    {
+        'titre': "Les lecteurs de formats de scanner ne sont garantis par aucun fabricant",
+        'detail': ("Les fichiers Aperio, Hamamatsu, 3DHISTECH, Leica, Roche Ventana et "
+                   "les TIFF exportés par Philips sont lus par OpenSlide, une "
+                   "bibliothèque libre dont les lecteurs sont issus de rétro-ingénierie : "
+                   "aucun fabricant ne les fournit ni ne les valide. Le DICOM WSI "
+                   "(supplément 145) est lu par la même bibliothèque depuis sa version "
+                   "4.0. Les fichiers Ventana BIF ne sont lus que si leur direction de "
+                   "jonction est RIGHT ou UP : une lame DP 200 publique en direction "
+                   "LEFT est refusée par OpenSlide 4.0.1 (issues 234 et 759, ouvertes). "
+                   "Le format Philips iSyntax n'est pas lu par OpenSlide : il passe "
+                   "par libisyntax, elle aussi issue de rétro-ingénierie, ou par une "
+                   "conversion en DICOM avec le logiciel du fabricant. Une lame que le "
+                   "lecteur ouvre mal se manifeste par un échec d'ouverture ou une "
+                   "échelle refusée ; un écart de rendu colorimétrique avec la "
+                   "visionneuse du fabricant, lui, n'est pas détecté. Aucun de ces "
+                   "lecteurs n'a été validé sur les lames d'un laboratoire "
+                   "partenaire."),
+        'source': ('openslide.org, formats pris en charge, version 4.0.1 ; '
+                   'github.com/openslide/openslide issues 234 et 759 ; '
+                   'DICOM PS3.3 supplément 145 ; libisyntax, dépôt public'),
+        'portee': 'lecture',
     },
 ]
 
@@ -152,13 +182,13 @@ LIMITES = [
 # Les bornes ne sont pas inventees : 0,05 et 0,95 sont celles hors desquelles ce modele
 # ne mesure pas l'incertitude, faute qu'elle soit exploitable.
 BANDES_CONFIANCE = [
-    (0.9999, 'certain', "Le modele en jurerait"),
+    (0.9999, 'certain', "Le modèle en jurerait"),
     (0.999, 'tres_confiant', "Tres confiant"),
     (0.99, 'confiant', "Confiant"),
     (0.95, 'probable', "Probablement positif"),
     (0.50, 'penche_positif', "Penche vers positif"),
-    (0.05, 'indecis', "Indecis"),
-    (0.00, 'penche_negatif', "Penche vers negatif"),
+    (0.05, 'indecis', "Indécis"),
+    (0.00, 'penche_negatif', "Penche vers négatif"),
 ]
 
 
@@ -167,7 +197,7 @@ def _bande_confiance(probabilite):
     for seuil, cle, libelle in BANDES_CONFIANCE:
         if probabilite >= seuil:
             return {'cle': cle, 'libelle': libelle}
-    return {'cle': 'penche_negatif', 'libelle': "Penche vers negatif"}
+    return {'cle': 'penche_negatif', 'libelle': "Penche vers négatif"}
 
 
 # --------------------------------------------------------------------------------------
@@ -183,6 +213,8 @@ class RequeteAnalyse(BaseModel):
     incertitude: bool = True
     # Deux passes par defaut : sur une vraie lame, l'exhaustif demande des heures.
     deux_passes: bool = True
+    # Relancer un calcul complet meme si l'analyse de la lame est deja en memoire.
+    forcer: bool = False
 
 
 class RequeteSession(BaseModel):
@@ -195,6 +227,7 @@ class RequeteProfil(BaseModel):
     site: str = ''
     scanner: str = ''
     coloration: str = 'H&E'
+    dossier_surveille: str = ''
     calibrable: dict = {}
 
 
@@ -218,19 +251,111 @@ class RequeteDecision(BaseModel):
 # Utilitaires
 # --------------------------------------------------------------------------------------
 
+def _chemin_lame(nom):
+    """Chemin d'une lame : dans le dossier de travail, ou ouverte a la main."""
+    if nom.startswith(PREFIXE_OUVERTE):
+        entree = etat['ouvertes'].get(nom[len(PREFIXE_OUVERTE):])
+        if entree is None:
+            raise HTTPException(404, f"Lame « {nom} » retirée de la liste")
+        return entree['chemin']
+    return os.path.join(etat['dossier_lames'], nom)
+
+
+# Sources gardees ouvertes en meme temps. Chaque lame ouverte par OpenSlide garde un
+# descripteur de fichier et un cache de tuiles : une liste de travail de cent lames ne
+# doit pas en tenir cent ouvertes pour toujours. Les moins recemment utilisees sont
+# fermees ; elles se rouvrent a la demande, en quelques dizaines de millisecondes.
+MAX_SOURCES_OUVERTES = 16
+# Une source touchee depuis moins de ce delai peut encore servir une requete en vol :
+# on ne la ferme pas sous les pieds d'un autre fil.
+DELAI_EVICTION_S = 5.0
+_verrou_sources = threading.Lock()
+
+
+def _lame_en_analyse():
+    """Nom de la lame en cours d'analyse, ou None."""
+    if not etat['verrou'].locked():
+        return None
+    return (etat['progression'] or {}).get('lame')
+
+
+def _evincer_sources():
+    """Ferme les sources les moins recemment utilisees au-dela du plafond. Sous verrou."""
+    protegee = _lame_en_analyse()
+    maintenant = time.time()
+    while len(etat['sources']) > MAX_SOURCES_OUVERTES:
+        candidats = sorted(etat['sources'], key=lambda n: etat['acces'].get(n, 0))
+        for candidat in candidats:
+            if candidat == protegee:
+                continue
+            if maintenant - etat['acces'].get(candidat, 0) < DELAI_EVICTION_S:
+                continue
+            source = etat['sources'].pop(candidat)
+            etat['acces'].pop(candidat, None)
+            try:
+                source.fermer()
+            except Exception:
+                pass
+            break
+        else:
+            return          # tout est protege ou trop recent : on garde
+
+
 def _source(nom):
     """Ouvre la lame si besoin et la garde ouverte. Une lame native coute cher a ouvrir."""
-    if nom in etat['sources']:
-        return etat['sources'][nom]
-    chemin = os.path.join(etat['dossier_lames'], nom)
+    with _verrou_sources:
+        source = etat['sources'].get(nom)
+        if source is not None:
+            etat['acces'][nom] = time.time()
+            return source
+    chemin = _chemin_lame(nom)
     if not os.path.exists(chemin):
+        if nom.startswith(PREFIXE_OUVERTE):
+            raise HTTPException(404, f"Fichier introuvable : {chemin}. Le disque ou la "
+                                     "clé qui le porte est-il branché ?")
         raise HTTPException(404, f"Lame « {nom} » introuvable")
     try:
         source = lame.ouvrir(chemin)
     except lame.SourceIntrouvable as erreur:
         raise HTTPException(400, str(erreur))
-    etat['sources'][nom] = source
+    with _verrou_sources:
+        deja = etat['sources'].get(nom)
+        if deja is not None:
+            # Deux requetes ont ouvert la meme lame en parallele : une seule reste.
+            try:
+                source.fermer()
+            except Exception:
+                pass
+            etat['acces'][nom] = time.time()
+            return deja
+        etat['sources'][nom] = source
+        etat['acces'][nom] = time.time()
+        _evincer_sources()
     return source
+
+
+def _fermer_source(nom):
+    """Ferme et oublie une source, si elle est ouverte. Sous verrou."""
+    with _verrou_sources:
+        source = etat['sources'].pop(nom, None)
+        etat['acces'].pop(nom, None)
+    if source is not None:
+        try:
+            source.fermer()
+        except Exception:
+            pass
+
+
+def _ecrire_json_atomique(chemin, donnees):
+    """Ecrit un JSON en entier ou pas du tout : un arret pendant l'ecriture ne doit pas
+    laisser un registre a moitie ecrit, illisible au prochain demarrage."""
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    temporaire = f"{chemin}.{os.getpid()}.tmp"
+    with open(temporaire, 'w', encoding='utf-8') as flux:
+        json.dump(donnees, flux, ensure_ascii=False, indent=2)
+        flux.flush()
+        os.fsync(flux.fileno())
+    os.replace(temporaire, chemin)
 
 
 def _png(tableau):
@@ -239,20 +364,39 @@ def _png(tableau):
     return Response(tampon.getvalue(), media_type='image/png')
 
 
+# Cote des patchs d'entrainement. Fixe par le modele, affiche comme non modifiable dans
+# le profil de laboratoire (configuration.CALIBRABLE['cote_tuile']).
+COTE_MODELE = 96
+
+
+def _tuile_modele(source, x, y, cote):
+    """Tuile lue comme le modele doit la voir.
+
+    `cote` est le cote au niveau 0 tel que l'analyse l'a produit. Le facteur de lecture
+    s'en deduit par rapport au cote du modele : une analyse ancienne, faite a 96 px au
+    niveau 0, est relue telle quelle ; une analyse au grossissement d'entrainement, faite
+    a 384 px, est ramenee a 96. Deviner le facteur depuis l'echelle de la lame serait
+    faux pour les analyses anterieures a ce mecanisme.
+    """
+    facteur = max(1, cote // COTE_MODELE)
+    return tuilage.lire(source, tuilage.Tuile(x=x, y=y, cote=cote, part_tissu=0.0,
+                                              facteur=facteur))
+
+
 # Ce que chaque categorie implique. Formulations volontairement au conditionnel :
 # l'outil enonce la consequence connue d'une taille, il ne pose pas de stade. Le stade
 # pN est un acte medical, et l'attribuer serait sortir de la destination d'usage.
 IMPLICATIONS = {
-    'cellules tumorales isolees': (
-        'pN0(i+) — classe ganglion negatif. Aucune consequence therapeutique '
-        'documentee : la detection de cellules tumorales isolees ne modifie pas la '
+    'cellules tumorales isolées': (
+        'pN0(i+), classe ganglion négatif. Aucune consequence thérapeutique '
+        'documentée : la détection de cellules tumorales isolées ne modifie pas la '
         'prise en charge.'),
     'micrometastase': (
         'pN1mi. Pas d\'indication de curage axillaire complementaire, mais le stade '
         'et l\'irradiation changent.'),
     'macrometastase': (
-        'pN1a et au-dela. Un curage axillaire complementaire peut etre indique, selon '
-        'les criteres de la RCP.'),
+        'pN1a et au-delà. Un curage axillaire complémentaire peut être indique, selon '
+        'les critères de la RCP.'),
 }
 
 
@@ -268,20 +412,22 @@ def _conclusion(regions, source):
     if not regions:
         return {
             'etat': 'aucune_region',
-            'titre': 'Aucune region au-dessus du seuil',
+            'titre': 'Aucune région au-dessus du seuil',
             'detail': "Aucune tuile n'atteint 0,50. L'absence de signal n'est pas un "
                       "diagnostic : la lame reste a valider.",
             'implication': None,
         }
 
     if source.microns_par_pixel is None:
+        refus = getattr(source, 'echelle_refusee', None)
+        cause = (f"le fichier déclaré une résolution jugee non fiable. {refus}"
+                 if refus else "le fichier ne porte aucune résolution physique.")
         return {
             'etat': 'echelle_inconnue',
-            'titre': 'Echelle inconnue',
-            'detail': f"{len(regions)} region(s) detectee(s), mais le fichier ne porte "
-                      "aucune resolution physique. Aucune categorie de stadification ne "
-                      "peut etre etablie : les seuils de 0,2 mm et 2 mm sont "
-                      "inapplicables.",
+            'titre': 'Échelle inconnue' if not refus else 'Échelle refusée',
+            'detail': f"{len(regions)} région(s) détectée(s), mais {cause} "
+                      "Aucune catégorie de stadification ne peut être établie : les "
+                      "seuils de 0,2 mm et 2 mm sont inapplicables.",
             'implication': None,
         }
 
@@ -290,7 +436,7 @@ def _conclusion(regions, source):
         'etat': 'mesuree',
         'titre': f"{principale['taille_mm']:.2f} mm".replace('.', ','),
         'categorie': principale['categorie'],
-        'detail': (f"Lesion la plus etendue sur {len(regions)} region(s). "
+        'detail': (f"Lésion la plus étendue sur {len(regions)} région(s). "
                    f"{principale['tuiles']} tuiles contigues."),
         'implication': IMPLICATIONS.get(principale['categorie']),
         'a_relire': principale['a_relire'],
@@ -307,12 +453,12 @@ def _categorie(cote_px, microns_par_pixel):
     d'inventer une correspondance.
     """
     if not microns_par_pixel:
-        return {'taille_mm': None, 'categorie': 'echelle inconnue',
-                'note': "Aucune resolution physique dans le fichier : "
-                        "la taille ne peut pas etre etablie."}
+        return {'taille_mm': None, 'categorie': 'échelle inconnue',
+                'note': "Aucune résolution physique dans le fichier : "
+                        "la taille ne peut pas être établie."}
     taille_mm = cote_px * microns_par_pixel / 1000.0
     if taille_mm <= 0.2:
-        categorie = 'cellules tumorales isolees'
+        categorie = 'cellules tumorales isolées'
     elif taille_mm <= 2.0:
         categorie = 'micrometastase'
     else:
@@ -415,10 +561,10 @@ def lister_lames():
     entrees = []
     for nom in sorted(os.listdir(dossier)):
         chemin = os.path.join(dossier, nom)
-        if os.path.isdir(chemin) or nom.lower().endswith(lame.EXTENSIONS_LAME):
+        if os.path.isdir(chemin) or lame.est_fichier_lame(nom):
             entrees.append({
                 'nom': nom,
-                'type': 'dossier' if os.path.isdir(chemin) else 'lame',
+                'type': ('lame' if lame.est_lame(chemin) else 'dossier'),
                 'analysee': nom in etat['analyses'],
             })
     return {'lames': entrees}
@@ -433,29 +579,102 @@ def decrire_lame(nom: str):
     return resume
 
 
+CACHE_VIGNETTES = os.path.join(RACINE, 'journal', 'cache_vignettes')
+MAX_FICHIERS_CACHE_VIGNETTES = 2000
+
+
+def _cle_vignette(chemin, cote):
+    """Cle de cache d'une vignette : chemin, date et taille du fichier, cote demande.
+
+    Une lame reecrite par le scanner change de date ou de taille : sa vignette est
+    recalculee. Une serie DICOM est un dossier : sa date change quand un fichier
+    arrive.
+    """
+    try:
+        st = os.stat(chemin)
+    except OSError:
+        return None
+    brut = f"{os.path.abspath(chemin)}|{st.st_mtime_ns}|{st.st_size}|{cote}"
+    return hashlib.sha1(brut.encode('utf-8')).hexdigest()
+
+
+def _elaguer_cache_vignettes():
+    try:
+        fichiers = [os.path.join(CACHE_VIGNETTES, f) for f in os.listdir(CACHE_VIGNETTES)]
+    except OSError:
+        return
+    if len(fichiers) <= MAX_FICHIERS_CACHE_VIGNETTES:
+        return
+    fichiers.sort(key=lambda f: os.path.getmtime(f))
+    for fichier in fichiers[:len(fichiers) - MAX_FICHIERS_CACHE_VIGNETTES // 2]:
+        try:
+            os.remove(fichier)
+        except OSError:
+            pass
+
+
 @application.get('/api/vignette/{nom:path}')
 def servir_vignette(nom: str, cote: int = 1024):
-    return _png(_source(nom).vignette(cote))
+    """Vignette du tissu, mise en cache sur disque.
+
+    La liste de travail demande une vignette par lame a chaque ouverture de session :
+    sans cache, chaque lame de scanner est ouverte et decodee pour cela. Le cache ne
+    contient que le tissu, jamais l'etiquette ni la vue macro.
+    """
+    cote = max(16, min(int(cote), 2048))
+    chemin = _chemin_lame(nom)
+    cle = _cle_vignette(chemin, cote)
+    fichier = os.path.join(CACHE_VIGNETTES, cle + '.png') if cle else None
+    if fichier and os.path.exists(fichier):
+        return FileResponse(fichier, media_type='image/png')
+    reponse = _png(_source(nom).vignette(cote))
+    if fichier:
+        try:
+            os.makedirs(CACHE_VIGNETTES, exist_ok=True)
+            temporaire = f"{fichier}.{threading.get_ident()}.tmp"
+            with open(temporaire, 'wb') as flux:
+                flux.write(reponse.body)
+            os.replace(temporaire, fichier)
+            _elaguer_cache_vignettes()
+        except OSError:
+            pass                                # le cache est une commodite
+    return reponse
 
 
 @application.get('/api/region/{nom:path}')
 def servir_region(nom: str, x: int, y: int, largeur: int, hauteur: int, sortie: int = 0):
     """Region de lame, eventuellement reechantillonnee pour l'affichage."""
     source = _source(nom)
-    largeur = max(1, min(largeur, source.largeur))
-    hauteur = max(1, min(hauteur, source.hauteur))
-    tableau = source.region(x, y, largeur, hauteur)
-    if sortie and sortie != largeur:
-        tableau = np.array(Image.fromarray(tableau).resize(
-            (sortie, max(1, int(sortie * hauteur / largeur))), Image.BILINEAR))
-    return _png(tableau)
+    largeur = max(1, min(int(largeur), source.largeur))
+    hauteur = max(1, min(int(hauteur), source.hauteur))
+    sortie = max(0, min(int(sortie), 4096))
+    # Une origine hors de la lame donne du blanc, pas une erreur ; mais un entier
+    # absurde n'a pas a atteindre le lecteur.
+    x = max(-largeur, min(int(x), source.largeur))
+    y = max(-hauteur, min(int(y), source.hauteur))
+    # Lecture au niveau de pyramide adapte a la sortie : lire une lame de scanner
+    # entiere au niveau 0 pour l'afficher en 2 048 px decodait des gigapixels.
+    if sortie and sortie < largeur:
+        return _png(source.region_reduite(x, y, largeur, hauteur, sortie))
+    if largeur * hauteur > lame.BUDGET_PIXELS:
+        raise HTTPException(400, "Région trop grande pour une lecture au 1:1 : demander "
+                                 "une sortie réduite (paramètre sortie).")
+    return _png(source.region(x, y, largeur, hauteur))
 
 
 @application.post('/api/analyser')
 def analyser(requete: RequeteAnalyse):
     """Lance la chaine complete sur une lame et journalise le resultat."""
     if etat['modele'] is None:
-        raise HTTPException(503, "Modele non charge")
+        raise HTTPException(503, "Modèle non charge")
+
+    memorisee = etat['analyses'].get(requete.lame)
+    if memorisee is not None and not requete.forcer:
+        # L'analyse de cette lame est deja en memoire de session : on la restitue au
+        # lieu de refaire une a deux minutes de calcul. Le garde-fou d'ancrage reste
+        # entier, le client n'appelle cette route qu'apres l'impression declaree, et
+        # le journal ne recoit pas de doublon.
+        return dict(memorisee, restauree=True)
 
     source = _source(requete.lame)
     etat['progression'] = None
@@ -481,7 +700,7 @@ def analyser(requete: RequeteAnalyse):
                 'ratio_he': round(coloration.qualite_ratio_he(mosaique, he), 4),
             }
         except coloration.ReferenceInstable as erreur:
-            rapport_tuilage.alertes.append(f"Normalisation non appliquee : {erreur}")
+            rapport_tuilage.alertes.append(f"Normalisation non appliquée : {erreur}")
 
         moteur = inference.MoteurLocal(etat['modele'], lot=16)
         rapport_balayage = None
@@ -502,8 +721,12 @@ def analyser(requete: RequeteAnalyse):
                 'incertitude': requete.incertitude})
             rapport_inference.tuiles = len(predictions)
             rapport_inference.a_relire = sum(1 for p in predictions if p.a_relire)
+            # Sans ce compte, la piste d'audit disait « 0 mesurée » quand l'ecran en
+            # affichait 65 : le journal doit refleter ce qui a ete montre.
+            rapport_inference.incertitude_mesuree = sum(
+                1 for p in predictions if p.incertitude_mesuree)
         else:
-            # L'etape est publiee AVANT l'appel : sinon le libelle precedent reste
+            # L'étape est publiée AVANT l'appel : sinon le libelle precedent reste
             # affiche jusqu'au premier rappel.
             _avancer('inference', 0, len(tuiles))
             predictions, rapport_inference = inference.analyser_lame(
@@ -536,7 +759,8 @@ def analyser(requete: RequeteAnalyse):
         'coloration': infos_coloration,
         'balayage': rapport_balayage.resume() if rapport_balayage else None,
         'regions': [dict(r, densite=annotations.densite_par_surface(
-            1, r.get('tuiles', 1), requete.cote, source.microns_par_pixel))
+            1, r.get('tuiles', 1), rapport_tuilage.cote_niveau0 or requete.cote,
+            source.microns_par_pixel))
             for r in regions],
         'conclusion': _conclusion(regions, source),
         'tuiles': [
@@ -597,7 +821,7 @@ def chercher_similaires(nom: str, x: int, y: int, cote: int = 96, k: int = 5):
         raise HTTPException(404, "Aucune base de similarite pour cette lame. "
                                  "Lancer l'analyse d'abord.")
     source = _source(nom)
-    image = source.region(x, y, cote, cote)
+    image = _tuile_modele(source, x, y, cote)
     with etat['verrou']:
         vecteur = similarite.extraire(etat['modele'], [image])
         voisins = index.chercher(vecteur, k=k)[0]
@@ -624,9 +848,9 @@ def servir_gradcam(nom: str, x: int, y: int, cote: int = 96):
     pathologiste ne consulte que sur les quelques regions qui l'interrogent.
     """
     if etat['modele'] is None:
-        raise HTTPException(503, "Modele non charge")
+        raise HTTPException(503, "Modèle non charge")
     source = _source(nom)
-    image = source.region(x, y, cote, cote)
+    image = _tuile_modele(source, x, y, cote)
     tenseur = inference._en_tenseur([image])
     with etat['verrou']:
         _, _, superposee = gradcam.expliquer(etat['modele'], image, tenseur,
@@ -638,9 +862,9 @@ def servir_gradcam(nom: str, x: int, y: int, cote: int = 96):
 def expliquer_tuile(nom: str, x: int, y: int, cote: int = 96):
     """Mesures d'explicabilite d'une tuile : attention centrale et test contrefactuel."""
     if etat['modele'] is None:
-        raise HTTPException(503, "Modele non charge")
+        raise HTTPException(503, "Modèle non charge")
     source = _source(nom)
-    image = source.region(x, y, cote, cote)
+    image = _tuile_modele(source, x, y, cote)
     tenseur = inference._en_tenseur([image])
     with etat['verrou']:
         mesures, _, _ = gradcam.expliquer(etat['modele'], image, tenseur)
@@ -659,7 +883,7 @@ def expliquer_tuile(nom: str, x: int, y: int, cote: int = 96):
 def lire_analyse(nom: str):
     resultat = etat['analyses'].get(nom)
     if resultat is None:
-        raise HTTPException(404, "Cette lame n'a pas encore ete analysee")
+        raise HTTPException(404, "Cette lame n'a pas encore été analysée")
     return resultat
 
 
@@ -702,13 +926,13 @@ def lire_journal():
 # Un fichier de scanner ne contient pas que du tissu : il embarque la photo de
 # l'ETIQUETTE de la lame de verre, souvent avec son code-barres ou son QR, et une vue
 # MACRO du montage. Les visionneuses professionnelles les affichent, et pour une raison
-# de fond : l'etiquette est ce qui rattache l'image au morceau de verre reste au
+# de fond : l'étiquette est ce qui rattache l'image au morceau de verre reste au
 # laboratoire, seule piece legalement primaire dans la plupart des juridictions.
 #
 # C'est aussi la ou se cachent les mentions manuscrites identifiantes. L'affichage est
 # donc explicite et jamais automatique.
 LIBELLES_ASSOCIEES = {
-    'label': "Etiquette de la lame",
+    'label': "Étiquette de la lame",
     'macro': "Vue macroscopique",
     'thumbnail': "Vignette du scanner",
 }
@@ -722,7 +946,7 @@ def lister_images_associees(nom: str):
         'images': [{'cle': cle, 'libelle': LIBELLES_ASSOCIEES.get(cle, cle)}
                    for cle in noms],
         'avertissement': (
-            "L'etiquette peut porter des mentions manuscrites identifiantes. Elle "
+            "L'étiquette peut porter des mentions manuscrites identifiantes. Elle "
             "n'est jamais incluse dans un export."
         ) if noms else None,
     }
@@ -749,7 +973,7 @@ def ouvrir_session(requete: RequeteSession):
     """
     nom = requete.operateur.strip()
     if len(nom) < 2:
-        raise HTTPException(400, "Le nom du praticien est requis pour tracer les decisions.")
+        raise HTTPException(400, "Le nom du praticien est requis pour tracer les décisions.")
     fonction = requete.fonction.strip()
     etat['operateur'] = f"{nom} ({fonction})" if fonction else nom
     return {'operateur': etat['operateur']}
@@ -758,8 +982,7 @@ def ouvrir_session(requete: RequeteSession):
 @application.get('/api/accueil')
 def lire_accueil():
     """Ce qu'il faut savoir avant d'ouvrir la premiere lame."""
-    dossiers = cas.recenser(etat['dossier_lames'])
-    resumes = [d.resume() for d in dossiers]
+    resumes = _resumes_cas()
     infos = etat['infos_modele'] or {}
     return {
         'operateur': etat['operateur'],
@@ -806,7 +1029,7 @@ def lire_qr(nom: str, cle: str = 'label'):
     texte, _, _ = cv2.QRCodeDetector().detectAndDecode(tableau[:, :, ::-1])
     if not texte:
         return {'disponible': True, 'trouve': False,
-                'raison': "Aucun code lisible sur l'etiquette."}
+                'raison': "Aucun code lisible sur l'étiquette."}
 
     attendu = os.path.basename(os.path.dirname(nom)) or os.path.splitext(
         os.path.basename(nom))[0]
@@ -840,11 +1063,157 @@ def enregistrer_profil(requete: RequeteProfil):
     laisserait regler dans un ecran de preferences transformerait chaque laboratoire
     en fabricant sans qu'il le sache.
     """
+    voulu = (requete.dossier_surveille or '').strip()
+    cible = os.path.abspath(voulu if voulu and os.path.isdir(voulu)
+                            else etat['dossier_lancement'])
+    if cible != etat['dossier_lames'] and etat['verrou'].locked():
+        # Changer de dossier ferme les lames ouvertes, dont celle en cours d'analyse.
+        raise HTTPException(409, "Une analyse est en cours : le dossier de travail se "
+                                 "change une fois l'analyse terminée.")
     try:
         etat['profil'].enregistrer(requete.model_dump(), operateur=etat['operateur'])
     except ValueError as erreur:
         raise HTTPException(400, str(erreur))
+    _appliquer_dossier_surveille()
     return etat['profil'].resume()
+
+
+# --------------------------------------------------------------------------------------
+# Arrivee des lames : le scanner depose, le logiciel constate
+# --------------------------------------------------------------------------------------
+
+def _appliquer_dossier_surveille():
+    """Le dossier surveille du profil, s'il existe, devient le dossier de travail.
+
+    Aucun scanner ne previent le logiciel qu'une lame est prete : le seul mecanisme
+    universel est le systeme de fichiers. Le dossier de travail est donc surveille en
+    permanence, et le laboratoire peut le remplacer par le dossier de depot de son
+    scanner sans relancer le serveur.
+    """
+    profil = etat['profil'].donnees if etat['profil'] else {}
+    voulu = profil.get('dossier_surveille') or ''
+    cible = os.path.abspath(voulu if voulu and os.path.isdir(voulu)
+                            else etat['dossier_lancement'])
+    if etat['surveillance'] is not None:
+        etat['surveillance'].arreter()
+    if cible != etat['dossier_lames']:
+        # Changer de dossier de travail invalide les lames ouvertes : leurs noms ne
+        # designent plus les memes fichiers. Les lames ouvertes a la main, elles,
+        # portent leur chemin complet et restent valides.
+        for nom in list(etat['sources']):
+            if not nom.startswith(PREFIXE_OUVERTE):
+                _fermer_source(nom)
+                etat['index'].pop(nom, None)
+        etat['dossier_lames'] = cible
+    etat['surveillance'] = surveillance.Surveillance(cible).demarrer()
+
+
+@application.get('/api/surveillance')
+def lire_surveillance():
+    """Lames arrivees dans le dossier de travail depuis le demarrage, et leur etat.
+
+    Une lame est declaree prete quand sa taille n'a plus change depuis un delai
+    fixe. C'est une heuristique : aucun fabricant ne signale la fin d'un export.
+    """
+    if etat['surveillance'] is None:
+        return {'active': False, 'dossier': etat['dossier_lames'], 'arrivees': [],
+                'pretes': 0, 'en_cours_ecriture': 0, 'mecanisme': 'aucun'}
+    return {**etat['surveillance'].etat(),
+            'dossier_lancement': etat['dossier_lancement'],
+            'dossier_surveille_profil': (etat['profil'].donnees.get('dossier_surveille')
+                                         if etat['profil'] else '')}
+
+
+# --------------------------------------------------------------------------------------
+# Moteurs : ce qui tourne reellement sur ce poste, branche par branche
+# --------------------------------------------------------------------------------------
+
+class RequeteMoteurs(BaseModel):
+    mode_lame_entiere: str = 'desactivee'
+    licence_uni_acceptee: bool = False
+    serveur_representations: str = ''
+
+
+CHEMINS_ABMIL = ('evaluation_pro/wsi_step2_cv/abmil_uni_fold0.pt',
+                 'kaggle_v2/evaluation_pro/wsi_step2_cv/abmil_uni_fold0.pt')
+
+
+def _etat_moteurs():
+    """Etat verifie des deux branches. Rien n'y est suppose : chaque ligne est un
+    fait constate sur ce poste (fichier present, module importable, jeton pose)."""
+    import importlib.util
+    moteurs = etat['profil'].donnees.get('moteurs', {})
+    infos = etat['infos_modele'] or {}
+    dernier_cout, derniere_coloration = None, None
+    for resultat in etat['analyses'].values():
+        dernier_cout = (resultat.get('inference') or {}).get('ms_par_tuile', dernier_cout)
+        derniere_coloration = resultat.get('coloration') or derniere_coloration
+    try:
+        import torch
+        fils = torch.get_num_threads()
+    except Exception:
+        fils = None
+
+    checkpoint = next((c for c in CHEMINS_ABMIL if os.path.exists(c)), None)
+    representations = 0
+    for racine, _, fichiers in os.walk(etat['dossier_lames']):
+        representations += sum(1 for f in fichiers if f.lower().endswith(
+            ('_uni.npy', '_uni.npz', '.uni.npy', '.uni.npz')))
+    cache_uni = os.path.expanduser('~/.cache/huggingface/hub/models--MahmoodLab--UNI')
+
+    return {
+        'fragment': {
+            'nom': 'ConvNeXt-Tiny + tête résiduelle',
+            'charge': etat['modele'] is not None,
+            'empreinte': etat['empreinte'],
+            'parametres': infos.get('parametres_total'),
+            'conforme': bool((infos.get('coherence') or {}).get('conforme')),
+            'execution': 'CPU local, aucune donnée ne sort du poste',
+            'fils': fils,
+            'ms_par_tuile': dernier_cout,
+            'protocole': 'TTA ×5, Monte Carlo 30 passes dans la bande [0,05 ; 0,95], '
+                         'balayage en deux passes',
+            'licence': 'poids entraînés dans ce projet, distribués sous licence MIT',
+        },
+        'lame_entiere': {
+            'nom': 'UNI (gelé, ViT-L/16) + agrégateur ABMIL',
+            'mode': moteurs.get('mode_lame_entiere', 'desactivee'),
+            'licence_uni_acceptee': bool(moteurs.get('licence_uni_acceptee')),
+            'serveur_representations': moteurs.get('serveur_representations', ''),
+            'abmil_checkpoint': checkpoint,
+            'representations_disponibles': representations,
+            'uni_local': {
+                'timm': importlib.util.find_spec('timm') is not None,
+                'jeton_hf': bool(os.environ.get('HF_TOKEN')),
+                'poids_en_cache': os.path.isdir(cache_uni),
+            },
+            'licence': 'UNI : CC-BY-NC-SA 4.0, usage non commercial, non redistribuable',
+            'note': "Le calcul local des représentations à la demande n'est pas câblé "
+                    "dans cette version : elles se déposent à côté des lames, "
+                    "calculées en amont sur une machine équipée.",
+        },
+        'coloration': {
+            'methode': 'Macenko, matrice estimée par lame sur une mosaïque de 200 tuiles',
+            'reference_site': etat['profil'].donnees.get('reference_coloration'),
+            'derniere': derniere_coloration,
+        },
+    }
+
+
+@application.get('/api/moteurs')
+def lire_moteurs():
+    return _etat_moteurs()
+
+
+@application.post('/api/moteurs')
+def enregistrer_moteurs(requete: RequeteMoteurs):
+    """Choix du mode de la branche lame entiere, journalise dans le profil."""
+    try:
+        etat['profil'].enregistrer({'moteurs': requete.model_dump()},
+                                   operateur=etat['operateur'])
+    except ValueError as erreur:
+        raise HTTPException(400, str(erreur))
+    return _etat_moteurs()
 
 
 @application.get('/api/annotations/{nom:path}')
@@ -901,7 +1270,253 @@ def lister_cas():
     lames, et l'ensemble produit un seul compte rendu. Presenter une liste plate de
     lames est une vue d'ingenieur, pas de praticien.
     """
-    return {'cas': [c.resume() for c in cas.recenser(etat['dossier_lames'])]}
+    return {'cas': _resumes_cas()}
+
+
+# --------------------------------------------------------------------------------------
+# Ouvrir une lame a la main : un disque, un partage, une cle. Rien n'est copie.
+# --------------------------------------------------------------------------------------
+#
+# Dans un service equipe, la lame arrive du scanner dans le dossier surveille et le
+# praticien travaille dans une liste : il n'ouvre jamais de fichier. Mais un praticien
+# qui apporte une lame sur un disque, un partage ou une cle doit pouvoir la lire sans
+# la deplacer. Le navigateur ne connait pas les chemins de la machine ; le serveur,
+# lui, tourne sur ce poste et parcourt ses disques a sa place. Les lames ouvertes ainsi
+# sont memorisees dans le journal : elles reviennent au prochain demarrage, tant que
+# leur fichier existe, et se retirent d'un geste.
+
+PREFIXE_OUVERTE = 'ouvertes/'
+CHEMIN_OUVERTES = os.path.join(RACINE, 'journal', 'lames_ouvertes.json')
+DOSSIERS_CACHES = ('.', '$', '~$')
+NOMS_CACHES = {'system volume information', 'recovery', 'perflogs'}
+
+
+class RequeteOuvrir(BaseModel):
+    chemin: str
+
+
+def _charger_ouvertes():
+    if not os.path.exists(CHEMIN_OUVERTES):
+        return {}
+    try:
+        with open(CHEMIN_OUVERTES, encoding='utf-8') as flux:
+            entrees = json.load(flux)
+    except (OSError, ValueError):
+        return {}
+    # Une lame dont le fichier a disparu (cle debranchee, partage indisponible) reste
+    # en liste, marquee absente : la retirer en silence ferait croire qu'on l'a perdue.
+    return {e['nom']: e for e in entrees
+            if isinstance(e, dict) and e.get('nom') and e.get('chemin')}
+
+
+def _sauver_ouvertes():
+    _ecrire_json_atomique(CHEMIN_OUVERTES, list(etat['ouvertes'].values()))
+
+
+def _exiger_poste_local():
+    """Le parcours des disques n'est offert qu'au poste qui heberge le serveur.
+
+    Servi sur le reseau, il exposerait l'arborescence de la machine a quiconque
+    atteint le port : on le refuse plutot que de le restreindre.
+    """
+    if etat.get('hote', '127.0.0.1') not in ('127.0.0.1', 'localhost', '::1'):
+        raise HTTPException(403, "Le parcours des disques n'est offert que depuis ce "
+                                 "poste : le serveur est exposé au réseau.")
+
+
+def _cas_ouverte(nom, entree):
+    """Une lame ouverte a la main se presente comme un cas d'une lame."""
+    return {
+        'identifiant': PREFIXE_OUVERTE + nom,
+        'libelle': nom,
+        'chemin': entree['chemin'],
+        'disponible': os.path.exists(entree['chemin']),
+        'accession': nom,
+        'tissu': lame.fabricant(nom) or 'lame',
+        'prelevement': 'non renseigne',
+        'prelevements': 1,
+        'lames': 1,
+        'lames_attendues': 1,
+        'complet': True,
+        'colorations': [],
+        'ouverte': True,
+        'ouverte_le': entree.get('ouverte_le'),
+        'par': entree.get('par'),
+    }
+
+
+def _resumes_cas():
+    resumes = [c.resume() for c in cas.recenser(etat['dossier_lames'])]
+    ouvertes = sorted(etat['ouvertes'].items(),
+                      key=lambda e: e[1].get('ouverte_le') or '', reverse=True)
+    return resumes + [_cas_ouverte(nom, entree) for nom, entree in ouvertes]
+
+
+def _entree_parcours(chemin, nom):
+    """Decrit une entree de dossier, ou None si elle n'interesse pas un praticien."""
+    if nom.startswith(DOSSIERS_CACHES) or nom.lower() in NOMS_CACHES:
+        return None
+    if os.path.isdir(chemin):
+        if lame.fichiers_dicom(chemin):
+            genre = 'serie_dicom'
+        elif lame.est_dossier_compagnon(chemin):
+            return None          # les pixels d'un MIRAX : on ouvre le .mrxs a cote
+        else:
+            genre = 'dossier'
+    elif lame.est_fichier_lame(nom):
+        genre = 'lame'
+    else:
+        return None
+    entree = {'nom': nom, 'chemin': chemin, 'type': genre, 'octets': None,
+              'fabricant': lame.fabricant(nom) if genre == 'lame' else
+              ('DICOM' if genre == 'serie_dicom' else None)}
+    try:
+        if genre == 'lame':
+            entree['octets'] = os.path.getsize(chemin)
+            # Un .mrxs n'est qu'un index de quelques dizaines de ko : les pixels sont
+            # dans le dossier compagnon, dont la taille est celle qui compte.
+            compagnon = os.path.splitext(chemin)[0]
+            if nom.lower().endswith('.mrxs') and os.path.isdir(compagnon):
+                entree['octets'] += sum(
+                    os.path.getsize(os.path.join(compagnon, f))
+                    for f in os.listdir(compagnon)
+                    if os.path.isfile(os.path.join(compagnon, f)))
+        elif genre == 'serie_dicom':
+            entree['octets'] = sum(os.path.getsize(os.path.join(chemin, f))
+                                   for f in lame.fichiers_dicom(chemin))
+    except OSError:
+        pass
+    return entree
+
+
+def _racines():
+    """Point de depart du parcours : disques, puis raccourcis utiles."""
+    entrees = []
+    if hasattr(os, 'listdrives'):
+        disques = os.listdrives()
+    else:                                                    # pragma: no cover
+        disques = ['/']
+    for disque in disques:
+        entrees.append({'nom': disque, 'chemin': disque, 'type': 'lecteur',
+                        'octets': None, 'fabricant': None})
+    maison = os.path.expanduser('~')
+    raccourcis = [('Dossier de travail', etat['dossier_lames']),
+                  ('Bureau', os.path.join(maison, 'Desktop')),
+                  ('Téléchargements', os.path.join(maison, 'Downloads')),
+                  ('Documents', os.path.join(maison, 'Documents'))]
+    for libelle, chemin in raccourcis:
+        if chemin and os.path.isdir(chemin):
+            entrees.append({'nom': libelle, 'chemin': chemin, 'type': 'dossier',
+                            'octets': None, 'fabricant': None, 'raccourci': True})
+    return entrees
+
+
+def _segments(chemin):
+    from pathlib import Path
+    parties = Path(chemin).parts
+    segments, courant = [], ''
+    for partie in parties:
+        courant = os.path.join(courant, partie) if courant else partie
+        segments.append({'nom': partie.rstrip('\\/') or partie, 'chemin': courant})
+    return segments
+
+
+def _recents():
+    ouvertes = sorted(etat['ouvertes'].values(),
+                      key=lambda e: e.get('ouverte_le') or '', reverse=True)
+    return [{'nom': e['nom'], 'chemin': e['chemin']} for e in ouvertes[:6]]
+
+
+@application.get('/api/parcourir')
+def parcourir(chemin: str = ''):
+    """Contenu d'un dossier du poste : sous-dossiers, lames, series DICOM.
+
+    Vide : les disques et quelques raccourcis. Un chemin de lame : son dossier, avec
+    la lame designee pour qu'elle soit choisie d'avance.
+    """
+    _exiger_poste_local()
+    chemin = (chemin or '').strip().strip('"')
+    if not chemin:
+        return {'chemin': '', 'segments': [], 'entrees': _racines(), 'recents': _recents(),
+                'lame': None}
+    chemin = os.path.abspath(chemin)
+    designee = None
+    if lame.est_lame(chemin):
+        designee = _entree_parcours(chemin, os.path.basename(chemin))
+        chemin = os.path.dirname(chemin)
+    if not os.path.isdir(chemin):
+        raise HTTPException(404, f"Dossier introuvable : {chemin}")
+    try:
+        noms = os.listdir(chemin)
+    except PermissionError:
+        raise HTTPException(403, f"Accès refusé par le système : {chemin}")
+    except OSError as erreur:
+        raise HTTPException(400, f"Dossier illisible : {erreur}")
+    entrees = [e for e in (_entree_parcours(os.path.join(chemin, n), n) for n in noms) if e]
+    ordre = {'dossier': 0, 'serie_dicom': 1, 'lame': 1}
+    entrees.sort(key=lambda e: (ordre.get(e['type'], 2), e['nom'].lower()))
+    parent = os.path.dirname(chemin)
+    return {
+        'chemin': chemin,
+        'parent': parent if parent != chemin else '',
+        'segments': _segments(chemin),
+        'entrees': entrees,
+        'recents': _recents(),
+        'lame': designee,
+    }
+
+
+@application.post('/api/ouvrir')
+def ouvrir_lame(requete: RequeteOuvrir):
+    """Ajoute une lame du poste a la liste de travail, sans la copier.
+
+    Le lecteur est sollicite tout de suite : une lame qu'il refuse est refusee ici,
+    avec son motif, plutot que d'apparaitre en liste et d'echouer au clic.
+    """
+    _exiger_poste_local()
+    chemin = os.path.abspath((requete.chemin or '').strip().strip('"'))
+    if not os.path.exists(chemin):
+        raise HTTPException(404, f"Introuvable sur ce poste : {chemin}")
+    if not lame.est_lame(chemin):
+        raise HTTPException(400, "Ce n'est pas une lame : attendu un fichier de scanner ("
+                            + ', '.join(lame.EXTENSIONS_LAME + lame.EXTENSIONS_ISYNTAX)
+                            + ") ou un dossier de série DICOM.")
+    nom = os.path.basename(os.path.normpath(chemin))
+    deja = etat['ouvertes'].get(nom)
+    if deja and os.path.normcase(deja['chemin']) != os.path.normcase(chemin):
+        # Deux fichiers du meme nom sur deux disques : on distingue par le dossier.
+        nom = f"{nom} ({os.path.basename(os.path.dirname(chemin)) or 'racine'})"
+    identifiant = PREFIXE_OUVERTE + nom
+    # Le lecteur est sollicite avant l'inscription : une lame refusee n'entre pas.
+    etat['ouvertes'][nom] = {'nom': nom, 'chemin': chemin}
+    try:
+        _source(identifiant)
+    except HTTPException:
+        etat['ouvertes'].pop(nom, None)
+        raise
+    etat['ouvertes'][nom] = {
+        'nom': nom, 'chemin': chemin,
+        'ouverte_le': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+        'par': etat['operateur'],
+    }
+    _sauver_ouvertes()
+    return _cas_ouverte(nom, etat['ouvertes'][nom])
+
+
+@application.delete('/api/ouvrir/{nom:path}')
+def retirer_lame(nom: str):
+    """Retire une lame ouverte a la main. Le fichier reste ou il est, le journal aussi."""
+    if nom not in etat['ouvertes']:
+        raise HTTPException(404, f"Lame « {nom} » absente de la liste")
+    identifiant = PREFIXE_OUVERTE + nom
+    if _lame_en_analyse() == identifiant:
+        raise HTTPException(409, "Cette lame est en cours d'analyse : elle se retire une "
+                                 "fois l'analyse terminée.")
+    etat['ouvertes'].pop(nom)
+    _fermer_source(identifiant)
+    etat['index'].pop(identifiant, None)
+    _sauver_ouvertes()
+    return {'retiree': nom, 'restantes': len(etat['ouvertes'])}
 
 
 @application.get('/api/cas/{identifiant}')
@@ -913,7 +1528,10 @@ def decrire_cas(identifiant: str):
             # rouvre sans le savoir.
             for prelevement in detail['arborescence']:
                 for feuille in prelevement['lames']:
-                    reference = os.path.join(identifiant, feuille['fichier'])
+                    # Cle en barre oblique, comme celle que le client envoie : avec
+                    # os.path.join, Windows produisait un antislash et aucune lame
+                    # d'un cas multi-lames ne retrouvait son analyse au rechargement.
+                    reference = f"{identifiant}/{feuille['fichier']}"
                     feuille['analysee'] = (reference in etat['analyses']
                                            or feuille['fichier'] in etat['analyses'])
                     cle = (reference if reference in etat['analyses']
@@ -930,11 +1548,11 @@ def decrire_cas(identifiant: str):
 
 # Etats d'une lame dans la journee de travail. Une liste de fichiers ne se pilote
 # pas : sur cinquante cas, le praticien a besoin de savoir ou il en est. Le statut
-# se DEDUIT de l'etat reel du journal, il n'est jamais saisi a la main.
+# se DEDUIT de l'état réel du journal, il n'est jamais saisi a la main.
 STATUTS = {
-    'a_lire': "A lire",
-    'en_cours': "Analysee, non validee",
-    'signe': "Validee",
+    'a_lire': "À lire",
+    'en_cours': "Analysée, non validée",
+    'signe': "Validée",
 }
 
 
@@ -960,14 +1578,24 @@ def verdict_lame(nom: str):
     positive des qu'une tuile franchit 0,5, la ou le modele apprend a ponderer les
     tuiles. Les deux ne mesurent pas la meme chose et ne sont pas comparables.
     """
+    mode = etat['profil'].donnees.get('moteurs', {}).get('mode_lame_entiere', 'desactivee')
+    if mode == 'desactivee':
+        return lame_entiere.resume_indisponible(
+            "Branche lame entière désactivée pour cet établissement. Elle s'active "
+            "dans Réglages, section Modèles et moteurs, après acceptation de la "
+            "licence UNI.")
+    if mode == 'distant':
+        return lame_entiere.resume_indisponible(
+            "Serveur de représentations distant déclaré mais non connecté dans cette "
+            "version : déposer les représentations à côté des lames.")
     source = _source(nom)
     chemin = lame_entiere.chemin_representations(source.chemin)
     if chemin is None:
         return lame_entiere.resume_indisponible(
-            "Aucun fichier de representations UNI a cote de la lame. Attendu : "
+            "Aucun fichier de représentations UNI à côté de la lame. Attendu : "
             f"{os.path.splitext(os.path.basename(source.chemin))[0]}_uni.npy "
             "(ou .npz). Les representations peuvent etre calculees en amont sur une "
-            "machine equipee, UNI etant sous licence et non redistribuable.")
+            "machine équipée, UNI étant sous licence et non redistribuable.")
 
     try:
         representations = lame_entiere.charger_representations(chemin)
@@ -1006,7 +1634,7 @@ def _lignes_compte_rendu(nom, resultat):
         f"Lame                 {nom}",
         f"Analyse              n° {resultat['analyse_id']}",
         f"Logiciel             Pathos Pro {__version__}",
-        f"Empreinte du modele  {etat['empreinte']}",
+        f"Empreinte du modèle  {etat['empreinte']}",
         f"Profil laboratoire   {etat['profil'].empreinte}"
         + (f" ({etat['profil'].donnees['laboratoire']})"
            if etat['profil'].donnees.get('laboratoire') else ''),
@@ -1023,12 +1651,17 @@ def _lignes_compte_rendu(nom, resultat):
         '',
         'ELEMENTS MESURES',
         '-' * 74,
-        f"  Tuiles examinees        {tuilage_['tuiles_examinees']}",
+        f"  Positions examinees     {tuilage_['tuiles_examinees']} (tuilage)",
         f"  Tuiles porteuses        {tuilage_['tuiles_retenues']}",
         f"  Couverture tissulaire   {tuilage_['couverture_tissulaire']:.1%}",
         f"  Tuiles floues           {tuilage_['tuiles_floues']}",
-        f"  Signalees a relire      {inference_.get('a_relire', '—')}",
-        f"  Regions retenues        {len(resultat['regions'])}",
+        # Le denominateur des tuiles signalees est le nombre de tuiles ANALYSEES
+        # (reperage puis examen dense), pas celui du tuilage : sans lui, un lecteur
+        # du seul document lisait 51 signalees pour 19 porteuses.
+        f"  Tuiles analysées        {inference_.get('tuiles', 'n. d.')}",
+        f"  Signalées à relire      {inference_.get('a_relire', 'n. d.')} "
+        f"sur {inference_.get('tuiles', 'n. d.')} analysées",
+        f"  Régions retenues        {len(resultat['regions'])}",
     ]
 
     alertes = tuilage_.get('alertes') or []
@@ -1040,8 +1673,8 @@ def _lignes_compte_rendu(nom, resultat):
     if marques['total']:
         lignes += ['', 'ANNOTATIONS DU PRATICIEN', '-' * 74]
         for marque in marques['annotations']:
-            detail = f" — {marque['texte']}" if marque['texte'] else ''
-            mesure = (f" — {marque['mesure_um']:.0f} µm"
+            detail = f" : {marque['texte']}" if marque['texte'] else ''
+            mesure = (f" · {marque['mesure_um']:.0f} µm"
                       if marque['mesure_um'] else '')
             lignes.append(f"  [{marque['horodatage']}] {marque['auteur']} : "
                           f"{marque['libelle_type']}{mesure}{detail}")
@@ -1071,7 +1704,7 @@ def _lignes_compte_rendu(nom, resultat):
 def exporter_compte_rendu(nom: str):
     resultat = etat['analyses'].get(nom)
     if resultat is None:
-        raise HTTPException(404, "Cette lame n'a pas encore ete analysee")
+        raise HTTPException(404, "Cette lame n'a pas encore été analysée")
     texte = _lignes_compte_rendu(nom, resultat)
     fichier = f"compte_rendu_{os.path.splitext(nom)[0].replace(os.sep, '_')}.txt"
     return Response(texte, media_type='text/plain; charset=utf-8',
@@ -1090,11 +1723,14 @@ def servir_interface():
 def preparer(dossier_lames, chemin_journal=None, chemin_poids=None):
     """Charge le modele et ouvre le journal. Appele une fois au demarrage."""
     etat['dossier_lames'] = os.path.abspath(dossier_lames)
+    etat['dossier_lancement'] = etat['dossier_lames']
     reseau, infos = modele.charger(chemin_poids)
     etat['modele'] = reseau
     etat['infos_modele'] = infos
     etat['empreinte'] = journal.empreinte_modele(infos['chemin'])
     etat['profil'] = configuration.ProfilLaboratoire()
+    _appliquer_dossier_surveille()
+    etat['ouvertes'] = _charger_ouvertes()
     etat['annotations'] = annotations.Annotations(
         os.path.join(RACINE, 'journal', 'annotations.db'))
     etat['journal'] = journal.Journal(
@@ -1108,13 +1744,14 @@ def main():
                            help='dossier contenant les lames ou dossiers de tuiles')
     analyseur.add_argument('--port', type=int, default=8000)
     analyseur.add_argument('--hote', default='127.0.0.1',
-                           help='127.0.0.1 par defaut : le serveur reste sur la machine')
+                           help='127.0.0.1 par défaut : le serveur reste sur la machine')
     arguments = analyseur.parse_args()
 
     preparer(arguments.lames)
+    etat['hote'] = arguments.hote
     infos = etat['infos_modele']
     print(f"Pathos Pro {__version__}")
-    print(f"  modele    {infos['parametres_total']:,} parametres, "
+    print(f"  modèle    {infos['parametres_total']:,} paramètres, "
           f"empreinte {etat['empreinte']}")
     print(f"  conforme  {infos['coherence']['conforme']}")
     print(f"  lames     {etat['dossier_lames']}")

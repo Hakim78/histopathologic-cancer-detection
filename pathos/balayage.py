@@ -76,6 +76,8 @@ class RapportBalayage:
     pas_reperage: int = 0
     diametre_garanti_px: float = 0.0
     garantie: str = ''
+    facteur_lecture: int = 1
+    mpp_lecture: float = None
     alertes: list = field(default_factory=list)
 
     @property
@@ -98,6 +100,8 @@ class RapportBalayage:
             'diametre_garanti_px': round(self.diametre_garanti_px, 1),
             'economie': round(self.economie, 4),
             'garantie': self.garantie,
+            'facteur_lecture': self.facteur_lecture,
+            'mpp_lecture': self.mpp_lecture,
             'alertes': list(self.alertes),
         }
 
@@ -112,16 +116,16 @@ def facteur_admissible(microns_par_pixel, cote, diametre_mm=DIAMETRE_GARANTI_MM)
     """
     if not microns_par_pixel:
         return (FACTEUR_MIN, 0.0,
-                "Echelle physique inconnue : le pas de reperage ne peut pas etre "
-                "rattache a une taille de lesion. Facteur minimal applique.")
+                "Échelle physique inconnue : le pas de repérage ne peut pas être "
+                "rattache à une taille de lésion. Facteur minimal appliqué.")
 
     diametre_px = (diametre_mm * 1000.0) / microns_par_pixel
     # pas <= D + cote garantit qu'une lesion de diametre D croise une tuile prelevee.
     facteur = int((diametre_px + cote) // cote)
     facteur = max(FACTEUR_MIN, min(facteur, FACTEUR_MAX))
     return (facteur, diametre_px,
-            f"Toute lesion d'au moins {diametre_mm} mm ({diametre_px:.0f} px) croise "
-            f"au moins une tuile de reperage.")
+            f"Toute lésion d'au moins {diametre_mm} mm ({diametre_px:.0f} px) croise "
+            f"au moins une tuile de repérage.")
 
 
 def _voisinage(tuiles_signalees, cote, largeur, hauteur, rayon=RAYON_EXAMEN):
@@ -150,6 +154,19 @@ def balayer(source, moteur, cote=96, seuil=SEUIL_REPERAGE, rayon=RAYON_EXAMEN,
     reglages demandes. Seules ces tuiles-la produisent un resultat rapporte.
     """
     rapport = RapportBalayage()
+
+    # Le cote demande est celui du modele. Sur la lame, chaque tuile est lue plus grande
+    # d'un facteur qui ramene son champ au grossissement d'entrainement (tuilage.lire).
+    # Tout ce qui se mesure en pixels de lame, pas, voisinage, garantie, se calcule donc
+    # sur le cote au niveau 0. `tuiler` applique le meme facteur de son cote : on lui
+    # passe toujours des cotes et des pas en unite du modele.
+    facteur_lect, _ = tuilage.facteur_lecture(source)
+    cote_modele = cote
+    cote = cote * facteur_lect
+    rapport.facteur_lecture = facteur_lect
+    rapport.mpp_lecture = (round(source.microns_par_pixel * facteur_lect, 4)
+                           if source.microns_par_pixel else None)
+
     facteur, diametre_px, garantie = facteur_admissible(
         source.microns_par_pixel, cote, diametre_mm)
     rapport.facteur = facteur
@@ -157,19 +174,28 @@ def balayer(source, moteur, cote=96, seuil=SEUIL_REPERAGE, rayon=RAYON_EXAMEN,
     rapport.diametre_garanti_px = diametre_px
     rapport.garantie = garantie
 
+    # Une echelle refusee n'est pas une echelle absente : le fichier en declarait une,
+    # et l'operateur doit savoir laquelle et pourquoi elle a ete ecartee. Sans ce
+    # message, le repli sur le facteur minimal ressemblerait a une decision arbitraire.
+    refus = getattr(source, 'echelle_refusee', None)
+    if refus:
+        rapport.alertes.append(
+            f"{refus} Le pas de repérage retombe au facteur minimal et aucune "
+            f"garantie de taille de lésion n'est donnée.")
+
     # Reference exhaustive, calculee sans inference : elle sert a chiffrer l'economie
     # et a ne pas la surestimer.
-    _, rapport_exhaustif = tuilage.tuiler(source, cote=cote, pas=cote,
+    _, rapport_exhaustif = tuilage.tuiler(source, cote=cote_modele, pas=cote_modele,
                                           controler_flou=False)
     rapport.tuiles_exhaustif = rapport_exhaustif.tuiles_retenues
     rapport.alertes.extend(rapport_exhaustif.alertes)
 
     # ---- Passe 1 : reperage
-    grossieres, _ = tuilage.tuiler(source, cote=cote, pas=rapport.pas_reperage,
+    grossieres, _ = tuilage.tuiler(source, cote=cote_modele, pas=facteur * cote_modele,
                                    controler_flou=False)
     rapport.tuiles_reperage = len(grossieres)
     if not grossieres:
-        rapport.alertes.append("Aucune tuile de reperage : lame inexploitable.")
+        rapport.alertes.append("Aucune tuile de repérage : lame inexploitable.")
         return [], [], rapport
 
     from pathos import inference
@@ -185,8 +211,8 @@ def balayer(source, moteur, cote=96, seuil=SEUIL_REPERAGE, rayon=RAYON_EXAMEN,
         # Aucune zone suspecte. On rapporte les tuiles de reperage : elles constituent
         # la preuve que la lame a bien ete parcourue, pas un resultat vide.
         rapport.alertes.append(
-            f"Aucune zone au-dessus de {seuil:.2f} lors du reperage. La seconde passe "
-            "n'a pas eu lieu ; seul l'echantillonnage a ete lu.")
+            f"Aucune zone au-dessus de {seuil:.2f} lors du repérage. La seconde passe "
+            "n'a pas eu lieu ; seul l'échantillonnage a été lu.")
         return grossieres, predictions_grossieres, rapport
 
     # ---- Passe 2 : examen dense du voisinage
@@ -201,7 +227,8 @@ def balayer(source, moteur, cote=96, seuil=SEUIL_REPERAGE, rayon=RAYON_EXAMEN,
                          int(x * fx):max(int(x * fx) + 1, int((x + cote) * fx))]
         part = float(fenetre.mean()) if fenetre.size else 0.0
         if part >= tuilage.PART_TISSU_MIN:
-            fines.append(tuilage.Tuile(x=x, y=y, cote=cote, part_tissu=part))
+            fines.append(tuilage.Tuile(x=x, y=y, cote=cote, part_tissu=part,
+                                       facteur=facteur_lect))
 
     rapport.tuiles_examen = len(fines)
     if not fines:
@@ -223,10 +250,20 @@ def balayer(source, moteur, cote=96, seuil=SEUIL_REPERAGE, rayon=RAYON_EXAMEN,
             predictions.append(prediction)
 
     if diametre_px:
+        # L'economie n'est pas une propriete du logiciel, c'est une consequence du taux
+        # de signalement de la premiere passe : plus elle signale, plus la seconde
+        # s'etend, jusqu'a couvrir la lame entiere. Annoncer le pourcentage sans son
+        # moteur laisserait croire a un gain constant. Mesures du 26 aout 2026 sur des
+        # lames de scanner reelles : 69 % sur une region, 12 % et 6 % sur deux lames
+        # entieres ou le modele signalait plus de la moitie des tuiles de reperage.
+        part_signalee = (rapport.tuiles_signalees / rapport.tuiles_reperage
+                         if rapport.tuiles_reperage else 0.0)
         rapport.alertes.append(
-            f"Balayage en deux passes : {rapport.economie:.0%} des tuiles evitees. "
+            f"Balayage en deux passes : {rapport.economie:.0%} des tuiles évitées, "
+            f"parce que {part_signalee:.0%} des tuiles de repérage ont été signalées. "
+            f"Cette proportion dépend de la lame : elle n'est pas garantie. "
             f"{garantie} En revanche, une cellule tumorale isolee (< {diametre_mm} mm) "
-            "peut n'avoir ete vue par aucune tuile de reperage. Pour cette question "
-            "precise, demander une analyse exhaustive.")
+            "peut n'avoir été vue par aucune tuile de repérage. Pour cette question "
+            "précise, demander une analyse exhaustive.")
 
     return tuiles, predictions, rapport

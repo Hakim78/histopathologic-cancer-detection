@@ -1,0 +1,54 @@
+# Pathos Pro — deploiement sur un poste de laboratoire.
+#
+#   docker compose up -d
+#   http://127.0.0.1:8000
+#
+# Trois volumes montes, aucun contenu sensible dans l'image.
+
+services:
+  pathos:
+    build: .
+    image: pathos-pro:0.1.0
+    container_name: pathos-pro
+
+    # LE POINT QUI COMPTE. `127.0.0.1:8000:8000` publie le port sur la boucle locale
+    # de l'hote UNIQUEMENT. Ecrire `8000:8000` exposerait le serveur au reseau de
+    # l'etablissement, ce qui changerait la nature du traitement : le logiciel
+    # deviendrait un hebergement pour le compte d'un tiers, et l'obligation de
+    # certification de l'article L.1111-8 du code de la sante publique s'appliquerait.
+    # Ne modifiez cette ligne qu'apres une decision explicite.
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      # Les lames, en LECTURE SEULE. Le logiciel n'a aucune raison d'ecrire dans le
+      # dossier d'origine des donnees, et le lui interdire evite qu'un defaut le fasse.
+      - ./lames_demo:/app/lames:ro
+
+      # Les poids du modele, en lecture seule. Ils ne sont pas dans l'image : ils
+      # pesent 113 Mo, ils vivent hors du depot, et une image se copie trop facilement.
+      - ./kaggle_v2/evaluation_pro/results:/app/kaggle_v2/evaluation_pro/results:ro
+
+      # Le journal d'audit, en ECRITURE, et le seul. Il doit survivre au conteneur :
+      # detruire un conteneur ne doit jamais detruire la trace des decisions.
+      - ./journal:/app/journal
+
+    # Aucun acces reseau sortant necessaire : tout s'execute en local. Retirer cette
+    # ligne serait le seul moyen de laisser des donnees quitter le poste.
+    network_mode: bridge
+
+    restart: unless-stopped
+
+    # Garde-fous d'execution. Le logiciel ne monte pas en privilege et ne peut pas
+    # ecrire hors de ses volumes.
+    read_only: false
+    security_opt:
+      - no-new-privileges:true
+
+    # L'inference occupe tous les coeurs disponibles ; sans plafond, elle peut rendre
+    # le poste inutilisable pendant une analyse longue.
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 6G

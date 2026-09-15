@@ -239,7 +239,7 @@ def _marquer_relecture(prediction):
     motifs = []
     if prediction.incertitude_mesuree and prediction.incertitude > SEUIL_INCERTITUDE:
         motifs.append(f"incertitude {prediction.incertitude:.4f} "
-                      f"au-dela du 90e percentile ({SEUIL_INCERTITUDE})")
+                      f"au-delà du 90e percentile ({SEUIL_INCERTITUDE})")
     if prediction.confiance < SEUIL_CONFIANCE:
         motifs.append(f"confiance {prediction.confiance:.1%} "
                       f"sous le seuil de {SEUIL_CONFIANCE:.0%}")
@@ -262,7 +262,7 @@ def analyser_lame(source, tuiles, moteur, reference=None,
 
     Retourne (liste de Prediction, RapportInference).
     """
-    from pathos import coloration
+    from pathos import coloration, tuilage
 
     rapport = RapportInference(parametres={
         'tta': tta, 'incertitude': incertitude,
@@ -280,7 +280,7 @@ def analyser_lame(source, tuiles, moteur, reference=None,
     for debut in range(0, len(tuiles), lot_images):
         images, normalisees = [], []
         for tuile in tuiles[debut:debut + lot_images]:
-            image = source.region(tuile.x, tuile.y, tuile.cote, tuile.cote)
+            image = tuilage.lire(source, tuile)
             if reference is not None:
                 he, max_c = reference
                 image, applique = coloration.normaliser(image, he, max_c)

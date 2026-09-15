@@ -1,0 +1,182 @@
+{
+  "par_centre": {
+    "0": {
+      "lames": [
+        "patient_004_node_4",
+        "patient_016_node_1",
+        "patient_017_node_1"
+      ],
+      "n": 240,
+      "non_transformees_ref": 41,
+      "non_transformees_centre": 41,
+      "brut": {
+        "part_signalee": 0.0042,
+        "ic95": [
+          0.0007,
+          0.0232
+        ],
+        "mediane": 0.0762,
+        "signalees": 1,
+        "n": 240
+      },
+      "vers_ref": {
+        "part_signalee": 0.0625,
+        "ic95": [
+          0.0382,
+          0.1005
+        ],
+        "mediane": 0.1032,
+        "signalees": 15,
+        "n": 240
+      },
+      "vers_centre_0": {
+        "part_signalee": 0.2667,
+        "ic95": [
+          0.2147,
+          0.326
+        ],
+        "mediane": 0.2615,
+        "signalees": 64,
+        "n": 240
+      }
+    },
+    "1": {
+      "lames": [
+        "patient_024_node_1"
+      ],
+      "n": 80,
+      "non_transformees_ref": 0,
+      "non_transformees_centre": 0,
+      "brut": {
+        "part_signalee": 0.0375,
+        "ic95": [
+          0.0128,
+          0.1045
+        ],
+        "mediane": 0.0901,
+        "signalees": 3,
+        "n": 80
+      },
+      "vers_ref": {
+        "part_signalee": 0.0125,
+        "ic95": [
+          0.0022,
+          0.0675
+        ],
+        "mediane": 0.0454,
+        "signalees": 1,
+        "n": 80
+      },
+      "vers_centre_0": {
+        "part_signalee": 0.0625,
+        "ic95": [
+          0.027,
+          0.1381
+        ],
+        "mediane": 0.0976,
+        "signalees": 5,
+        "n": 80
+      }
+    },
+    "3": {
+      "lames": [
+        "patient_068_node_1",
+        "patient_072_node_0"
+      ],
+      "n": 160,
+      "non_transformees_ref": 10,
+      "non_transformees_centre": 10,
+      "brut": {
+        "part_signalee": 0.0,
+        "ic95": [
+          0.0,
+          0.0234
+        ],
+        "mediane": 0.0421,
+        "signalees": 0,
+        "n": 160
+      },
+      "vers_ref": {
+        "part_signalee": 0.0312,
+        "ic95": [
+          0.0134,
+          0.0711
+        ],
+        "mediane": 0.0558,
+        "signalees": 5,
+        "n": 160
+      },
+      "vers_centre_0": {
+        "part_signalee": 0.15,
+        "ic95": [
+          0.1029,
+          0.2135
+        ],
+        "mediane": 0.1609,
+        "signalees": 24,
+        "n": 160
+      }
+    },
+    "4": {
+      "lames": [
+        "patient_086_node_0"
+      ],
+      "n": 80,
+      "non_transformees_ref": 10,
+      "non_transformees_centre": 10,
+      "brut": {
+        "part_signalee": 0.025,
+        "ic95": [
+          0.0069,
+          0.0866
+        ],
+        "mediane": 0.0294,
+        "signalees": 2,
+        "n": 80
+      },
+      "vers_ref": {
+        "part_signalee": 0.025,
+        "ic95": [
+          0.0069,
+          0.0866
+        ],
+        "mediane": 0.0969,
+        "signalees": 2,
+        "n": 80
+      },
+      "vers_centre_0": {
+        "part_signalee": 0.0125,
+        "ic95": [
+          0.0022,
+          0.0675
+        ],
+        "mediane": 0.1169,
+        "signalees": 1,
+        "n": 80
+      }
+    }
+  },
+  "dispersion": {
+    "brut": {
+      "min": 0.0,
+      "max": 0.0375,
+      "etendue": 0.0375,
+      "ecart_type": 0.0153
+    },
+    "vers_ref": {
+      "min": 0.0125,
+      "max": 0.0625,
+      "etendue": 0.05,
+      "ecart_type": 0.0184
+    },
+    "vers_centre_0": {
+      "min": 0.0125,
+      "max": 0.2667,
+      "etendue": 0.2542,
+      "ecart_type": 0.0965
+    }
+  },
+  "cible": "0",
+  "seuil": 0.5,
+  "tta": true
+}

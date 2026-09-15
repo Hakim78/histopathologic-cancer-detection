@@ -35,19 +35,97 @@ VARIANCE_FLOU_MIN = 100.0
 COUVERTURE_LAME_MIN = 0.02
 
 
+# Resolution des patches d'entrainement. PatchCamelyon est extrait de CAMELYON16 au
+# niveau 2 de la pyramide, « 96 x 96 pixels @ 10x magnification », soit 0,972 micron par
+# pixel (Veeling et al., MICCAI 2018, arXiv 1806.03962, section 3.1). Une tuile de 96 px
+# y couvre 87 a 93 microns selon le centre d'origine des lames.
+#
+# Lire une lame au niveau 0 (0,25 micron par pixel sur CAMELYON17) montre donc au modele
+# un champ quatre fois trop etroit. Mesure le 28 aout 2026 sur 1 280 tuiles de ganglion
+# sain : 65,9 % de fausses alertes au niveau 0, 1,4 % au grossissement d'entrainement,
+# sans changement distinguable de sensibilite (McNemar p = 0,09 sur 52 lesions).
+MPP_ENTRAINEMENT = 0.972
+
+# Au-dela de cet ecart relatif entre l'echelle de lecture obtenue et celle de
+# l'entrainement, on le signale : le facteur est entier, il ne peut pas tout rattraper.
+ECART_GROSSISSEMENT_MAX = 0.25
+
+
+def facteur_lecture(source):
+    """Sous-echantillonnage qui ramene une tuile au grossissement d'entrainement.
+
+    Retourne (facteur, motif). `motif` n'est renseigne que si l'echelle de lecture n'a
+    pas pu etre rattachee a celle de l'entrainement : il est destine aux alertes.
+
+    Un dossier de tuiles deja decoupees (`echelle_fixe`) est lu tel quel : ses tuiles
+    sont au format du modele par construction, et rien ne permet de les reechantillonner.
+    """
+    if getattr(source, 'echelle_fixe', False):
+        return 1, None
+    mpp = getattr(source, 'microns_par_pixel', None)
+    if not mpp:
+        return 1, ("Échelle physique inconnue : lecture au niveau 0, sans garantie de "
+                   "correspondre au grossissement d'entraînement. Sur du ganglion réel, "
+                   "cette lecture a produit 65,9 % de fausses alertes contre 1,4 % au "
+                   "bon grossissement.")
+    facteur = max(1, round(MPP_ENTRAINEMENT / mpp))
+    ecart = abs(mpp * facteur - MPP_ENTRAINEMENT) / MPP_ENTRAINEMENT
+    if ecart > ECART_GROSSISSEMENT_MAX:
+        return facteur, (f"Échelle de lecture {mpp * facteur:.3f} micron/pixel, a "
+                         f"{ecart:.0%} de celle de l'entraînement ({MPP_ENTRAINEMENT}). "
+                         "Le modèle voit un champ qu'il n'a pas appris.")
+    return facteur, None
+
+
+def reduire(image, facteur):
+    """Sous-echantillonne par moyenne de blocs.
+
+    C'est ce que fait un scanner en construisant sa pyramide. Prelever un pixel sur N
+    produirait du crenelage, et une interpolation bilineaire adoucirait les noyaux.
+    """
+    if facteur <= 1:
+        return image
+    hauteur = image.shape[0] // facteur * facteur
+    largeur = image.shape[1] // facteur * facteur
+    bloc = image[:hauteur, :largeur].astype(np.float32).reshape(
+        hauteur // facteur, facteur, largeur // facteur, facteur, -1)
+    return bloc.mean(axis=(1, 3)).astype(np.uint8)
+
+
+def lire(source, tuile):
+    """Image d'une tuile telle que le modele doit la voir.
+
+    La tuile porte son cote au niveau 0 et son facteur ; on lit la region entiere puis on
+    la ramene au cote du modele. Tout lecteur de tuile destine a l'inference doit passer
+    par ici, sinon il alimente le modele a un grossissement qui n'est pas le sien.
+    """
+    image = source.region(tuile.x, tuile.y, tuile.cote, tuile.cote)
+    return reduire(image, tuile.facteur)
+
+
 @dataclass
 class Tuile:
-    """Une tuile retenue, avec sa position absolue sur la lame."""
+    """Une tuile retenue, avec sa position absolue sur la lame.
+
+    `cote` et les coordonnees sont au niveau 0 de la lame : c'est en pixels de lame que
+    se mesurent les tailles de lesion. `facteur` dit de combien la tuile est reduite
+    avant d'entrer dans le modele ; `cote_modele` est le cote qu'il recoit.
+    """
     x: int
     y: int
     cote: int
     part_tissu: float
     variance_laplacien: float = 0.0
     floue: bool = False
+    facteur: int = 1
 
     @property
     def centre(self):
         return self.x + self.cote // 2, self.y + self.cote // 2
+
+    @property
+    def cote_modele(self):
+        return self.cote // self.facteur
 
 
 @dataclass
@@ -59,6 +137,9 @@ class RapportTuilage:
     tuiles_floues: int = 0
     couverture_tissulaire: float = 0.0
     seuil_saturation: float = 0.0
+    facteur_lecture: int = 1
+    mpp_lecture: float = None
+    cote_niveau0: int = 0
     alertes: list = field(default_factory=list)
 
     def resume(self):
@@ -69,6 +150,10 @@ class RapportTuilage:
             'tuiles_floues': self.tuiles_floues,
             'couverture_tissulaire': round(self.couverture_tissulaire, 4),
             'seuil_saturation': round(self.seuil_saturation, 2),
+            'facteur_lecture': self.facteur_lecture,
+            'mpp_lecture': self.mpp_lecture,
+            'mpp_entrainement': MPP_ENTRAINEMENT,
+            'cote_niveau0': self.cote_niveau0,
             'alertes': list(self.alertes),
         }
 
@@ -130,7 +215,7 @@ def masque_tissu(image_rgb, seuil=None):
 
 
 def tuiler(source, cote=96, pas=None, part_tissu_min=PART_TISSU_MIN,
-           controler_flou=True, cote_vignette=2048, maximum=None):
+           controler_flou=True, cote_vignette=2048, maximum=None, facteur=None):
     """Decoupe une lame en tuiles et ne retient que celles qui portent du tissu.
 
     Le masque de tissu est calcule UNE FOIS sur la vignette de la lame entiere, puis
@@ -140,8 +225,27 @@ def tuiler(source, cote=96, pas=None, part_tissu_min=PART_TISSU_MIN,
 
     Retourne (liste de Tuile, RapportTuilage).
     """
-    pas = pas or cote
     rapport = RapportTuilage()
+
+    # `cote` est le cote attendu par le modele. Sur la lame, chaque tuile est lue plus
+    # grande d'un facteur qui ramene son champ de vision au grossissement d'entrainement,
+    # puis reduite a la lecture (voir `lire`). Les coordonnees et le cote portes par les
+    # tuiles sont ceux du niveau 0 : c'est en pixels de lame que se mesurent les tailles.
+    # `pas` s'exprime dans l'unite de `cote` et suit le meme facteur.
+    facteur_derive, motif = facteur_lecture(source)
+    if facteur is None:
+        facteur = facteur_derive
+    else:
+        motif = None            # facteur impose par un audit : l'appelant sait ce qu'il fait
+    cote_modele = cote
+    cote = cote * facteur
+    pas = (pas or cote_modele) * facteur
+    rapport.facteur_lecture = facteur
+    rapport.cote_niveau0 = cote
+    mpp = getattr(source, 'microns_par_pixel', None)
+    rapport.mpp_lecture = round(mpp * facteur, 4) if mpp else None
+    if motif:
+        rapport.alertes.append(motif)
 
     vignette = source.vignette(cote_vignette)
     masque, seuil = masque_tissu(vignette)
@@ -151,8 +255,8 @@ def tuiler(source, cote=96, pas=None, part_tissu_min=PART_TISSU_MIN,
     if rapport.couverture_tissulaire < COUVERTURE_LAME_MIN:
         rapport.alertes.append(
             f"Couverture tissulaire de {rapport.couverture_tissulaire:.1%} seulement. "
-            "Lame quasi vide, mal cadree, ou numerisation incomplete : a verifier avant "
-            "toute interpretation."
+            "Lame quasi vide, mal cadree, ou numérisation incomplète : a vérifier avant "
+            "toute interprétation."
         )
 
     facteur_x = masque.shape[1] / source.largeur
@@ -194,10 +298,12 @@ def tuiler(source, cote=96, pas=None, part_tissu_min=PART_TISSU_MIN,
     tuiles = []
     for indice_y, indice_x in retenues:
         tuile = Tuile(x=int(origines_x[indice_x]), y=int(origines_y[indice_y]),
-                      cote=cote, part_tissu=float(parts[indice_y, indice_x]))
+                      cote=cote, part_tissu=float(parts[indice_y, indice_x]),
+                      facteur=facteur)
 
         if controler_flou:
-            image = source.region(tuile.x, tuile.y, cote, cote)
+            # Le flou se juge sur l'image que le modele verra, pas sur la region brute.
+            image = lire(source, tuile)
             tuile.variance_laplacien = _variance_laplacien(image)
             tuile.floue = tuile.variance_laplacien < VARIANCE_FLOU_MIN
             if tuile.floue:
@@ -210,20 +316,20 @@ def tuiler(source, cote=96, pas=None, part_tissu_min=PART_TISSU_MIN,
     if tronquee:
         # Un plafond silencieux se lit comme une couverture complete. Il doit se voir.
         rapport.alertes.append(
-            f"Analyse limitee aux {maximum} premieres tuiles porteuses de tissu, "
+            f"Analyse limitee aux {maximum} premières tuiles porteuses de tissu, "
             f"sur {rapport.tuiles_examinees - rapport.tuiles_sans_tissu} disponibles. "
-            "La lame n'a pas ete couverte en entier."
+            "La lame n'a pas été couverte en entier."
         )
 
     if rapport.tuiles_retenues == 0:
         rapport.alertes.append(
-            "Aucune tuile retenue. Image inexploitable en l'etat : rescan a demander."
+            "Aucune tuile retenue. Image inexploitable en l'état : rescan a demander."
         )
     elif rapport.tuiles_floues > 0.3 * rapport.tuiles_retenues:
         rapport.alertes.append(
             f"{rapport.tuiles_floues} tuiles floues sur {rapport.tuiles_retenues} "
             f"({rapport.tuiles_floues / rapport.tuiles_retenues:.0%}). Mise au point "
-            "douteuse : les predictions sur cette lame sont a considerer avec reserve."
+            "douteuse : les predictions sur cette lame sont a considérer avec réservé."
         )
 
     return tuiles, rapport

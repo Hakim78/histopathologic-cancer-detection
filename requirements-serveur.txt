@@ -1,0 +1,24 @@
+# Dependances du SERVEUR seul, distinctes de celles de l'entrainement.
+#
+# requirements.txt embarque matplotlib, seaborn, plotly, scikit-learn, pandas et
+# albumentations : necessaires pour entrainer et produire les figures, inutiles pour
+# lire une lame. Les installer dans l'image de deploiement ajouterait plusieurs
+# gigaoctets et autant de surface d'attaque, pour du code qui ne s'executera jamais.
+
+torch>=2.0.0
+timm>=0.9.0
+numpy>=1.24.0
+Pillow>=9.0.0
+tifffile>=2023.7.10
+
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.0.0
+
+# Lecture des lames de scanner. openslide-bin fournit la bibliotheque systeme.
+openslide-python>=1.3.0
+openslide-bin>=4.0.0
+
+# Lecture du code present sur l'etiquette. Variante headless : la version complete
+# tire un environnement graphique dont un serveur n'a aucun usage.
+opencv-python-headless>=4.8.0

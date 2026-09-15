@@ -1,0 +1,92 @@
+{
+  "date": "2026-08-28",
+  "jeu": "CAMELYON17, 16 lames itc annotees au pixel, effectif complet",
+  "lesions": 54,
+  "toutes_sous_0_2_mm": true,
+  "taille_mediane_um": 54.6,
+  "taille_min_um": 7.6,
+  "taille_max_um": 169.9,
+  "protocole": "tuiles centrees sur les lesions annotees, 80 negatives par lame de la MEME lame, TTA x5, seuil 0,50",
+  "facteur_4_entrainement": {
+    "mpp_effectif": 0.972,
+    "champ_um": 96.0,
+    "sensibilite": 0.685,
+    "ic95": [
+      0.553,
+      0.793
+    ],
+    "detectees": 37,
+    "n": 54,
+    "sensibilite_tuile": 0.649,
+    "ic95_tuile": [
+      0.57,
+      0.721
+    ],
+    "n_tuiles": 151,
+    "fausses_alertes": 0.014,
+    "ic95_fa": [
+      0.009,
+      0.022
+    ],
+    "n_negatives": 1280
+  },
+  "facteur_1_niveau_0": {
+    "mpp_effectif": 0.243,
+    "champ_um": 24.0,
+    "sensibilite": 0.808,
+    "ic95": [
+      0.681,
+      0.892
+    ],
+    "detectees": 42,
+    "n": 52,
+    "fausses_alertes": 0.659,
+    "ic95_fa": [
+      0.632,
+      0.685
+    ],
+    "n_negatives": 1200
+  },
+  "mcnemar_apparie": {
+    "b_niveau0_seul": 10,
+    "c_facteur4_seul": 3,
+    "discordants": 13,
+    "p": 0.0923,
+    "conclusion": "La difference de SENSIBILITE entre les deux grossissements n est PAS etablie."
+  },
+  "gradient": {
+    "0.00-0.05mm": [
+      12,
+      24
+    ],
+    "0.05-0.10mm": [
+      15,
+      20
+    ],
+    "0.10-0.15mm": [
+      6,
+      6
+    ],
+    "0.15-0.20mm": [
+      4,
+      4
+    ],
+    "lecture": "Degradation progressive, pas une falaise. Detection complete au-dela de 0,10 mm."
+  },
+  "evolution_avec_effectif": {
+    "9": 1.0,
+    "19": 0.737,
+    "34": 0.735,
+    "52": 0.673,
+    "54": 0.685,
+    "lecture": "Le 100 % initial etait un artefact d effectif faible."
+  },
+  "resultat_robuste": "Fausses alertes 1,4 % [0,9 ; 2,2] au grossissement d entrainement contre 65,9 % [63,2 ; 68,5] au niveau 0, sur plus de 1200 negatives, intervalles disjoints.",
+  "limites": [
+    "Tuiles CENTREES sur les lesions annotees : cas le plus favorable, ne mesure pas ce que le balayage trouve.",
+    "Le balayage en deux passes garantit 0,2 mm ; la lesion mediane fait 0,0546 mm.",
+    "Negatives issues des memes lames : taux non transposable a une lame entiere.",
+    "Sept lesions manquees aux deux grossissements, dont QUATRE sur la seule lame patient_068_node_1 : piste d un artefact de lame, pas de taille.",
+    "Non comparable au 44,4 % de van Dooijeweert et al. 2024 : protocole lame entiere contre tuile centree."
+  ]
+}

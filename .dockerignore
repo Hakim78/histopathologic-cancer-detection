@@ -1,0 +1,37 @@
+# Tout ce qui ne doit pas entrer dans une couche d'image.
+
+# Donnees de patients et lames : jamais dans une image, qui se copie et se pousse.
+donnees/
+lames_demo/
+exemple_image/
+kaggle_v2/
+*.svs
+*.ndpi
+*.mrxs
+
+# Poids : montes a l'execution, pas empaquetes.
+*.pth
+*.pt
+*.ckpt
+
+# Journal d'audit : etat d'execution, propre a chaque installation.
+journal/
+
+# Materiel de tiers et documents personnels.
+etude_paige/
+owkin/
+memoire*.pdf
+rules_school_exemple_memoire/
+
+# Artefacts.
+.git/
+__pycache__/
+*.pyc
+node_modules/
+export/
+regen_*/
+figures_v1_archive/
+memoire_annexes/
+dist/
+.venv/
+venv/

@@ -3,10 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pathos Pro — aide au diagnostic</title>
+<title>Pathos Pro · aide au diagnostic</title>
 <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
+
+<!-- Ecran de chargement : le temps que le modele et les dossiers repondent, l'ecran
+     dit ce qu'il attend au lieu de rester vide. Reutilise entre l'accueil et la
+     liste de travail, puis disparait. -->
+<div id="splash" role="status" aria-live="polite">
+  <div class="splash-carte">
+    <div class="splash-marque">Pathos<span>Pro</span></div>
+    <div class="splash-barre"><span></span></div>
+    <p id="splash-message">Chargement du modèle et des dossiers…</p>
+  </div>
+</div>
+<!-- Barre fine en haut de page pendant une analyse : visible depuis n'importe quel
+     onglet, sans rien masquer. -->
+<div id="barre-progression" hidden></div>
 
 <!-- Ecran d'accueil. Le logiciel ne s'ouvrait pas, il tombait sur une lame. Cet
      ecran donne le contexte une fois : qui signe, ce qu'il y a a lire, quel modele
@@ -14,20 +28,20 @@
 <div id="accueil">
   <div class="accueil-carte">
     <h1>Pathos&nbsp;Pro</h1>
-    <p class="accueil-sous-titre">Aide a la detection de metastases ganglionnaires</p>
+    <p class="accueil-sous-titre">Aide à la détection de métastases ganglionnaires</p>
 
     <dl class="accueil-chiffres">
-      <div><dt>Cas</dt><dd id="accueil-cas">—</dd></div>
-      <div><dt>Lames</dt><dd id="accueil-lames">—</dd></div>
-      <div><dt>Cas incomplets</dt><dd id="accueil-incomplets">—</dd></div>
+      <div><dt>Cas</dt><dd id="accueil-cas">…</dd></div>
+      <div><dt>Lames</dt><dd id="accueil-lames">…</dd></div>
+      <div><dt>Cas incomplets</dt><dd id="accueil-incomplets">…</dd></div>
     </dl>
 
     <!-- La declaration du praticien n'est pas un controle d'acces : tout tourne en
          local. C'est ce qui rend le journal exploitable sur un poste partage. -->
     <form id="accueil-session" autocomplete="off">
-      <label>Praticien qui signera les decisions
+      <label>Praticien qui signera les décisions
         <input id="accueil-operateur" type="text" required minlength="2"
-               placeholder="Nom et prenom">
+               placeholder="Nom et prénom">
       </label>
       <label>Fonction <span class="facultatif">facultatif</span>
         <input id="accueil-fonction" type="text" placeholder="Pathologiste, interne…">
@@ -36,8 +50,8 @@
       <button type="submit" class="primaire">Ouvrir la session</button>
     </form>
 
-    <p class="accueil-modele" id="accueil-modele">—</p>
-    <p class="accueil-usage" id="accueil-usage">—</p>
+    <p class="accueil-modele" id="accueil-modele">…</p>
+    <p class="accueil-usage" id="accueil-usage">…</p>
   </div>
 </div>
 
@@ -51,17 +65,18 @@
     <nav id="vues">
       <button data-vue="tableau" title="Liste des cas">Cas</button>
       <button data-vue="lame" class="actif" title="Lame ouverte">Lame</button>
-      <button data-vue="reglages" title="Profil du laboratoire">Reglages</button>
+      <button data-vue="reglages" title="Profil du laboratoire">Réglages</button>
     </nav>
     <span id="fil-ariane">aucune lame ouverte</span>
   </div>
   <div class="navigation-lames">
-    <button id="lame-precedente" title="Lame precedente">&lsaquo;</button>
-    <span id="position-lame">—</span>
+    <button id="lame-precedente" title="Lame précédente">&lsaquo;</button>
+    <span id="position-lame">…</span>
     <button id="lame-suivante" title="Lame suivante">&rsaquo;</button>
   </div>
   <div class="operateur">
-    <span id="etat-modele" class="pastille" title="Etat du modele">modele</span>
+    <span id="etat-modele" class="pastille" title="État du modèle">modèle</span>
+    <span id="etat-lame-entiere" class="pastille neutre" title="Branche lame entière">lame entière : …</span>
     <button id="bouton-aide" title="Raccourcis et mentions">?</button>
   </div>
 </header>
@@ -72,31 +87,25 @@
   <aside id="colonne-gauche">
 
     <section class="bloc">
-      <h2>Liste de travail</h2>
+      <!-- Deux entrees pour une lame : le scanner la depose dans le dossier surveille,
+           ou le praticien l'ouvre depuis un disque. La seconde ne copie rien. -->
+      <div class="bloc-entete">
+        <h2>Liste de travail</h2>
+        <button id="bouton-ouvrir" type="button" title="Ouvrir une lame depuis un disque de ce poste (Ctrl+O)">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.2l1.6 1.6H13a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 13 13.6H3a1.5 1.5 0 0 1-1.5-1.5v-8.6Z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          Ouvrir…
+        </button>
+      </div>
+      <!-- Une lame deposee par le scanner apparait ici sans rechargement : la
+           surveillance du dossier de travail la signale quand son ecriture est finie. -->
+      <p id="arrivees-note" class="note" hidden></p>
       <ul id="liste-lames" class="liste-travail"></ul>
     </section>
 
-    <!-- L'etiquette rattache l'image au verre reste au laboratoire. Repliee par
-         defaut : elle porte parfois des mentions manuscrites identifiantes. -->
-    <section class="bloc" id="bloc-etiquette">
-      <h2>Etiquette de la lame</h2>
-      <!-- Etat vide EXPLICITE. Masquer le bloc quand le fichier ne porte pas
-           d'etiquette se lit comme une panne : l'utilisateur cherche une fonction
-           qu'il croit cassee. Mieux vaut dire pourquoi il n'y a rien. -->
-      <p class="vide" id="etiquette-absente">
-        Ce fichier ne porte pas d'image d'etiquette. Les dossiers de tuiles et les
-        TIFF simples n'en embarquent pas : seule une lame de scanner
-        (<code>.svs</code>, <code>.ndpi</code>, <code>.mrxs</code>) contient la photo
-        de l'etiquette physique et son code.
-      </p>
-      <div id="etiquette-onglets" class="onglets-etiquette"></div>
-      <img id="etiquette-image" alt="Etiquette de la lame" hidden>
-      <p id="etiquette-code" class="note" hidden></p>
-      <p id="etiquette-avertissement" class="note avertissement"></p>
-      <button id="bouton-detacher" class="lien">Detacher dans une fenetre</button>
-    </section>
-
-    <section class="bloc">
+    <!-- Les couches et leur opacite viennent AVANT l'etiquette : ce sont les
+         reglages d'affichage qu'on touche pendant la lecture, ils doivent rester
+         visibles sans faire defiler la colonne. -->
+    <section class="bloc" id="bloc-couches">
       <h2>Couches</h2>
       <ul id="liste-couches" class="liste-couches">
         <li>
@@ -105,24 +114,44 @@
         </li>
         <li>
           <label><input type="checkbox" id="couche-incertain" checked>
-            <span class="pastille-couleur" style="background:#e0a020"></span> A relire</label>
+            <span class="pastille-couleur" style="background:#e0a020"></span> À relire</label>
         </li>
       </ul>
       <label class="curseur">
-        Opacite des couches
+        Opacité des couches
         <input type="range" id="opacite-couches" min="0" max="1" step="0.05" value="0.5">
         <output id="valeur-opacite">0,50</output>
       </label>
-      <p class="note">Opacite effective = opacite de couche &times; opacite de classe.</p>
+      <p class="note">Opacité effective = opacité de couche &times; opacité de classe.</p>
+    </section>
+
+    <!-- L'etiquette rattache l'image au verre reste au laboratoire. Repliee par
+         defaut : elle porte parfois des mentions manuscrites identifiantes. -->
+    <section class="bloc" id="bloc-etiquette">
+      <h2>Étiquette de la lame</h2>
+      <!-- Etat vide EXPLICITE. Masquer le bloc quand le fichier ne porte pas
+           d'etiquette se lit comme une panne : l'utilisateur cherche une fonction
+           qu'il croit cassee. Mieux vaut dire pourquoi il n'y a rien. -->
+      <p class="vide" id="etiquette-absente">
+        Ce fichier ne porte pas d'image d'étiquette. Les dossiers de tuiles et les
+        TIFF simples n'en embarquent pas : seule une lame de scanner
+        (<code>.svs</code>, <code>.ndpi</code>, <code>.mrxs</code>) contient la photo
+        de l'étiquette physique et son code.
+      </p>
+      <div id="etiquette-onglets" class="onglets-etiquette"></div>
+      <img id="etiquette-image" alt="Étiquette de la lame" hidden>
+      <p id="etiquette-code" class="note" hidden></p>
+      <p id="etiquette-avertissement" class="note avertissement"></p>
+      <button id="bouton-detacher" class="lien">Détacher dans une fenêtre</button>
     </section>
 
     <section class="bloc">
       <h2>Mesures</h2>
       <dl id="mesures" class="mesures">
-        <dt>Tuiles analysees</dt><dd id="m-tuiles">—</dd>
-        <dt>Signalees a relire</dt><dd id="m-relire">—</dd>
-        <dt>Duree par tuile</dt><dd id="m-duree">—</dd>
-        <dt>Normalisation</dt><dd id="m-coloration">—</dd>
+        <dt>Tuiles analysées</dt><dd id="m-tuiles">…</dd>
+        <dt>Signalées à relire</dt><dd id="m-relire">…</dd>
+        <dt>Durée par tuile</dt><dd id="m-duree">…</dd>
+        <dt>Normalisation</dt><dd id="m-coloration">…</dd>
       </dl>
     </section>
 
@@ -142,9 +171,9 @@
     <!-- Filtres en pastilles retirables : l'etat du filtrage se lit d'un coup d'oeil
          et se defait d'un clic, au lieu d'etre cache dans un menu deroulant. -->
     <div id="filtres-cas">
-      <button class="filtre" data-filtre="a_lire">A lire</button>
+      <button class="filtre" data-filtre="a_lire">À lire</button>
       <button class="filtre" data-filtre="en_cours">En cours</button>
-      <button class="filtre" data-filtre="signe">Validees</button>
+      <button class="filtre" data-filtre="signe">Validées</button>
       <button class="filtre" data-filtre="incomplet">Incomplets</button>
       <span id="filtres-compte"></span>
     </div>
@@ -154,10 +183,10 @@
           <!-- Colonne IA distincte du statut, convention Paige : l'etat du
                traitement automatique et l'etat du travail humain ne sont pas la
                meme information et ne doivent pas se confondre. -->
-          <th class="colonne-ia" title="Etat de l'analyse">IA</th>
+          <th class="colonne-ia" title="État de l'analyse">IA</th>
           <th data-tri="identifiant">Cas</th>
           <th data-tri="tissu">Tissu</th>
-          <th data-tri="prelevement">Prelevement</th>
+          <th data-tri="prelevement">Prélèvement</th>
           <th data-tri="colorations">Colorations</th>
           <th data-tri="lames">Lames</th>
           <th data-tri="statut">Statut</th>
@@ -173,10 +202,10 @@
        absente le dit ; elle ne disparait pas. -->
   <aside id="tiroir-lames" hidden>
     <header>
-      <strong id="tiroir-cas">—</strong>
+      <strong id="tiroir-cas">…</strong>
       <button id="tiroir-fermer" title="Fermer">&times;</button>
     </header>
-    <p class="tiroir-compte" id="tiroir-compte">—</p>
+    <p class="tiroir-compte" id="tiroir-compte">…</p>
     <div id="tiroir-contenu"></div>
     <button id="tiroir-ouvrir" class="primaire">Ouvrir la lame</button>
   </aside>
@@ -185,10 +214,28 @@
   <section id="zone-image">
     <div id="visionneuse">
       <canvas id="toile"></canvas>
+      <!-- Voile d'ouverture de lame : le temps que la premiere region arrive. -->
+      <div id="chargement-lame" hidden>
+        <div class="anneau"></div>
+        <span>Ouverture de la lame…</span>
+      </div>
+      <!-- Legende posee SUR l'image : la heatmap est dessinee quel que soit l'onglet
+           actif, sa legende doit donc l'etre aussi (exigence de la notice Ibex). -->
+      <div id="legende-image" hidden>
+        <span id="legende-image-titre">Probabilité de métastase</span>
+        <span class="legende-image-degrade"></span>
+        <span class="legende-image-bornes"><span>0</span><span>0,5</span><span>1</span></span>
+      </div>
+
+      <!-- Repli de la liste de travail. Pendant la lecture, la zone image remonte
+           au-dessus du plancher de 74 % mesure chez QuPath, ASAP et HistomicsUI.
+           Cible en bord d'ecran : loi de Fitts, surface quasi infinie. -->
+      <button id="replier-liste" title="Replier la liste de travail (B)"
+              aria-label="Replier la liste de travail" aria-pressed="false">&#10216;</button>
 
       <!-- Vignette de lame entiere, avec rectangle de champ de vue.
            Present dans 6 visionneuses sur 6 : l'element le plus universel. -->
-      <div id="minimap" title="Cliquer pour se deplacer">
+      <div id="minimap" title="Cliquer pour se déplacer">
         <img id="minimap-image" alt="Vue d'ensemble de la lame">
         <div id="minimap-cadre"></div>
       </div>
@@ -225,7 +272,7 @@
            chercher un bouton ; la convention est celle de FullFocus. -->
       <div id="outils-vue">
         <button id="outil-mesure" data-outil="mesure" title="Mesurer (M)">Mesurer</button>
-        <button id="outil-point" data-outil="point" title="Point d'interet (P)">Point</button>
+        <button id="outil-point" data-outil="point" title="Point d'intérêt (P)">Point</button>
         <button id="outil-note" data-outil="note" title="Note (N)">Note</button>
         <button id="outil-capture" title="Capture du champ (E)">Capture</button>
         <button id="outil-grille" title="Grille de couverture (G)">Grille</button>
@@ -234,9 +281,9 @@
       </div>
 
       <div id="barre-bas">
-        <div id="echelle"><span id="echelle-trait"></span><span id="echelle-texte">—</span></div>
+        <div id="echelle"><span id="echelle-trait"></span><span id="echelle-texte"></span></div>
         <div id="paliers-zoom"></div>
-        <div id="lecture-curseur">—</div>
+        <div id="lecture-curseur"></div>
       </div>
     </div>
   </section>
@@ -249,6 +296,78 @@
       <span id="reglages-empreinte" class="note"></span>
     </div>
 
+    <!-- Modeles et moteurs : ce qui tourne sur ce poste, branche par branche.
+         L'operateur doit savoir quel modele juge ses lames et dans quel mode, sans
+         le deduire. La branche fragment tourne ici ; la branche lame entiere depend
+         d'un modele de fondation sous licence et se configure explicitement. -->
+    <section id="moteurs">
+      <h3>Modèles et moteurs</h3>
+      <p class="note">Deux lectures indépendantes de la même lame. La première tourne
+        sur ce poste, sans carte graphique. La seconde dépend d'un modèle de fondation
+        sous licence : elle se déclare ici, pour l'établissement.</p>
+      <div class="moteurs-grille">
+        <article class="moteur" id="moteur-fragment">
+          <header>
+            <span class="moteur-nom">Branche fragment</span>
+            <span class="moteur-etat" id="fragment-etat">…</span>
+          </header>
+          <dl class="mesures" id="fragment-details"></dl>
+        </article>
+
+        <article class="moteur" id="moteur-lame">
+          <header>
+            <span class="moteur-nom">Branche lame entière</span>
+            <span class="moteur-etat" id="lame-etat">…</span>
+          </header>
+          <dl class="mesures" id="lame-details"></dl>
+          <form id="form-moteurs">
+            <div class="modes-moteur">
+              <label><input type="radio" name="mode-lame" value="desactivee"> Désactivée
+                <span>aucun verdict de lame ; la branche fragment reste complète</span></label>
+              <label><input type="radio" name="mode-lame" value="representations"> Représentations déposées
+                <span>fichiers <code>_uni.npy</code> calculés en amont, à côté de chaque lame</span></label>
+              <label><input type="radio" name="mode-lame" value="distant"> Serveur de représentations
+                <span>machine équipée du laboratoire ; déclaré, non connecté dans cette version</span></label>
+            </div>
+            <label id="champ-serveur" hidden>Adresse du serveur
+              <input id="serveur-representations" type="url" placeholder="https://…"></label>
+            <label class="licence"><input type="checkbox" id="licence-uni">
+              <span>J'accepte, pour cet établissement, les conditions de la licence UNI
+                (CC-BY-NC-SA 4.0, usage non commercial).</span></label>
+            <button type="submit" class="primaire">Enregistrer les moteurs</button>
+            <p id="moteurs-message" class="note"></p>
+          </form>
+        </article>
+
+        <article class="moteur" id="moteur-coloration">
+          <header>
+            <span class="moteur-nom">Normalisation de coloration</span>
+            <span class="moteur-etat ok" id="coloration-etat">active</span>
+          </header>
+          <dl class="mesures" id="coloration-details"></dl>
+          <p class="note">La matrice de coloration est estimée sur chaque lame, puis
+            la lame est ramenée à une référence commune avant inférence. Quand
+            l'estimation est instable, la normalisation est écartée et le compte rendu
+            le dit.</p>
+        </article>
+
+        <!-- Arrivee des lames : aucun scanner ne previent le logiciel. Le dossier de
+             travail est surveille, et une lame n'est declaree prete que lorsque sa
+             taille a cesse de bouger. -->
+        <article class="moteur" id="moteur-arrivee">
+          <header>
+            <span class="moteur-nom">Arrivée des lames</span>
+            <span class="moteur-etat" id="arrivee-etat">…</span>
+          </header>
+          <dl class="mesures" id="arrivee-details"></dl>
+          <p class="note">Le dossier de travail est surveillé en continu. Une lame
+            est déclarée prête quand sa taille n'a plus changé depuis trente secondes :
+            c'est une heuristique, aucun fabricant ne signale la fin d'un export. Le
+            dossier se change dans le profil, champ « Dossier surveillé ».</p>
+        </article>
+      </div>
+    </section>
+
     <form id="form-profil">
       <fieldset>
         <legend>Identification du site</legend>
@@ -256,12 +375,18 @@
         <label>Site <input id="p-site" type="text"></label>
         <label>Scanner <input id="p-scanner" type="text"></label>
         <label>Coloration de routine <input id="p-coloration" type="text"></label>
+        <label>Dossier surveillé
+          <input id="p-dossier-surveille" type="text"
+                 placeholder="Vide : dossier passé au lancement"></label>
+        <p class="note">Dossier où le scanner dépose ses lames. Renseigné, il remplace
+          le dossier passé au lancement, sans relancer le serveur. Il doit exister sur
+          ce poste.</p>
       </fieldset>
 
       <fieldset>
         <legend>Calibration locale</legend>
-        <p class="note">Ces valeurs decrivent VOTRE materiel. Les ajuster adapte
-          l'instrument au tissu qu'on lui presente.</p>
+        <p class="note">Ces valeurs décrivent VOTRE matériel. Les ajuster adapte
+          l'instrument au tissu qu'on lui présente.</p>
         <div id="champs-calibrables"></div>
       </fieldset>
 
@@ -272,10 +397,10 @@
     <!-- Les parametres verrouilles sont AFFICHES, pas absents. L'utilisateur doit
          savoir ce qui n'est pas negociable, et pourquoi. -->
     <section id="verrouilles">
-      <h3>Parametres verrouilles</h3>
-      <p class="note">Sous le reglement IVDR, modifier un seuil de decision est une
-        modification du dispositif : les performances publiees ne s'appliqueraient
-        plus. Ces valeurs sont affichees en lecture seule.</p>
+      <h3>Paramètres verrouillés</h3>
+      <p class="note">Sous le règlement IVDR, modifier un seuil de décision est une
+        modification du dispositif : les performances publiées ne s'appliqueraient
+        plus. Ces valeurs sont affichées en lecture seule.</p>
       <dl id="liste-verrouilles"></dl>
     </section>
   </section>
@@ -290,14 +415,15 @@
     <section class="bloc" id="bloc-activation">
       <h2>Assistance</h2>
       <p class="note">
-        Examinez la lame et arretez votre diagnostic <strong>avant</strong> d'activer
+        Examinez la lame et arrêtez votre diagnostic <strong>avant</strong> d'activer
         l'assistance. L'ordre inverse expose au biais d'ancrage.
       </p>
+      <p class="note moteurs-en-usage" id="activation-moteurs">…</p>
       <label class="choix-prealable">
         Mon impression avant assistance
         <select id="impression-prealable">
-          <option value="">—</option>
-          <option value="negatif">Negatif</option>
+          <option value="">Choisir…</option>
+          <option value="negatif">Négatif</option>
           <option value="positif">Positif</option>
           <option value="doute">Doute</option>
         </select>
@@ -310,9 +436,9 @@
          seulement en faisant defiler. Convention relevee chez nuclei.io, qui
          separe NucFinder, Action et Slide Annotation. -->
     <nav id="onglets" hidden>
-      <button data-onglet="resultat" class="actif">Resultat</button>
+      <button data-onglet="resultat" class="actif">Résultat</button>
       <button data-onglet="explication">Explication</button>
-      <button data-onglet="decision">Decision</button>
+      <button data-onglet="decision">Décision</button>
     </nav>
 
     <!-- Ce que voit le pathologiste en premier est une TAILLE et une CATEGORIE, pas
@@ -320,22 +446,22 @@
          et de la conduite a tenir ; un score de 0,95 ne lui dit rien.
          Convention observee chez Paige, qui n'affiche aucune probabilite nulle part. -->
     <section class="bloc" id="bloc-score" hidden>
-      <h2>Lesion la plus etendue</h2>
+      <h2>Lésion la plus étendue</h2>
       <div class="conclusion">
-        <span id="conclusion-titre">—</span>
-        <span id="conclusion-categorie" class="categorie">—</span>
+        <span id="conclusion-titre">…</span>
+        <span id="conclusion-categorie" class="categorie">…</span>
       </div>
-      <p class="note" id="conclusion-detail">—</p>
+      <p class="note" id="conclusion-detail">…</p>
       <p class="implication" id="conclusion-implication" hidden></p>
 
       <!-- La probabilite reste consultable : elle n'est pas fausse, elle est
            simplement inutilisable telle quelle par un praticien. On la relegue. -->
       <details class="repli">
-        <summary>Detail technique</summary>
+        <summary>Détail technique</summary>
         <dl class="mesures">
-          <dt>Probabilite maximale</dt><dd id="score-valeur">—</dd>
-          <dt>Seuil de decision</dt><dd>0,50</dd>
-          <dt>AUC, test verrouille</dt><dd>0,9979</dd>
+          <dt>Probabilité maximale</dt><dd id="score-valeur">…</dd>
+          <dt>Seuil de décision</dt><dd>0,50</dd>
+          <dt>AUC, test verrouillé</dt><dd>0,9979</dd>
         </dl>
         <p class="note">IC&nbsp;95&nbsp;% 0,9975–0,9982, n&nbsp;=&nbsp;33&nbsp;004.</p>
       </details>
@@ -345,8 +471,8 @@
          etiquette. Repris de nuclei.io : un praticien ne sait pas agir sur un 0,9997,
          il sait agir sur « le modele en jurerait ». -->
     <section class="bloc" id="bloc-confiance" hidden>
-      <h2>Ce que le modele affirme</h2>
-      <p class="note">Regroupement par degre d'affirmation. Cliquer une tuile la centre
+      <h2>Ce que le modèle affirme</h2>
+      <p class="note">Regroupement par degré d'affirmation. Cliquer une tuile la centre
         dans la vue.</p>
       <div id="galerie-confiance"></div>
     </section>
@@ -360,7 +486,7 @@
         <p id="verdict-probabilite" class="verdict-valeur"></p>
         <p id="verdict-methode" class="note"></p>
         <p id="verdict-performance" class="note"></p>
-        <h3 class="sous-titre">Tuiles decisives</h3>
+        <h3 class="sous-titre">Tuiles décisives</h3>
         <ul id="verdict-decisives" class="liste-decisives"></ul>
       </div>
       <div id="verdict-indisponible" hidden>
@@ -370,32 +496,32 @@
     </section>
 
     <section class="bloc" id="bloc-regions" hidden>
-      <h2>Regions</h2>
+      <h2>Régions</h2>
       <p class="note">Triees par taille&nbsp;: ce sont les seuils 0,2&nbsp;mm et
-        2&nbsp;mm qui decident du stade pN.</p>
+        2&nbsp;mm qui décident du stade pN.</p>
       <ul id="liste-regions" class="liste-regions"></ul>
     </section>
 
     <section class="bloc" id="bloc-affichage" hidden>
       <h2>Affichage</h2>
       <div class="modes">
-        <label><input type="radio" name="mode" value="heatmap" checked> Regions en evidence</label>
+        <label><input type="radio" name="mode" value="heatmap" checked> Régions en évidence</label>
         <label><input type="radio" name="mode" value="contours"> Contours</label>
         <label><input type="radio" name="mode" value="aucun"> Aucun</label>
       </div>
       <label class="bascule">
         <input type="checkbox" id="mode-attenuation" checked>
-        Attenuer hors des regions
+        Atténuer hors des régions
       </label>
       <p class="note">Le tissu retenu garde son aspect H&amp;E exact&nbsp;; le reste
-        s'efface. Aucune teinte ne se superpose a ce qui doit etre juge.</p>
-      <p class="raccourci">Touche <kbd>a</kbd> pour masquer et reafficher.</p>
+        s'efface. Aucune teinte ne se superposé à ce qui doit être juge.</p>
+      <p class="raccourci">Touche <kbd>a</kbd> pour masquer et réafficher.</p>
 
       <!-- Legende obligatoire : exigence de la notice Ibex. Chez eux la meme palette
            encode tantot une probabilite, tantot une classe. Sans legende nommant la
            couche active, bleu et rouge sont ambigus. -->
       <figure id="legende">
-        <figcaption id="legende-titre">Probabilite de metastase</figcaption>
+        <figcaption id="legende-titre">Probabilité de métastase</figcaption>
         <div id="legende-degrade"></div>
         <div class="legende-bornes"><span>0,00</span><span>0,50</span><span>1,00</span></div>
       </figure>
@@ -406,18 +532,32 @@
          n'affiche meme pas de score. C'est l'apport propre de ce projet, et il doit
          etre presente comme tel, jamais comme un standard existant. -->
     <section class="bloc" id="bloc-incertitude" hidden>
-      <h2>Incertitude du modele</h2>
+      <h2>Incertitude du modèle</h2>
       <dl class="mesures">
-        <dt>Tuiles mesurees</dt><dd id="i-mesurees">—</dd>
-        <dt>Signalees a relire</dt><dd id="i-signalees">—</dd>
-        <dt>Ecart-type median</dt><dd id="i-median">—</dd>
+        <dt>Tuiles mesurées</dt><dd id="i-mesurees">…</dd>
+        <dt>Signalées à relire</dt><dd id="i-signalees">…</dd>
+        <dt>Écart-type médian</dt><dd id="i-median">…</dd>
       </dl>
       <div id="tri-incertitude">
         <div class="tri-barre"><span id="tri-part"></span></div>
-        <p class="note" id="tri-lecture">—</p>
+        <p class="note" id="tri-lecture">…</p>
+      </div>
+      <!-- La mesure devient un geste : les tuiles signalees defilent, les plus
+           incertaines d'abord, chacune centree dans la vue avec son explication.
+           C'est le protocole mesure sur le test verrouille, transpose a l'ecran. -->
+      <button id="parcours-demarrer" class="primaire" hidden>Relire les tuiles signalées</button>
+      <div id="parcours-relecture" hidden>
+        <div class="parcours-tete">
+          <span id="parcours-position">…</span>
+          <span id="parcours-sigma">…</span>
+        </div>
+        <div class="parcours-boutons">
+          <button id="parcours-precedent">&#8249; Précédente</button>
+          <button id="parcours-suivant" class="primaire">Suivante &#8250;</button>
+        </div>
       </div>
       <p class="note">Le seuil de 0,017 est le 90<sup>e</sup> percentile mesure sur le
-        test verrouille. Sur 20 000 patches, relire les 10 % les plus incertains capte
+        test verrouillé. Sur 20 000 patches, relire les 10 % les plus incertains capte
         <strong>20,2 %</strong> des erreurs, avec un enrichissement de
         <strong>&times;&nbsp;2,02</strong>.</p>
     </section>
@@ -426,23 +566,33 @@
          code de la sante publique, qui impose au concepteur de « s'assurer de
          l'explicabilite du fonctionnement pour les utilisateurs ». -->
     <section class="bloc" id="bloc-gradcam" hidden>
-      <h2>Ou le modele a regarde</h2>
+      <h2>Où le modèle a regardé</h2>
       <div id="gradcam-vide" class="vide">
         <span class="symbole">◎</span>
         <span class="titre">Cliquez une tuile dans l'image</span>
-        <span class="detail">La carte d'attention montre les zones qui ont pese sur la
-          decision. Elle ne delimite pas une lesion.</span>
+        <span class="detail">La carte d'attention montre les zones qui ont pèse sur la
+          décision. Elle ne délimite pas une lésion.</span>
       </div>
       <div id="gradcam-contenu" hidden>
-        <img id="gradcam-image" alt="Carte d'attention superposee a la tuile">
+        <!-- Deux couches : la tuile H&E exacte dessous, l'attention dessus. Le curseur
+             regle l'opacite de la couche d'attention, de la tuile nue a la carte
+             pleine : on peut toujours revenir au tissu tel qu'il est. -->
+        <div class="pile-gradcam">
+          <img id="gradcam-fond" alt="">
+          <img id="gradcam-image" alt="Carte d'attention superposée a la tuile">
+        </div>
+        <label class="reglage-superposition">Superposition de l'attention
+          <input type="range" id="gradcam-opacite" min="0" max="100" value="65">
+        </label>
+        <p class="note" id="gradcam-tuile">…</p>
         <dl class="mesures" id="gradcam-mesures">
-          <dt>Attention centrale</dt><dd id="g-ratio">—</dd>
-          <dt>Probabilite</dt><dd id="g-proba">—</dd>
-          <dt>Chute si masquee</dt><dd id="g-chute">—</dd>
+          <dt>Attention centrale</dt><dd id="g-ratio">…</dd>
+          <dt>Probabilité</dt><dd id="g-proba">…</dd>
+          <dt>Chute si masquee</dt><dd id="g-chute">…</dd>
         </dl>
-        <p class="note" id="gradcam-lecture">—</p>
+        <p class="note" id="gradcam-lecture">…</p>
         <figure id="legende-attention">
-          <figcaption>Attention relative du modele</figcaption>
+          <figcaption>Attention relative du modèle</figcaption>
           <div id="degrade-attention"></div>
           <div class="legende-bornes"><span>faible</span><span>forte</span></div>
         </figure>
@@ -457,11 +607,12 @@
       <div id="similaires-vide" class="vide">
         <span class="symbole">&#8776;</span>
         <span class="titre">Cliquez une tuile dans l'image</span>
-        <span class="detail">Les cas que le modele traite comme celui-ci, dans cette lame.</span>
+        <span class="detail">Les cas que le modèle traite comme celui-ci, dans cette lame.</span>
       </div>
       <div id="similaires-contenu" hidden>
+        <p class="note" id="similaires-entete">…</p>
         <ul id="liste-similaires" class="liste-similaires"></ul>
-        <p class="note" id="similaires-lecture">&#8212;</p>
+        <p class="note" id="similaires-lecture">…</p>
       </div>
     </section>
 
@@ -476,23 +627,35 @@
     </section>
 
     <section class="bloc" id="bloc-decision" hidden>
-      <h2>Decision</h2>
+      <h2>Décision</h2>
       <textarea id="commentaire" rows="2" placeholder="Commentaire (facultatif)"></textarea>
       <div class="issues">
         <button data-issue="confirmee" class="issue confirmer">Confirmer</button>
         <button data-issue="rejetee" class="issue rejeter">Rejeter</button>
-        <button data-issue="complements_requis" class="issue complements">Complements</button>
+        <button data-issue="complements_requis" class="issue complements">Compléments</button>
       </div>
-      <p id="etat-decision" class="note">Aucune decision enregistree.</p>
-      <button id="bouton-audit" class="lien">Voir la piste d'audit</button>
-      <button id="bouton-compte-rendu" class="lien">Exporter le compte rendu</button>
+      <p id="etat-decision" class="note">Aucune décision enregistrée.</p>
+      <!-- Le compte rendu est la sortie qui compte pour le praticien : il a sa
+           carte, son statut et un vrai bouton, pas un lien en bas de bloc. -->
+      <div class="compte-rendu" id="carte-compte-rendu">
+        <div class="compte-rendu-tete">
+          <span class="compte-rendu-titre">Compte rendu</span>
+          <span class="compte-rendu-statut" id="compte-rendu-statut">en attente de décision</span>
+        </div>
+        <p class="note">Conclusion, régions et tailles, limites déclarées, décision
+          signee et horodatee, empreinte du modèle.</p>
+        <button id="bouton-compte-rendu" class="secondaire">
+          <span class="picto" aria-hidden="true">&#8595;</span>Exporter le compte rendu
+        </button>
+        <button id="bouton-audit" class="lien">Voir la piste d'audit</button>
+      </div>
     </section>
 
     <!-- Ce que le systeme ne sait pas faire, a l'ecran et non dans une documentation
          que personne n'ouvre. Toujours visible, meme avant analyse : une limite lue
          apres coup n'a servi a rien. -->
     <section class="bloc" id="bloc-limites">
-      <h2>Limites declarees</h2>
+      <h2>Limites déclarées</h2>
       <ul id="liste-limites" class="liste-limites"></ul>
     </section>
 
@@ -501,7 +664,7 @@
 
 <footer id="mentions">
   <span id="destination-usage">Outil de recherche et de second regard non contraignant.
-    Ne constitue pas un dispositif medical certifie. Le pathologiste valide et signe.</span>
+    Ne constitue pas un dispositif médical certifié. Le pathologiste valide et signe.</span>
 </footer>
 
 <dialog id="fenetre-audit">
@@ -510,17 +673,47 @@
   <button onclick="document.getElementById('fenetre-audit').close()">Fermer</button>
 </dialog>
 
+<!-- Ouvrir une lame a la main. Le navigateur ne connait pas les chemins du poste :
+     le serveur, qui tourne ici, parcourt les disques a sa place. Rien n'est copie. -->
+<dialog id="dialogue-ouvrir" class="dialogue-ouvrir">
+  <header class="ouvrir-entete">
+    <h2>Ouvrir une lame</h2>
+    <p class="note">Un fichier de scanner ou une série DICOM, sur un disque, un partage ou
+      une clé visibles depuis ce poste. La lame reste où elle est : rien n'est copié.</p>
+  </header>
+  <nav id="ouvrir-chemin" class="fil-dossiers" aria-label="Dossier courant"></nav>
+  <div class="ouvrir-corps">
+    <ul id="ouvrir-entrees" class="entrees"></ul>
+    <aside id="ouvrir-recents" class="recentes" hidden>
+      <h3>Ouvertes récemment</h3>
+      <ul></ul>
+    </aside>
+  </div>
+  <form id="ouvrir-formulaire" class="ouvrir-saisie">
+    <label>Chemin
+      <input id="ouvrir-saisie" type="text" spellcheck="false"
+             placeholder="D:\lames\2026-0412.ndpi ou un dossier"></label>
+    <button type="submit" class="secondaire">Aller</button>
+  </form>
+  <p id="ouvrir-message" class="note" aria-live="polite"></p>
+  <footer class="ouvrir-pied">
+    <button type="button" id="ouvrir-annuler" class="secondaire">Annuler</button>
+    <button type="button" id="ouvrir-valider" class="primaire" disabled>Ouvrir la lame</button>
+  </footer>
+</dialog>
+
 <dialog id="fenetre-aide">
   <h2>Raccourcis</h2>
   <dl class="aide">
-    <dt><kbd>a</kbd></dt><dd>Masquer / reafficher les couches</dd>
-    <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Lame precedente / suivante</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd>Ouvrir une lame depuis un disque</dd>
+    <dt><kbd>a</kbd></dt><dd>Masquer / réafficher les couches</dd>
+    <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Lame précédente / suivante</dd>
     <dt>Molette</dt><dd>Zoom</dd>
     <dt>Glisser</dt><dd>Deplacement</dd>
   </dl>
   <h2>Ce que cet outil n'est pas</h2>
   <p>Il ne pose pas de diagnostic, n'ordonne aucune conduite a tenir et ne remplace
-     aucun examen. Chaque prediction est journalisee, chaque decision est nominative.</p>
+     aucun examen. Chaque prediction est journalisée, chaque décision est nominative.</p>
   <button onclick="document.getElementById('fenetre-aide').close()">Fermer</button>
 </dialog>
 

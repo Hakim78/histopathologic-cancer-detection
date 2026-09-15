@@ -168,7 +168,7 @@ FEATURE_EXTRACTORS = {
         'file_pattern': '*.pt',
         'embed_dim': 1024,
         'description': 'UNI - Universal pathology foundation model (Nature Medicine 2024)',
-        'params': '100M',
+        'params': '~304M (ViT-L/16)',
         'trained_on': '100M+ pathology images'
     },
     'conch': {

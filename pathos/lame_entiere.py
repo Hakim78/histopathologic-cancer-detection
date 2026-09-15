@@ -146,7 +146,7 @@ class VerdictLame:
             'lames_entrainement': 270,
             'jeu': 'CAMELYON16',
             'note': ("La lame test_049 est un doublon signale par les organisateurs "
-                     "de CAMELYON16 et absente du jeu de representations."),
+                     "de CAMELYON16 et absente du jeu de représentations."),
         }
         self.parametres = sum(p.numel() for p in self.reseau.parameters())
 
@@ -184,7 +184,7 @@ class VerdictLame:
             'attention': poids.tolist(),
             'attention_max': float(poids.max()),
             'echantillonne': echantillonne,
-            'methode': 'ABMIL a attention portee sur representations UNI gelees',
+            'methode': 'ABMIL a attention portee sur représentations UNI gelées',
             'performances': self.performances,
         }
 
@@ -216,8 +216,8 @@ def charger_representations(chemin):
             if cle in archive.files:
                 return archive[cle]
         raise ValueError(
-            f"{os.path.basename(chemin)} ne contient aucune des cles attendues "
-            f"(features, embeddings, representations). Trouve : {archive.files}")
+            f"{os.path.basename(chemin)} ne contient aucune des clés attendues "
+            f"(features, embeddings, représentations). Trouve : {archive.files}")
     return np.load(chemin)
 
 
@@ -262,11 +262,11 @@ class ExtracteurUNI:
                 f'hf_hub:{DEPOT_UNI}', pretrained=True, init_values=1e-5, dynamic_img_size=True)
         except Exception as erreur:
             raise RepresentationsIndisponibles(
-                f"UNI ({DEPOT_UNI}) n'a pas pu etre charge : {erreur}\n"
+                f"UNI ({DEPOT_UNI}) n'a pas pu être charge : {erreur}\n"
                 "UNI est sous licence : il faut accepter les conditions sur la page du "
-                "depot, puis renseigner un jeton HuggingFace dans la variable "
+                "dépôt, puis renseigner un jeton HuggingFace dans la variable "
                 "d'environnement HF_TOKEN. Sans lui, le verdict de lame par ABMIL est "
-                "indisponible et le logiciel s'en tient au regroupement de regions."
+                "indisponible et le logiciel s'en tient au regroupement de régions."
             ) from erreur
         reseau.eval().to(self.appareil)
         self._reseau = reseau
@@ -292,7 +292,7 @@ def resume_indisponible(raison):
     return {
         'disponible': False,
         'raison': raison,
-        'repli': ("Le verdict affiche provient du regroupement des tuiles positives, "
-                  "pas du modele a instances multiples. Les deux methodes ne sont pas "
-                  "equivalentes et ne doivent pas etre comparees."),
+        'repli': ("Le verdict affiché provient du regroupement des tuiles positives, "
+                  "pas du modèle a instances multiples. Les deux méthodes ne sont pas "
+                  "équivalentes et ne doivent pas être comparees."),
     }

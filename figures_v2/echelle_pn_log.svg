@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 460" font-family="Inter, Helvetica, Arial, sans-serif">
+  <rect width="1240" height="460" fill="#ffffff"/>
+
+  <!-- ================= zones de stadification =================
+       Axe logarithmique de 0,007 mm (un noyau de lymphocyte) a 10 mm.
+       x(v) = 100 + (log10(v) + 2,155) / 3,155 * 1000
+       Les bornes de zone tombent donc a 561,5 (0,2 mm) et 878,4 (2 mm). -->
+
+  <rect x="100"   y="120" width="461.5" height="90" fill="#dfe3e6"/>
+  <rect x="561.5" y="120" width="316.9" height="90" fill="#f0ad4e"/>
+  <rect x="878.4" y="120" width="221.6" height="90" fill="#c0504d"/>
+
+  <text x="330"  y="172" text-anchor="middle" font-size="19" fill="#31404d" font-weight="600">Cellules isolées</text>
+  <text x="330"  y="194" text-anchor="middle" font-size="16" fill="#5b6b78">pN0(i+)</text>
+  <text x="720"  y="172" text-anchor="middle" font-size="19" fill="#4a3308" font-weight="600">Micrométastase</text>
+  <text x="720"  y="194" text-anchor="middle" font-size="16" fill="#6b4d15">pN1mi</text>
+  <text x="989"  y="172" text-anchor="middle" font-size="19" fill="#ffffff" font-weight="600">Macrométastase</text>
+  <text x="989"  y="194" text-anchor="middle" font-size="16" fill="#f2dede">pN1a et au-delà</text>
+
+  <!-- ================= axe ================= -->
+  <line x1="100" y1="240" x2="1140" y2="240" stroke="#31404d" stroke-width="2"/>
+  <path d="M1140 240 l-11 -5 v10 z" fill="#31404d"/>
+
+  <g stroke="#31404d" stroke-width="2">
+    <line x1="100"   y1="234" x2="100"   y2="248"/>
+    <line x1="561.5" y1="230" x2="561.5" y2="252"/>
+    <line x1="878.4" y1="230" x2="878.4" y2="252"/>
+  </g>
+
+  <text x="100"   y="272" text-anchor="middle" font-size="16" fill="#31404d">0,007 mm</text>
+  <text x="100"   y="291" text-anchor="middle" font-size="13" fill="#8a97a2">un noyau</text>
+  <text x="561.5" y="272" text-anchor="middle" font-size="17" fill="#31404d" font-weight="600">0,2 mm</text>
+  <text x="561.5" y="291" text-anchor="middle" font-size="13" fill="#8a97a2">28 noyaux</text>
+  <text x="878.4" y="272" text-anchor="middle" font-size="17" fill="#31404d" font-weight="600">2 mm</text>
+  <text x="878.4" y="291" text-anchor="middle" font-size="13" fill="#8a97a2">285 noyaux</text>
+
+  <!-- ================= reperes mesures =================
+       0,05 mm -> x = 370,7   |   0,0587 mm -> x = 392,9 -->
+
+  <line x1="370.7" y1="96" x2="370.7" y2="240" stroke="#6f42f5" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <circle cx="370.7" cy="240" r="6" fill="#6f42f5"/>
+  <text x="370.7" y="82" text-anchor="middle" font-size="17" fill="#6f42f5" font-weight="700">0,05 mm</text>
+  <text x="370.7" y="60" text-anchor="middle" font-size="15" fill="#6f42f5">plancher mesuré</text>
+  <text x="370.7" y="38" text-anchor="middle" font-size="13" fill="#8a76e8">7 noyaux</text>
+
+  <line x1="392.9" y1="330" x2="392.9" y2="240" stroke="#5b6b78" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <circle cx="392.9" cy="240" r="4" fill="#5b6b78"/>
+  <text x="392.9" y="350" text-anchor="middle" font-size="14" fill="#5b6b78">lésion médiane mesurée</text>
+  <text x="392.9" y="368" text-anchor="middle" font-size="14" fill="#5b6b78" font-weight="600">0,0587 mm</text>
+
+  <!-- ================= ce que le modele fait de part et d'autre ================= -->
+  <rect x="100" y="392" width="270.7" height="34" rx="6" fill="#f7eded" stroke="#c0504d" stroke-width="1"/>
+  <text x="235" y="414" text-anchor="middle" font-size="15" fill="#8c3a37">détectées : 2 sur 7</text>
+
+  <rect x="370.7" y="392" width="729.3" height="34" rx="6" fill="#eaf5ec" stroke="#3f8f5a" stroke-width="1"/>
+  <text x="735" y="414" text-anchor="middle" font-size="15" fill="#2c6b41">détectées : 12 sur 12</text>
+
+  <!-- ================= mentions ================= -->
+  <text x="100" y="452" font-size="13" fill="#8a97a2">Échelle logarithmique. Noyau de lymphocyte pris à 7 µm.</text>
+  <text x="1140" y="452" text-anchor="end" font-size="13" fill="#8a97a2">Mesuré sur 19 lésions annotées de CAMELYON17, tuiles centrées. n faible.</text>
+</svg>

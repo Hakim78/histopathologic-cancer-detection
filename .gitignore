@@ -83,3 +83,12 @@ journal/annotations.db-shm
 
 # Profil local du poste : etat d execution, propre a chaque installation
 journal/profil_laboratoire.json
+
+# Lames de scanner reelles du depot de test public OpenSlide.
+# Volumineuses, et retelechargeables depuis leur source. donnees/ est deja ignore.
+lames_reelles/
+
+# Lames publiques de test par fabricant (openslide-testdata), telechargees par tests
+lames_fabricants/
+journal/lames_ouvertes.json
+journal/cache_vignettes/

@@ -61,7 +61,8 @@ with sync_playwright() as p:
 
     print('\n=== 4. LIMITES AFFICHEES AVANT ANALYSE ===')
     limites = page.query_selector_all('#liste-limites .limite')
-    constat(len(limites) == 4, "Quatre limites declarees", f'{len(limites)}')
+    # Cinq depuis le 15 septembre 2026 : la cinquieme porte sur les lecteurs de formats.
+    constat(len(limites) == 5, "Cinq limites declarees", f'{len(limites)}')
     if limites:
         page.click('#liste-limites .limite-titre')
         page.wait_for_timeout(400)

@@ -1,0 +1,589 @@
+<title>Parcours d'une lame</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --bg:#f6f5fb; --surface:#ffffff; --ink:#1c1930; --muted:#6a6685;
+    --line:#dedbea; --line-strong:#c6c1dc;
+    --accent:#5b3df0; --accent-ink:#4a2fd1; --accent-soft:#ebe6ff;
+    --rust:#b5453b; --rust-soft:#f8e7e5;
+    --amber:#b9720f; --amber-soft:#fbefd9;
+    --hema:#5b4b9d; --eos:#d98aa3; --glass:#e9f0f6; --frost:#cfd8e2;
+    --shadow:0 12px 32px rgba(43,32,95,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#141220; --surface:#1d1a2c; --ink:#eeebf7; --muted:#a29dbd;
+      --line:#2f2b44; --line-strong:#463f60;
+      --accent:#a493ff; --accent-ink:#c6bbff; --accent-soft:#2a2350;
+      --rust:#f08a80; --rust-soft:#3a2220;
+      --amber:#f0b35a; --amber-soft:#3a2d17;
+      --hema:#9a8ae0; --eos:#e8a0b7; --glass:#27303d; --frost:#3a4553;
+      --shadow:0 12px 32px rgba(0,0,0,.45);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#141220; --surface:#1d1a2c; --ink:#eeebf7; --muted:#a29dbd;
+    --line:#2f2b44; --line-strong:#463f60;
+    --accent:#a493ff; --accent-ink:#c6bbff; --accent-soft:#2a2350;
+    --rust:#f08a80; --rust-soft:#3a2220;
+    --amber:#f0b35a; --amber-soft:#3a2d17;
+    --hema:#9a8ae0; --eos:#e8a0b7; --glass:#27303d; --frost:#3a4553;
+    --shadow:0 12px 32px rgba(0,0,0,.45);
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.45; -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  .stage{
+    min-height:100vh; max-width:1560px; margin:0 auto;
+    padding:22px 44px 18px;
+    display:grid; grid-template-rows:auto 1fr auto; gap:10px;
+    position:relative; outline:none; cursor:default; user-select:none;
+  }
+
+  /* ---------- barre haute ---------- */
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .dots{display:flex;gap:9px;align-items:center}
+  .dot{
+    width:9px;height:9px;border-radius:50%;border:0;padding:0;
+    background:var(--line-strong);cursor:pointer;
+    transition:background .3s, transform .3s, opacity .3s;
+  }
+  .dot.is-past{background:var(--accent);opacity:.45}
+  .dot.is-on{background:var(--accent);transform:scale(1.45)}
+  .dot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .hint{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+  .hint kbd{
+    font:inherit;padding:1px 6px;border:1px solid var(--line-strong);border-radius:5px;
+    background:var(--surface);color:var(--ink);margin:0 2px;
+  }
+
+  /* ---------- corps ---------- */
+  .body{position:relative;display:grid;align-content:center;min-height:0}
+
+  .scene-flow{display:grid;gap:14px;transition:opacity .5s}
+  .stage[data-step="8"] .scene-flow{opacity:0;pointer-events:none}
+
+  figure.rail{margin:0;position:relative}
+  figure.rail svg{width:100%;height:auto;display:block;overflow:visible;transition:opacity .5s}
+  .stage[data-step="0"] figure.rail svg{opacity:.2}
+
+  .title-card{
+    position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:12px;
+    transition:opacity .45s, transform .45s;
+  }
+  .stage:not([data-step="0"]) .title-card{opacity:0;transform:translateY(-8px);pointer-events:none}
+  .title-card h1{
+    font-family:"Syne",sans-serif;font-weight:800;font-size:clamp(40px,5.2vw,74px);
+    line-height:1.02;letter-spacing:-.02em;margin:0;text-wrap:balance;
+  }
+  .title-card p{margin:0;font-size:20px;color:var(--muted);max-width:60ch}
+  .title-card .go{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--accent-ink);margin-top:8px}
+
+  /* ---------- légende sous le rail ---------- */
+  .caption{
+    display:grid;grid-template-columns:1.55fr 1fr;gap:26px;align-items:stretch;
+    min-height:196px;transition:opacity .35s;
+  }
+  .stage[data-step="0"] .caption{opacity:0}
+  .cap-left{display:grid;align-content:start;gap:8px;padding:6px 0}
+  .cap-kicker{display:flex;align-items:center;gap:12px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .tag{
+    display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;letter-spacing:.08em;
+    border:1px solid currentColor;
+  }
+  .tag.rust{color:var(--rust);background:var(--rust-soft)}
+  .tag.amber{color:var(--amber);background:var(--amber-soft)}
+  .tag.accent{color:var(--accent-ink);background:var(--accent-soft)}
+  .cap-name{
+    font-family:"Syne",sans-serif;font-weight:800;font-size:clamp(24px,2.4vw,34px);
+    line-height:1.08;letter-spacing:-.015em;margin:0;text-wrap:balance;
+  }
+  .cap-say{margin:0;font-size:clamp(16px,1.35vw,19px);max-width:62ch;color:var(--ink)}
+
+  .cap-fig{
+    border-radius:16px;background:var(--surface);box-shadow:var(--shadow);
+    padding:20px 24px;display:grid;align-content:start;gap:6px;
+    border:1px solid var(--line);
+  }
+  .cap-fig.rust{border-color:var(--rust);background:var(--rust-soft)}
+  .cap-fig.amber{border-color:var(--amber);background:var(--amber-soft)}
+  .cap-fig.accent{border-color:var(--accent);background:var(--accent-soft)}
+  .fig-big{
+    font-family:"Syne",sans-serif;font-weight:800;font-size:clamp(34px,3.4vw,50px);
+    line-height:1;letter-spacing:-.02em;color:var(--ink);
+  }
+  .cap-fig.rust .fig-big{color:var(--rust)}
+  .cap-fig.amber .fig-big{color:var(--amber)}
+  .cap-fig.accent .fig-big{color:var(--accent-ink)}
+  .fig-big .strike{position:relative;display:inline-block}
+  .fig-big .strike::after{
+    content:"";position:absolute;left:-6%;right:-6%;top:52%;height:5px;border-radius:3px;
+    background:var(--rust);transform:rotate(-8deg);
+  }
+  .fig-label{margin:0;font-size:15px;color:var(--ink)}
+  .fig-src{margin:4px 0 0;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted)}
+
+  .caption.enter .cap-left, .caption.enter .cap-fig{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+  .caption.enter .cap-fig{animation-delay:.08s}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ---------- SVG du rail ---------- */
+  .rail-base{stroke:var(--line-strong);stroke-width:3;stroke-linecap:round}
+  .seg{stroke:var(--accent);stroke-width:3;stroke-linecap:round;
+       stroke-dasharray:240;stroke-dashoffset:240;transition:stroke-dashoffset .8s cubic-bezier(.2,.7,.2,1)}
+  .seg.is-on{stroke-dashoffset:0}
+
+  .station{color:var(--muted);transition:color .35s}
+  .station.is-on,.station.is-past{color:var(--ink)}
+  .station .ring{fill:var(--surface);stroke:var(--line-strong);stroke-width:2;transition:fill .35s, stroke .35s, stroke-width .35s}
+  .station.is-past .ring{stroke:var(--accent)}
+  .station.is-on .ring{stroke:var(--accent);fill:var(--accent-soft);stroke-width:3}
+  .station .idx{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;fill:var(--muted)}
+  .station .name{font-family:"DM Sans",sans-serif;font-weight:600;font-size:13.5px;fill:var(--muted);transition:fill .35s}
+  .station.is-on .name,.station.is-past .name{fill:var(--ink)}
+  .station.is-on .name{fill:var(--accent-ink)}
+  .ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ico-fill{fill:currentColor;stroke:none}
+  .ico-soft{fill:var(--accent-soft);stroke:none}
+  .ico-acc{fill:var(--accent);stroke:none}
+  .ico-text{font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:12px;fill:currentColor}
+
+  .glass{fill:var(--glass);stroke:var(--ink);stroke-width:1.6}
+  .frost{fill:var(--frost);stroke:none}
+  .tissue{fill:var(--eos);stroke:none}
+  .nuc{fill:var(--hema);stroke:none}
+  .token{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+  .token .shadow{fill:var(--ink);opacity:.10}
+
+  .exit{opacity:0;transition:opacity .45s .3s}
+  .exit.is-on{opacity:1}
+  .exit .drop{stroke-width:2;stroke-dasharray:5 6;stroke-linecap:round;fill:none}
+  .exit .card{fill:var(--surface);stroke-width:1.5}
+  .exit .t1{font-family:"DM Sans",sans-serif;font-weight:600;font-size:13.5px}
+  .exit .t2{font-family:"DM Sans",sans-serif;font-size:12px;fill:var(--muted)}
+  .exit.rust .drop,.exit.rust .card{stroke:var(--rust)} .exit.rust .t1{fill:var(--rust)}
+  .exit.amber .drop,.exit.amber .card{stroke:var(--amber)} .exit.amber .t1{fill:var(--amber)}
+  .exit.rust .card{fill:var(--rust-soft)} .exit.amber .card{fill:var(--amber-soft)}
+
+  .ghost{opacity:0;transition:transform .9s cubic-bezier(.2,.7,.2,1) .2s, opacity .35s .2s}
+  .ghost.is-on{opacity:1}
+  .ghost .glass{stroke:var(--rust)} .ghost.amber .glass{stroke:var(--amber)}
+
+  .handoff{opacity:0;transition:opacity .5s .55s}
+  .handoff.is-on{opacity:1}
+  .handoff line{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+  .handoff text{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;fill:var(--accent-ink)}
+  .arrowhead{fill:var(--accent)}
+
+  /* ---------- tableau ---------- */
+  .scene-table{
+    position:absolute;inset:0;display:grid;align-content:center;gap:14px;
+    opacity:0;visibility:hidden;transition:opacity .5s, visibility 0s .5s;
+  }
+  .stage[data-step="8"] .scene-table{opacity:1;visibility:visible;transition:opacity .5s .15s}
+  .scene-table h2{
+    font-family:"Syne",sans-serif;font-weight:800;font-size:clamp(28px,3vw,44px);
+    line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance;
+  }
+  .scene-table .sub{margin:0;color:var(--muted);font-size:17px}
+  .table-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:15px;min-width:900px}
+  th,td{padding:11px 16px;text-align:left;vertical-align:top}
+  thead th{
+    font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);border-bottom:1px solid var(--line-strong);
+  }
+  tbody tr{border-top:1px solid var(--line)}
+  tbody tr:first-child{border-top:0}
+  tbody th{font-weight:600;color:var(--ink);width:24%}
+  tbody td{color:var(--muted)}
+  tbody td.dim{color:var(--muted);font-style:italic}
+  th:last-child,td:last-child{background:var(--accent-soft)}
+  tbody td:last-child{color:var(--accent-ink);font-weight:600}
+  thead th:last-child{color:var(--accent-ink)}
+  tbody tr.group{border-top:2px solid var(--line-strong)}
+  .closing{
+    display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;
+    font-size:16.5px;max-width:78ch;
+  }
+  .closing .bullet{width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:8px}
+  .foot{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin:0}
+
+  .counter{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);text-align:right}
+
+  @media (max-width:960px){
+    .stage{padding:16px 18px}
+    .caption{grid-template-columns:1fr;min-height:0}
+    .hint{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  }
+</style>
+
+<main class="stage" id="stage" data-step="0" tabindex="0" aria-label="Le parcours d'une lame dans Pathos Pro, en neuf étapes">
+  <header class="bar">
+    <div class="eyebrow">Partie 2 · La solution</div>
+    <nav class="dots" id="dots" aria-label="Étapes"></nav>
+    <div class="hint"><kbd>→</kbd> suivant · <kbd>←</kbd> précédent · <kbd>T</kbd> tableau</div>
+  </header>
+
+  <div class="body">
+    <section class="scene-flow" aria-live="polite">
+      <figure class="rail">
+        <svg viewBox="0 0 1600 400" role="img" aria-label="Une lame de scanner traverse sept étapes : arrivée, contrôle d'échelle, balayage, doute, régions, journal, conclusion. À l'échelle, au doute et au stade, la lame quitte le rail vers le praticien.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" class="arrowhead"/>
+            </marker>
+          </defs>
+
+          <!-- rail de base -->
+          <line class="rail-base" x1="120" y1="170" x2="1500" y2="170"/>
+          <!-- segments qui se dessinent -->
+          <line class="seg" data-seg="1" x1="150" y1="170" x2="320" y2="170"/>
+          <line class="seg" data-seg="2" x1="380" y1="170" x2="550" y2="170"/>
+          <line class="seg" data-seg="3" x1="610" y1="170" x2="780" y2="170"/>
+          <line class="seg" data-seg="4" x1="840" y1="170" x2="1010" y2="170"/>
+          <line class="seg" data-seg="5" x1="1070" y1="170" x2="1240" y2="170"/>
+          <line class="seg" data-seg="6" x1="1300" y1="170" x2="1470" y2="170"/>
+
+          <!-- sorties -->
+          <g class="exit rust" data-exit="2">
+            <line class="drop" x1="350" y1="204" x2="350" y2="286"/>
+            <rect class="card" x="200" y="290" width="300" height="70" rx="12"/>
+            <text class="t1" x="270" y="318">Échelle refusée</text>
+            <text class="t2" x="270" y="340">aucune catégorie ne peut être établie</text>
+          </g>
+          <g class="exit amber" data-exit="4">
+            <line class="drop" x1="810" y1="204" x2="810" y2="286"/>
+            <rect class="card" x="660" y="290" width="300" height="70" rx="12"/>
+            <text class="t1" x="730" y="318">Relecture par le praticien</text>
+            <text class="t2" x="730" y="340">tuile incertaine, motif journalisé</text>
+          </g>
+          <g class="exit rust" data-exit="7">
+            <line class="drop" x1="1500" y1="204" x2="1500" y2="286"/>
+            <rect class="card" x="1290" y="290" width="300" height="70" rx="12"/>
+            <text class="t1" x="1360" y="318">Stade pN&#160;: jamais attribué</text>
+            <text class="t2" x="1360" y="340">un acte médical, au praticien</text>
+          </g>
+
+          <!-- passage au praticien -->
+          <g class="handoff" id="handoff">
+            <line x1="1532" y1="170" x2="1582" y2="170" marker-end="url(#ah)"/>
+            <text x="1592" y="216" text-anchor="end" style="font-size:10.5px;letter-spacing:.06em">AU PRATICIEN</text>
+          </g>
+
+          <!-- stations -->
+          <g class="station" data-i="1" transform="translate(120,170)">
+            <text class="idx" x="0" y="-68" text-anchor="middle">01</text>
+            <text class="name" x="0" y="-48" text-anchor="middle">Arrivée</text>
+            <circle class="ring" r="30"/>
+            <rect class="glass" x="-16" y="-8" width="32" height="16" rx="2"/>
+            <rect class="frost" x="-15" y="-7" width="6" height="14"/>
+            <ellipse class="tissue" cx="3" cy="0" rx="7" ry="4.5"/>
+            <circle class="nuc" cx="1" cy="-1" r="1.8"/><circle class="nuc" cx="6" cy="1" r="1.4"/>
+          </g>
+          <g class="station" data-i="2" transform="translate(350,170)">
+            <text class="idx" x="0" y="-68" text-anchor="middle">02</text>
+            <text class="name" x="0" y="-48" text-anchor="middle">Échelle</text>
+            <circle class="ring" r="30"/>
+            <rect class="ico" x="-16" y="-6" width="32" height="12" rx="1.5"/>
+            <path class="ico" d="M-10,-6 v5 M-4,-6 v8 M2,-6 v5 M8,-6 v8 M14,-6 v5"/>
+          </g>
+          <g class="station" data-i="3" transform="translate(580,170)">
+            <text class="idx" x="0" y="-68" text-anchor="middle">03</text>
+            <text class="name" x="0" y="-48" text-anchor="middle">Balayage</text>
+            <circle class="ring" r="30"/>
+            <g>
+              <rect class="ico-soft" x="-14" y="-14" width="6" height="6"/><rect class="ico-soft" x="1" y="-14" width="6" height="6"/>
+              <rect class="ico-soft" x="-14" y="1" width="6" height="6"/>
+              <rect class="ico-acc" x="1" y="-6.5" width="6" height="6"/><rect class="ico-acc" x="8.5" y="-6.5" width="6" height="6"/>
+              <rect class="ico-acc" x="1" y="1" width="6" height="6"/><rect class="ico-acc" x="8.5" y="1" width="6" height="6"/>
+              <rect class="ico-soft" x="8.5" y="8.5" width="6" height="6"/><rect class="ico-soft" x="-6.5" y="8.5" width="6" height="6"/>
+            </g>
+          </g>
+          <g class="station" data-i="4" transform="translate(810,170)">
+            <text class="idx" x="0" y="-68" text-anchor="middle">04</text>
+            <text class="name" x="0" y="-48" text-anchor="middle">Doute</text>
+            <circle class="ring" r="30"/>
+            <rect class="ico" x="-13" y="-13" width="20" height="20" rx="3" opacity=".45"/>
+            <rect class="ico" x="-9" y="-9" width="20" height="20" rx="3" opacity=".7"/>
+            <rect class="ico" x="-5" y="-5" width="20" height="20" rx="3" style="fill:var(--surface)"/>
+            <text class="ico-text" x="5" y="9" text-anchor="middle" style="font-size:11px">30</text>
+          </g>
+          <g class="station" data-i="5" transform="translate(1040,170)">
+            <text class="idx" x="0" y="-68" text-anchor="middle">05</text>
+            <text class="name" x="0" y="-48" text-anchor="middle">Régions</text>
+            <circle class="ring" r="30"/>
+            <circle class="tissue" cx="-5" cy="-5" r="6"/><circle class="tissue" cx="4" cy="-3" r="6"/><circle class="tissue" cx="0" cy="3" r="6"/>
+            <path class="ico" d="M-15,13 h30 M-15,10 v6 M15,10 v6"/>
+          </g>
+          <g class="station" data-i="6" transform="translate(1270,170)">
+            <text class="idx" x="0" y="-68" text-anchor="middle">06</text>
+            <text class="name" x="0" y="-48" text-anchor="middle">Journal</text>
+            <circle class="ring" r="30"/>
+            <rect class="ico" x="-13" y="-11" width="26" height="5" rx="2"/>
+            <rect class="ico-acc" x="-13" y="-2.5" width="26" height="5" rx="2"/>
+            <rect class="ico" x="-13" y="6" width="26" height="5" rx="2"/>
+          </g>
+          <g class="station" data-i="7" transform="translate(1500,170)">
+            <text class="idx" x="0" y="-68" text-anchor="middle">07</text>
+            <text class="name" x="0" y="-48" text-anchor="middle">Conclusion</text>
+            <circle class="ring" r="30"/>
+            <path class="ico" d="M-10,-14 h14 l6,6 v22 h-20 z M4,-14 v6 h6"/>
+            <path class="ico" d="M-5,0 h10 M-5,5 h10 M-5,10 h6"/>
+          </g>
+
+          <!-- copies de la lame qui quittent le rail -->
+          <g class="ghost" data-ghost="2" id="ghost2">
+            <rect class="glass" x="-22" y="-11" width="44" height="22" rx="3"/>
+            <rect class="frost" x="-21" y="-10" width="8" height="20"/>
+            <ellipse class="tissue" cx="4" cy="0" rx="9" ry="6"/>
+          </g>
+          <g class="ghost amber" data-ghost="4" id="ghost4">
+            <rect class="glass" x="-22" y="-11" width="44" height="22" rx="3"/>
+            <rect class="frost" x="-21" y="-10" width="8" height="20"/>
+            <ellipse class="tissue" cx="4" cy="0" rx="9" ry="6"/>
+            <text class="ico-text" x="4" y="4" text-anchor="middle" style="fill:var(--amber);font-size:11px">?</text>
+          </g>
+          <g class="ghost" data-ghost="7" id="ghost7">
+            <rect class="glass" x="-22" y="-11" width="44" height="22" rx="3"/>
+            <rect class="frost" x="-21" y="-10" width="8" height="20"/>
+            <ellipse class="tissue" cx="4" cy="0" rx="9" ry="6"/>
+          </g>
+
+          <!-- la lame qui avance -->
+          <g class="token" id="token">
+            <rect class="shadow" x="-24" y="-8" width="52" height="26" rx="4"/>
+            <rect class="glass" x="-26" y="-13" width="52" height="26" rx="3"/>
+            <rect class="frost" x="-25" y="-12" width="9" height="24"/>
+            <ellipse class="tissue" cx="4" cy="0" rx="11" ry="7"/>
+            <circle class="nuc" cx="1" cy="-2" r="2.2"/><circle class="nuc" cx="8" cy="1" r="1.8"/><circle class="nuc" cx="3" cy="3" r="1.5"/>
+          </g>
+        </svg>
+
+        <div class="title-card">
+          <h1>Le parcours d'une lame</h1>
+          <p>Sept étapes, de la lame au compte rendu. Trois endroits où le logiciel dit non.</p>
+          <div class="go">appuyez sur → pour commencer</div>
+        </div>
+      </figure>
+
+      <div class="caption" id="caption">
+        <div class="cap-left">
+          <div class="cap-kicker"><span id="kicker"></span><span id="tag" class="tag" hidden></span></div>
+          <h2 class="cap-name" id="name"></h2>
+          <p class="cap-say" id="say"></p>
+        </div>
+        <aside class="cap-fig" id="fig">
+          <div class="fig-big" id="big"></div>
+          <p class="fig-label" id="label"></p>
+          <p class="fig-src" id="src"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="scene-table" aria-hidden="true">
+      <h2>Le même parcours, chez les autres</h2>
+      <p class="sub">Ligne par ligne, ce qui est documenté publiquement. « Non documenté » signifie qu'aucune source consultée ne le décrit, ce qui ne prouve pas l'absence.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Étape du parcours</th><th scope="col">Paige</th><th scope="col">Primaa</th><th scope="col">Owkin</th><th scope="col">Pathos Pro</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Modèle de détection</th><td>MIL faiblement supervisé, publié (Campanella et al., 2019)</td><td class="dim">Non documenté</td><td class="dim">Hors champ</td><td>ConvNeXt-Tiny sur tuiles · ABMIL sur lame</td></tr>
+            <tr><th scope="row">Performance publiée avec intervalle</th><td class="dim">Non documenté</td><td class="dim">Non documenté</td><td class="dim">Hors champ</td><td>0,9979 [0,9975 ; 0,9982] · 0,9954 ± 0,0039</td></tr>
+            <tr class="group"><th scope="row">Refus sans échelle physique</th><td class="dim">Non documenté</td><td class="dim">Non documenté</td><td class="dim">Hors champ</td><td>Oui, motivé</td></tr>
+            <tr><th scope="row">Pas de balayage dérivé du seuil clinique</th><td class="dim">Non documenté</td><td class="dim">Non documenté</td><td class="dim">Hors champ</td><td>Oui, 0,2 mm</td></tr>
+            <tr><th scope="row">Incertitude par tuile</th><td class="dim">Non documenté</td><td class="dim">Non documenté</td><td class="dim">Hors champ</td><td>30 passes Monte Carlo</td></tr>
+            <tr><th scope="row">Proposition et décision séparées</th><td class="dim">Non documenté</td><td class="dim">Non documenté</td><td class="dim">Hors champ</td><td>Trois registres signés</td></tr>
+            <tr><th scope="row">Stade pN</th><td class="dim">Non documenté</td><td class="dim">Non documenté</td><td class="dim">Hors champ</td><td>Jamais posé par le logiciel</td></tr>
+            <tr class="group"><th scope="row">Code source</th><td>Propriétaire</td><td>Propriétaire</td><td>Propriétaire</td><td>Public</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="closing">
+        <div class="bullet"></div>
+        <div>Les deux premières lignes, les autres les ont ou les taisent. Les cinq suivantes ne sont pas des fonctions en plus&#160;: c'est le même choix, répété, rendre vérifiable ce que le logiciel avance.</div>
+      </div>
+      <p class="foot">Sources : Campanella et al., Nature Medicine 2019 · page produit Cleo Breast, consultée le 6 août 2026 · FDA Breakthrough Paige Lymph Node, octobre 2023 · evaluation_pro/results, test verrouillé de 33 004 patches, TTA ×5, validation croisée 5 plis sur 129 lames.</p>
+    </section>
+  </div>
+
+  <footer class="counter" id="counter"></footer>
+</main>
+
+<script>
+(function(){
+  const X = [null, 120, 350, 580, 810, 1040, 1270, 1500];
+  const Y = 170;
+  const GHOST_TARGET = {2:[234,325], 4:[694,325], 7:[1324,325]};
+  const LAST = 8;
+
+  const STEPS = [
+    null,
+    {
+      kicker:'Étape 01 / 07', tag:null, name:'La lame arrive',
+      say:"Un fichier de scanner. Le logiciel en lit les dimensions, la pyramide de résolutions et l'échelle physique, en microns par pixel. Il relève aussi les champs qui pourraient identifier la patiente, sans jamais les recopier.",
+      tone:'', big:'0,499 µm/px', label:"Échelle lue sur une vraie lame Aperio, objectif ×20. Trois formats de scanner ouverts : Aperio, Hamamatsu, TIFF pyramidal.",
+      src:'fichiers de test publics OpenSlide · audit du 26 août 2026 · lame.py'
+    },
+    {
+      kicker:'Étape 02 / 07', tag:{cls:'rust',txt:'sortie · refus'}, name:"Première sortie : l'échelle",
+      say:"Sans échelle physique, aucune taille ne peut être établie, donc aucune catégorie. Une échelle absurde vaut une échelle absente. Le logiciel le dit, avec le motif, et n'invente rien.",
+      tone:'rust', big:'1 000 µm/px', label:"Déclaré par un TIFF réel du dépôt de test OpenSlide. Un millimètre par pixel. Refusé : hors de la plage de plausibilité [0,05 ; 2,0].",
+      src:'audit du 26 août 2026 · lame.py, echelle_plausible'
+    },
+    {
+      kicker:'Étape 03 / 07', tag:null, name:'Le balayage en deux passes',
+      say:"Le pas de repérage n'est pas un réglage : il se déduit de l'échelle et du seuil clinique de 0,2 mm. Repérage clairsemé sur toute la lame, puis examen dense autour de ce qui est signalé.",
+      tone:'', big:'0,2 mm', label:"Toute lésion d'au moins 0,2 mm croise une tuile de repérage. L'économie de calcul dépend de la lame : elle est affichée, jamais promise.",
+      src:'balayage.py, facteur_admissible'
+    },
+    {
+      kicker:'Étape 04 / 07', tag:{cls:'amber',txt:'sortie · relecture'}, name:'Deuxième sortie : le doute',
+      say:"Chaque tuile examinée passe par le classifieur, cinq vues augmentées, puis trente passes Monte Carlo dans la bande d'incertitude. Une tuile qui doute part en relecture, avec son motif.",
+      tone:'amber', big:'20,2 %', label:"des erreurs captées en relisant les 10 % de cas les plus incertains, soit un enrichissement ×2,02. AUC du classifieur 0,9979 [0,9975 ; 0,9982].",
+      src:'20 000 tuiles, 30 passes · test verrouillé de 33 004 patches'
+    },
+    {
+      kicker:'Étape 05 / 07', tag:null, name:'Des tuiles aux millimètres',
+      say:"Les tuiles positives contiguës forment une région. La plus étendue donne une taille en millimètres, puis une catégorie : cellules isolées, micrométastase, macrométastase. Les régions sont triées par taille, jamais par score.",
+      tone:'', big:'68,5 %', label:"des cellules tumorales isolées vues quand la tuile est bien placée, IC 95 % [55,3 ; 79,3]. Au-delà de 0,10 mm : 10 sur 10.",
+      src:'54 lésions annotées, 16 lames CAMELYON17 · itc_camelyon17.json'
+    },
+    {
+      kicker:'Étape 06 / 07', tag:null, name:'Le journal, en trois registres',
+      say:"Ce que le modèle propose, ce que le praticien décide, ce qu'il annote : trois tables séparées. Une prédiction sans décision est un calcul. Une décision est un acte médical. Chaque analyse porte l'empreinte du modèle et la version du logiciel.",
+      tone:'accent', big:'3 registres', label:"prédictions · décision signée et datée · annotations signées. Une suppression est datée, jamais effacée.",
+      src:'journal.py, annotations.py · SQLite'
+    },
+    {
+      kicker:'Étape 07 / 07', tag:{cls:'rust',txt:'sortie · refus'}, name:'Troisième sortie : le stade',
+      say:"Le logiciel rend une taille, une catégorie et la conséquence connue de cette catégorie, au conditionnel. Il ne pose jamais le stade pN. C'est un acte médical, et l'attribuer sortirait de la destination d'usage.",
+      tone:'rust', big:'<span class="strike">pN</span>', label:"Les deux seuils qui décident, 0,2 mm et 2 mm, sont énoncés. Le stade, lui, revient au praticien.",
+      src:'serveur.py, IMPLICATIONS'
+    },
+    { table:true }
+  ];
+
+  const stage = document.getElementById('stage');
+  const dots = document.getElementById('dots');
+  const token = document.getElementById('token');
+  const caption = document.getElementById('caption');
+  const counter = document.getElementById('counter');
+  const els = {
+    kicker:document.getElementById('kicker'), tag:document.getElementById('tag'),
+    name:document.getElementById('name'), say:document.getElementById('say'),
+    fig:document.getElementById('fig'), big:document.getElementById('big'),
+    label:document.getElementById('label'), src:document.getElementById('src')
+  };
+
+  for(let i=0;i<=LAST;i++){
+    const b=document.createElement('button'); b.className='dot'; b.type='button';
+    b.setAttribute('aria-label', i===0?'Titre': i===LAST?'Tableau':'Étape '+i);
+    b.addEventListener('click', e=>{e.stopPropagation(); go(i);});
+    dots.appendChild(b);
+  }
+
+  function tr(el,x,y){ el.style.transform='translate('+x+'px,'+y+'px)'; }
+
+  // positions initiales : la lame et ses copies au départ de leurs stations
+  tr(token, X[1], Y);
+  Object.keys(GHOST_TARGET).forEach(k=>{ tr(document.getElementById('ghost'+k), X[k], Y); });
+
+  let step = 0;
+
+  function render(){
+    stage.dataset.step = step;
+    document.querySelector('.scene-table').setAttribute('aria-hidden', step===LAST?'false':'true');
+
+    // points de progression
+    [...dots.children].forEach((d,i)=>{
+      d.classList.toggle('is-on', i===step);
+      d.classList.toggle('is-past', i<step);
+    });
+
+    const flowStep = Math.min(step, 7);
+
+    // stations et segments
+    document.querySelectorAll('.station').forEach(s=>{
+      const i=+s.dataset.i;
+      s.classList.toggle('is-on', step>=1 && i===flowStep);
+      s.classList.toggle('is-past', step>=1 && i<flowStep);
+    });
+    document.querySelectorAll('.seg').forEach(s=>{
+      s.classList.toggle('is-on', step>=1 && +s.dataset.seg < flowStep);
+    });
+
+    // sorties et copies de la lame
+    document.querySelectorAll('.exit').forEach(e=>{
+      e.classList.toggle('is-on', step>=1 && +e.dataset.exit <= flowStep);
+    });
+    Object.keys(GHOST_TARGET).forEach(k=>{
+      const g=document.getElementById('ghost'+k);
+      const on = step>=1 && +k <= flowStep;
+      g.classList.toggle('is-on', on);
+      if(on){ tr(g, GHOST_TARGET[k][0], GHOST_TARGET[k][1]); } else { tr(g, X[k], Y); }
+    });
+
+    document.getElementById('handoff').classList.toggle('is-on', step>=7);
+
+    // la lame avance
+    tr(token, X[Math.max(1,flowStep)], Y);
+
+    // légende
+    const s = STEPS[step];
+    if(s && !s.table){
+      els.kicker.textContent = s.kicker;
+      if(s.tag){ els.tag.hidden=false; els.tag.className='tag '+s.tag.cls; els.tag.textContent=s.tag.txt; }
+      else { els.tag.hidden=true; }
+      els.name.textContent = s.name;
+      els.say.textContent = s.say;
+      els.fig.className = 'cap-fig '+(s.tone||'');
+      els.big.innerHTML = s.big;
+      els.label.textContent = s.label;
+      els.src.textContent = s.src;
+      caption.classList.remove('enter'); void caption.offsetWidth; caption.classList.add('enter');
+    }
+
+    counter.textContent = step===0 ? 'titre' : step===LAST ? 'tableau · 9 / 9' : ('étape '+step+' / 7 · '+(step+1)+' / 9');
+  }
+
+  function go(n){ step = Math.max(0, Math.min(LAST, n)); render(); }
+  function next(){ go(step+1); }
+  function prev(){ go(step-1); }
+
+  window.addEventListener('keydown', e=>{
+    if(e.target && e.target.tagName==='BUTTON' && (e.key==='Enter'||e.key===' ')) return;
+    switch(e.key){
+      case 'ArrowRight': case ' ': case 'Enter': case 'PageDown': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': e.preventDefault(); prev(); break;
+      case 'Home': e.preventDefault(); go(0); break;
+      case 'End': e.preventDefault(); go(LAST); break;
+      case 't': case 'T': e.preventDefault(); go(LAST); break;
+    }
+  });
+  stage.addEventListener('click', e=>{
+    if(e.target.closest('.dots')) return;
+    if(step===LAST){ return; }
+    next();
+  });
+
+  render();
+  stage.focus({preventScroll:true});
+})();
+</script>

@@ -118,13 +118,13 @@ def estimer_matrice(image_rgb, io=IO, alpha=ALPHA, beta=BETA):
     # et l'on ecarte la premiere : si celle-ci pese trop lourd, le nuage de points est
     # trop spherique pour qu'un plan s'en degage, et l'estimation serait du bruit.
     if valeurs_propres[1] <= 0:
-        raise ReferenceInstable("Covariance degeneree : pas de plan de colorants.")
+        raise ReferenceInstable("Covariance dégénérée : pas de plan de colorants.")
     conditionnement = float(valeurs_propres[0] / valeurs_propres[1])
     if conditionnement > CONDITIONNEMENT_MAX:
         raise ReferenceInstable(
-            f"Plan de colorants mal determine (conditionnement {conditionnement:.2f} "
-            f"au-dela de {CONDITIONNEMENT_MAX}). Echantillon trop homogene ou trop "
-            "petit : elargir la mosaique."
+            f"Plan de colorants mal détermine (conditionnement {conditionnement:.2f} "
+            f"au-delà de {CONDITIONNEMENT_MAX}). Echantillon trop homogène ou trop "
+            "petit : élargir la mosaique."
         )
 
     plan = vecteurs_propres[:, 1:3]

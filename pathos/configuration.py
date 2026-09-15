@@ -45,25 +45,25 @@ CHEMIN_DEFAUT = os.path.join(RACINE, 'journal', 'profil_laboratoire.json')
 VERROUILLE = {
     'seuil_decision': {
         'valeur': 0.50,
-        'raison': ("Seuil auquel les performances publiees ont ete mesurees : AUC "
-                   "0,9979, sensibilite 97,94 %, specificite 98,82 % sur 33 004 "
+        'raison': ("Seuil auquel les performances publiées ont été mesurées : AUC "
+                   "0,9979, sensibilité 97,94 %, spécificité 98,82 % sur 33 004 "
                    "patchs. Le modifier rendrait ces chiffres inapplicables."),
     },
     'seuil_incertitude': {
         'valeur': 0.017,
-        'raison': ("90e percentile de l'ecart-type mesure sur le test verrouille. "
-                   "Ce n'est pas un reglage : c'est une mesure."),
+        'raison': ("90e percentile de l'écart-type mesure sur le test verrouillé. "
+                   "Ce n'est pas un réglage : c'est une mesure."),
     },
     'bande_incertitude': {
         'valeur': [0.05, 0.95],
-        'raison': ("Hors de cette bande, l'ecart-type mesure ne porte aucune "
-                   "information exploitable. Elargir la bande couterait 30 passes "
+        'raison': ("Hors de cette bande, l'écart-type mesure ne porte aucune "
+                   "information exploitable. Élargir la bande coûterait 30 passes "
                    "par tuile sans rien apprendre."),
     },
     'diametre_garanti_mm': {
         'valeur': 0.2,
-        'raison': ("Seuil de la micrometastase, qui fixe le pas du balayage en deux "
-                   "passes. L'augmenter ferait manquer des lesions que le systeme "
+        'raison': ("Seuil de la micrométastase, qui fixe le pas du balayage en deux "
+                   "passes. L'augmenter ferait manquer des lésions que le système "
                    "s'engage a croiser."),
     },
 }
@@ -74,32 +74,32 @@ CALIBRABLE = {
     'part_tissu_min': {
         'defaut': 0.25, 'min': 0.05, 'max': 0.75,
         'libelle': "Proportion de tissu minimale par tuile",
-        'aide': ("En dessous, la tuile est ecartee avant inference. A baisser pour "
-                 "un tissu tres lache, a monter pour limiter le bord des coupes."),
+        'aide': ("En dessous, la tuile est écartée avant inference. A baisser pour "
+                 "un tissu très lache, a monter pour limiter le bord des coupes."),
     },
     'variance_flou_min': {
         'defaut': 100.0, 'min': 10.0, 'max': 500.0,
-        'libelle': "Seuil de nettete (variance du laplacien)",
-        'aide': ("A reetalonner PAR SCANNER. La litterature donne des taux de flou "
-                 "de 0 a 30,1 % selon les appareils : un seuil herite d'un autre "
-                 "scanner signale n'importe quoi."),
+        'libelle': "Seuil de netteté (variance du laplacien)",
+        'aide': ("A réétalonner PAR SCANNER. La littérature donne des taux de flou "
+                 "de 0 à 30,1 % selon les appareils : un seuil hérite d'un autre "
+                 "scanner signalé n'importe quoi."),
     },
     'couverture_lame_min': {
         'defaut': 0.02, 'min': 0.001, 'max': 0.20,
         'libelle': "Couverture tissulaire minimale d'une lame",
-        'aide': "En dessous, la lame est signalee comme suspecte de mauvais cadrage.",
+        'aide': "En dessous, la lame est signalée comme suspecte de mauvais cadrage.",
     },
     'seuil_reperage': {
         'defaut': 0.15, 'min': 0.05, 'max': 0.40,
-        'libelle': "Seuil de la passe de reperage",
-        'aide': ("Ce seuil n'est PAS un seuil de decision : il decide seulement ou "
-                 "regarder de pres. Un faux positif coute une seconde passe locale, "
-                 "un faux negatif coute une lesion."),
+        'libelle': "Seuil de la passe de repérage",
+        'aide': ("Ce seuil n'est PAS un seuil de décision : il décide seulement ou "
+                 "regarder de près. Un faux positif coûte une seconde passe locale, "
+                 "un faux négatif coûte une lésion."),
     },
     'cote_tuile': {
         'defaut': 96, 'min': 96, 'max': 96,
-        'libelle': "Cote de tuile (pixels)",
-        'aide': ("Fixe par le modele : il a ete entraine sur des patchs de 96 px. "
+        'libelle': "Côté de tuile (pixels)",
+        'aide': ("Fixe par le modèle : il a été entraîné sur des patchs de 96 px. "
                  "Affiche pour information, non modifiable."),
     },
 }
@@ -122,9 +122,21 @@ class ProfilLaboratoire:
             'site': '',
             'scanner': '',
             'coloration': 'H&E',
+            # Dossier ou le scanner depose ses lames. Quand il est renseigne, il
+            # remplace le dossier passe au lancement : la lame arrive du scanner,
+            # pas de l'operateur.
+            'dossier_surveille': '',
             'microns_par_pixel_defaut': None,
             'calibrable': {cle: spec['defaut'] for cle, spec in CALIBRABLE.items()},
             'reference_coloration': None,   # matrice etablie sur les lames du site
+            # Branche lame entiere (UNI gele + ABMIL). Trois modes honnetes :
+            # desactivee ; representations deposees a cote des lames ; serveur de
+            # representations distant (declare, non cable dans cette version).
+            'moteurs': {
+                'mode_lame_entiere': 'desactivee',
+                'licence_uni_acceptee': False,
+                'serveur_representations': '',
+            },
             'modifie_le': None,
             'modifie_par': None,
         }
@@ -139,6 +151,7 @@ class ProfilLaboratoire:
         base = self._defaut()
         base.update(donnees)
         base['calibrable'] = {**base['calibrable'], **(donnees.get('calibrable') or {})}
+        base['moteurs'] = {**base['moteurs'], **(donnees.get('moteurs') or {})}
         return base
 
     def enregistrer(self, modifications, operateur=None):
@@ -146,7 +159,7 @@ class ProfilLaboratoire:
         refuses = [cle for cle in modifications if cle in VERROUILLE]
         if refuses:
             raise ValueError(
-                "Parametres verrouilles, non modifiables : " + ', '.join(refuses)
+                "Paramètres verrouillés, non modifiables : " + ', '.join(refuses)
                 + ". Ils portent les performances publiees du modele.")
 
         calibrable = modifications.pop('calibrable', None) or {}
@@ -166,11 +179,45 @@ class ProfilLaboratoire:
             if cle in modifications:
                 self.donnees[cle] = modifications[cle]
 
+        if 'dossier_surveille' in modifications:
+            dossier = str(modifications['dossier_surveille'] or '').strip()
+            # Un dossier absent ne doit pas etre enregistre en silence : le
+            # laboratoire croirait ses lames surveillees alors que rien ne l'est.
+            if dossier and not os.path.isdir(dossier):
+                raise ValueError(f"Dossier surveillé introuvable sur ce poste : {dossier}")
+            self.donnees['dossier_surveille'] = os.path.abspath(dossier) if dossier else ''
+
+        moteurs = modifications.pop('moteurs', None)
+        if moteurs:
+            mode = moteurs.get('mode_lame_entiere', self.donnees['moteurs']['mode_lame_entiere'])
+            if mode not in ('desactivee', 'representations', 'distant'):
+                raise ValueError(f"Mode de branche lame entière inconnu : {mode}")
+            licence = bool(moteurs.get('licence_uni_acceptee',
+                                       self.donnees['moteurs']['licence_uni_acceptee']))
+            # Les representations UNI sont des derives d'un modele sous licence non
+            # commerciale : aucun mode qui les consomme sans acceptation explicite.
+            if mode != 'desactivee' and not licence:
+                raise ValueError("La licence UNI (CC-BY-NC-SA 4.0) doit être acceptée "
+                                 "avant d'activer la branche lame entière.")
+            self.donnees['moteurs'] = {
+                'mode_lame_entiere': mode,
+                'licence_uni_acceptee': licence,
+                'serveur_representations': str(moteurs.get(
+                    'serveur_representations',
+                    self.donnees['moteurs']['serveur_representations']) or ''),
+            }
+
         self.donnees['modifie_le'] = _horodatage()
         self.donnees['modifie_par'] = operateur
         os.makedirs(os.path.dirname(self.chemin), exist_ok=True)
-        with open(self.chemin, 'w', encoding='utf-8') as flux:
+        # Ecriture atomique : un arret pendant l'ecriture ne doit pas laisser un
+        # profil a moitie ecrit, donc un laboratoire sans calibration au redemarrage.
+        temporaire = f"{self.chemin}.{os.getpid()}.tmp"
+        with open(temporaire, 'w', encoding='utf-8') as flux:
             json.dump(self.donnees, flux, ensure_ascii=False, indent=2)
+            flux.flush()
+            os.fsync(flux.fileno())
+        os.replace(temporaire, self.chemin)
         return self.donnees
 
     @property

@@ -26,9 +26,9 @@ import threading
 from datetime import datetime, timezone
 
 TYPES = {
-    'point': "Point d'interet",
+    'point': "Point d'intérêt",
     'mesure': "Mesure",
-    'forme': "Region delimitee",
+    'forme': "Région délimitée",
     'note': "Note",
 }
 

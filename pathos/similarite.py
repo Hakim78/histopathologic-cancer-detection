@@ -99,12 +99,12 @@ class Index:
         avis humain.
         """
         if len(vecteurs) != len(metadonnees):
-            raise ValueError("Autant de vecteurs que de metadonnees attendus.")
+            raise ValueError("Autant de vecteurs que de métadonnées attendus.")
         for meta in metadonnees:
             if meta.get('provenance') not in ('prediction', 'verdict'):
                 raise ValueError(
                     "Chaque voisin doit declarer sa provenance : 'prediction' pour une "
-                    "sortie de modele, 'verdict' pour une decision humaine journalisee."
+                    "sortie de modèle, 'verdict' pour une décision humaine journalisée."
                 )
         vecteurs = _normaliser(np.asarray(vecteurs, 'float32'))
         self.vecteurs = np.concatenate([self.vecteurs, vecteurs])
@@ -177,8 +177,8 @@ def construire_depuis_lame(modele, source, tuiles, predictions, lame_nom,
     generateur = np.random.default_rng(graine)
     choix = generateur.choice(len(tuiles), size=min(maximum, len(tuiles)), replace=False)
 
-    images = [source.region(tuiles[i].x, tuiles[i].y, tuiles[i].cote, tuiles[i].cote)
-              for i in choix]
+    from pathos import tuilage
+    images = [tuilage.lire(source, tuiles[i]) for i in choix]
     vecteurs = extraire(modele, images)
 
     metadonnees = [{

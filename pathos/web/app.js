@@ -69,22 +69,37 @@ async function api(chemin, options) {
 // ---------------------------------------------------------------- demarrage
 
 /* L'accueil est bloquant : aucune lame ne s'ouvre avant que le praticien se soit
-   declare. C'est la seule facon d'avoir un journal qui nomme la bonne personne sur un
+   declare. C'est la seule façon d'avoir un journal qui nomme la bonne personne sur un
    poste partage — jusqu'ici il enregistrait le compte Windows ouvert. */
+/* Ecran de chargement : un message, ou null pour l'effacer. Le fondu est court,
+   c'est un chemin frequent. */
+function splash(message) {
+  const ecran = $('splash');
+  if (message === null) {
+    ecran.classList.add('disparait');
+    setTimeout(() => { ecran.hidden = true; ecran.classList.remove('disparait'); }, 260);
+    return;
+  }
+  $('splash-message').textContent = message;
+  ecran.hidden = false;
+}
+
 async function ouvrirAccueil() {
+  splash('Chargement du modèle et des dossiers…');
   const info = await api('/api/accueil');
   $('accueil-cas').textContent = info.cas;
   $('accueil-lames').textContent = info.lames;
   $('accueil-incomplets').textContent = info.cas_incomplets;
   $('accueil-incomplets').classList.toggle('alerte', info.cas_incomplets > 0);
   $('accueil-systeme').textContent =
-    `A defaut, le journal enregistrerait le compte du poste : ${info.operateur_systeme}.`;
+    `A défaut, le journal enregistrerait le compte du poste : ${info.operateur_systeme}.`;
   $('accueil-modele').textContent = info.modele.parametres
-    ? `Modele ${info.modele.empreinte} — `
+    ? `Modèle ${info.modele.empreinte} · `
       + `${info.modele.parametres.toLocaleString('fr')} parametres, `
-      + `${info.modele.conforme ? 'conforme' : 'ECART'} aux valeurs publiees.`
-    : 'Modele non charge.';
+      + `${info.modele.conforme ? 'conforme' : 'ECART'} aux valeurs publiées.`
+    : 'Modèle non charge.';
   $('accueil-usage').textContent = info.destination_usage;
+  splash(null);
   $('accueil-operateur').focus();
 
   return new Promise((resoudre) => {
@@ -111,6 +126,7 @@ async function ouvrirAccueil() {
 
 async function demarrer() {
   await ouvrirAccueil();
+  splash('Préparation de la liste de travail…');
 
   const infos = await api('/api/etat');
   $('destination-usage').textContent = infos.destination_usage;
@@ -118,17 +134,32 @@ async function demarrer() {
   const pastille = $('etat-modele');
   const conforme = infos.modele.conformite && infos.modele.conformite.conforme;
   pastille.textContent = infos.modele.charge
-    ? `modele ${infos.modele.empreinte}` : 'modele absent';
+    ? `modèle ${infos.modele.empreinte}` : 'modèle absent';
   pastille.classList.add(conforme ? 'conforme' : 'ecart');
   pastille.title = conforme
-    ? `${infos.modele.parametres.toLocaleString('fr')} parametres, conforme aux valeurs publiees`
-    : `Ecarts : ${(infos.modele.conformite?.ecarts || []).join(' ; ')}`;
+    ? `${infos.modele.parametres.toLocaleString('fr')} paramètres, conforme aux valeurs publiées`
+    : `Écarts : ${(infos.modele.conformite?.ecarts || []).join(' ; ')}`;
 
+  chargerMoteurs().catch(() => {});
+
+  await chargerListeLames();
+
+  await chargerLimites();
+  installerMesure();
+  peuplerListeLames();
+  splash(null);
+  if (etat.lames.length) ouvrirLame(0);
+  surveillerArrivees();
+}
+
+/* La liste de travail vient du serveur, cas par cas, avec le statut de chaque lame.
+   Elle est rechargee telle quelle quand une lame nouvelle arrive du scanner. */
+async function chargerListeLames() {
   const { cas } = await api('/api/cas');
   etat.cas = await Promise.all(cas.map(async (resume) => {
     if (resume.lames <= 1) {
       return Object.assign({}, resume, {
-        feuilles: [{ nom: resume.identifiant, libelle: resume.identifiant,
+        feuilles: [{ nom: resume.identifiant, libelle: resume.libelle || resume.identifiant,
                      analysee: false, signification: null }],
       });
     }
@@ -147,19 +178,68 @@ async function demarrer() {
     return Object.assign({}, resume, { feuilles });
   }));
   etat.lames = etat.cas.flatMap((dossier) => dossier.feuilles);
+  /* Le statut de chaque lame vient du journal, pas d'une valeur codee en dur :
+     sans cela, un simple rechargement de page ramenait tous les cas a « A lire »,
+     lames analysees et signees comprises. */
+  await Promise.all(etat.lames.map(async (feuille) => {
+    const statut = await api(`/api/statut/${cheminLame(feuille.nom)}`).catch(() => null);
+    if (!statut) return;
+    feuille.statut = statut.statut;
+    feuille.statut_libelle = statut.libelle;
+    feuille.analysee = statut.statut !== 'a_lire';
+  }));
+}
 
-  await chargerLimites();
-  installerMesure();
-  peuplerListeLames();
-  if (etat.lames.length) ouvrirLame(0);
+/* Le scanner depose ses lames sans prevenir. On interroge la surveillance du dossier
+   toutes les trente secondes et, quand une lame nouvelle est prete, on recharge la
+   liste de travail et on le dit. Rien n'est analyse tout seul : la lame arrive, c'est
+   tout. */
+let arriveesConnues = null;
+function surveillerArrivees() {
+  const verifier = async () => {
+    if (document.hidden) return;
+    try {
+      const s = await api('/api/surveillance');
+      if (!s.active) return;
+      const pretes = (s.arrivees || []).filter((a) => a.prete).map((a) => a.lame);
+      const cle = pretes.join('|');
+      if (arriveesConnues === null) { arriveesConnues = cle; return; }
+      if (cle === arriveesConnues) return;
+      arriveesConnues = cle;
+      await chargerListeLames();
+      peuplerListeLames();
+      const note = $('arrivees-note');
+      if (note) {
+        note.textContent = pretes.length === 1
+          ? `1 lame arrivée du scanner : ${pretes[0]}`
+          : `${pretes.length} lames arrivées du scanner depuis l'ouverture`;
+        note.hidden = false;
+      }
+    } catch (erreur) {
+      // Serveur occupe par une analyse : on reessaie au prochain tour.
+    }
+  };
+  setInterval(verifier, 30000);
+  verifier();
 }
 
 function peuplerListeLames() {
   const liste = $('liste-lames');
   liste.innerHTML = '';
   let index = 0;
+  let enteteOuvertes = false;
 
   etat.cas.forEach((dossier) => {
+    /* Les lames ouvertes a la main forment leur propre groupe, en fin de liste :
+       elles ne viennent pas du scanner et se retirent d'un geste. */
+    if (dossier.ouverte && !enteteOuvertes) {
+      enteteOuvertes = true;
+      const entete = document.createElement('li');
+      entete.className = 'entete-cas ouvertes';
+      entete.innerHTML = '<span class="cas-identifiant">Ouvertes à la main</span>'
+        + '<span class="cas-tissu">depuis un disque de ce poste</span>';
+      liste.appendChild(entete);
+    }
     /* Un cas d'une seule lame reste une ligne simple : coiffer chaque lame isolee
        d'un en-tete de cas ajouterait un niveau sans rien apprendre. */
     if (dossier.feuilles.length > 1) {
@@ -187,10 +267,73 @@ function peuplerListeLames() {
       if (feuille.signification) element.title = feuille.signification;
       element.dataset.position = String(position);
       element.onclick = () => ouvrirLame(position);
+      // Une vignette refusee par le lecteur : la ligne le dit avant le clic.
+      element.querySelector('.vignette').onerror = () => {
+        element.classList.add('illisible');
+        element.title = 'Lame illisible par le lecteur : ouvrir pour lire le motif';
+      };
+      if (dossier.ouverte) {
+        element.title = dossier.chemin;
+        if (dossier.disponible === false) {
+          // Cle debranchee, partage indisponible : la lame reste listee, en retrait.
+          element.classList.add('absente');
+          element.title = `Fichier absent : ${dossier.chemin}. Le disque est-il branché ?`;
+        }
+        const retirer = document.createElement('button');
+        retirer.type = 'button';
+        retirer.className = 'retirer';
+        retirer.title = 'Retirer de la liste (le fichier reste sur le disque)';
+        retirer.innerHTML = '&times;';
+        retirer.onclick = (evenement) => { evenement.stopPropagation(); retirerLame(dossier); };
+        element.appendChild(retirer);
+      }
       liste.appendChild(element);
       index += 1;
     });
   });
+
+  /* La liste a pu etre reconstruite pendant qu'une lame est ouverte, par une arrivee
+     du scanner ou une ouverture a la main : on retrouve sa ligne par son nom, jamais
+     par une position qui a pu glisser. */
+  if (etat.lame) {
+    const position = etat.lames.findIndex((feuille) => feuille.nom === etat.lame);
+    if (position >= 0) {
+      etat.index = position;
+      const ligne = liste.querySelector(`li[data-position="${position}"]`);
+      if (ligne) ligne.classList.add('active');
+      $('position-lame').textContent = `${position + 1} / ${etat.lames.length}`;
+      $('lame-precedente').disabled = position === 0;
+      $('lame-suivante').disabled = position === etat.lames.length - 1;
+    }
+  }
+}
+
+/* Retirer une lame ouverte a la main : elle quitte la liste, son fichier et son
+   journal restent. Si c'etait la lame ouverte, la suivante prend sa place. */
+async function retirerLame(dossier) {
+  try {
+    await api(`/api/ouvrir/${cheminLame(dossier.libelle)}`, { method: 'DELETE' });
+  } catch (erreur) {
+    return;
+  }
+  const etaitOuverte = etat.lame === dossier.identifiant;
+  await chargerListeLames();
+  if (etaitOuverte) {
+    etat.lame = null;
+    etat.infos = null;
+    imageCourante = null;
+  }
+  peuplerListeLames();
+  if (etaitOuverte) {
+    if (etat.lames.length) ouvrirLame(Math.min(etat.index, etat.lames.length - 1));
+    else {
+      $('fil-ariane').textContent = 'aucune lame ouverte';
+      $('position-lame').textContent = '…';
+      contexte.setTransform(1, 0, 0, 1, 0, 0);
+      contexte.fillStyle = '#DFDDE7';
+      contexte.fillRect(0, 0, toile.width, toile.height);
+    }
+  }
 }
 
 // ---------------------------------------------------------------- ouverture de lame
@@ -206,19 +349,33 @@ async function ouvrirLame(index) {
   etat.index = index;
   etat.lame = etat.lames[index].nom;
   etat.ouvertureLame = Date.now();
+  // Jeton de cette ouverture : si une autre lame est demandee pendant une attente,
+  // celle-ci n'a plus la parole et ne doit plus rien ecrire a l'ecran.
+  const jeton = etat.ouvertureLame;
+  $('chargement-lame').hidden = false;
 
   [...document.querySelectorAll('#liste-lames li[data-position]')].forEach((el) =>
     el.classList.toggle('active', Number(el.dataset.position) === index));
 
-  etat.infos = await api(`/api/lame/${cheminLame(etat.lame)}`);
+  let infos;
+  try {
+    infos = await api(`/api/lame/${cheminLame(etat.lame)}`);
+  } catch (erreur) {
+    if (jeton !== etat.ouvertureLame) return;
+    montrerLameIllisible(index, erreur.message);
+    return;
+  }
+  if (jeton !== etat.ouvertureLame) return;
+  etat.infos = infos;
   /* Les dimensions en pixels n'interessent personne en clinique. A cette place
      doivent figurer le cas, la lame et son statut. */
   const feuille = etat.lames[index];
   const dossier = etat.cas.find((c) => c.feuilles.includes(feuille));
   const statut = await api(`/api/statut/${cheminLame(etat.lame)}`).catch(() => null);
+  if (jeton !== etat.ouvertureLame) return;
   // Une lame isolee porte le meme nom comme cas et comme lame : l'ecrire deux fois
   // n'apprend rien.
-  const nomCas = dossier ? dossier.identifiant : etat.lame;
+  const nomCas = dossier ? (dossier.libelle || dossier.identifiant) : etat.lame;
   $('fil-ariane').innerHTML =
     `<span class="ariane-cas">${nomCas}</span>`
     + (feuille.libelle === nomCas ? ''
@@ -229,9 +386,10 @@ async function ouvrirLame(index) {
   $('lame-precedente').disabled = index === 0;
   $('lame-suivante').disabled = index === etat.lames.length - 1;
 
+  $('minimap-image').hidden = false;
   $('minimap-image').src = `/api/vignette/${cheminLame(etat.lame)}?cote=400`;
 
-  // Retour a l'etat neuf : l'assistance doit etre reactivee lame par lame.
+  // Retour a l'état neuf : l'assistance doit etre reactivee lame par lame.
   etat.analyse = null;
   etat.assistanceActive = false;
   ['bloc-score', 'bloc-confiance', 'bloc-verdict', 'bloc-regions', 'bloc-affichage',
@@ -240,24 +398,34 @@ async function ouvrirLame(index) {
   $('similaires-contenu').hidden = true;
   $('gradcam-vide').hidden = false;
   $('gradcam-contenu').hidden = true;
+  relecture.file = [];
+  relecture.position = -1;
+  etat.tuileRelecture = null;
+  $('parcours-demarrer').hidden = true;
+  $('parcours-relecture').hidden = true;
   $('bloc-activation').hidden = false;
   $('impression-prealable').value = '';
   $('bouton-activer').disabled = true;
-  $('etat-decision').textContent = 'Aucune decision enregistree.';
+  $('bouton-activer').textContent = "Activer l'assistance";
+  $('barre-progression').hidden = true;
+  $('etat-decision').textContent = 'Aucune décision enregistrée.';
+  $('compte-rendu-statut').textContent = 'en attente de décision';
+  $('compte-rendu-statut').classList.remove('pret');
+  document.querySelectorAll('.issue').forEach((b) => b.classList.remove('retenue'));
   $('alertes-qualite').hidden = true;
   ['m-tuiles', 'm-relire', 'm-duree', 'm-coloration']
-    .forEach((id) => { $(id).textContent = '—'; });
+    .forEach((id) => { $(id).textContent = '…'; });
 
   chargerEtiquette().then(lireCodeEtiquette);
   chargerAnnotations();
 
   const alertes = [];
   if (etat.infos.topographie_reelle === false) {
-    alertes.push("Dossier de tuiles : la disposition affichee est une commodite, "
-      + "elle ne restitue pas la topographie reelle de la lame.");
+    alertes.push("Dossier de tuiles : la disposition affichée est une commodite, "
+      + "elle ne restitue pas la topographie réelle de la lame.");
   }
   if (etat.infos.metadonnees_sensibles?.length) {
-    alertes.push(`Metadonnees potentiellement identifiantes dans le fichier : `
+    alertes.push(`Métadonnées potentiellement identifiantes dans le fichier : `
       + `${etat.infos.metadonnees_sensibles.join(', ')}.`);
   }
   afficherAlertes(alertes);
@@ -266,6 +434,39 @@ async function ouvrirLame(index) {
   ajusterVue();
   construirePaliers();
   rendre();
+}
+
+/* Une lame que le lecteur refuse ne doit ni figer le voile de chargement ni laisser
+   l'ecran de la lame precedente en place : l'echec se lit, avec le motif du lecteur,
+   et la ligne de la liste le porte. */
+function montrerLameIllisible(index, motif) {
+  const feuille = etat.lames[index];
+  etat.infos = null;
+  etat.analyse = null;
+  etat.assistanceActive = false;
+  imageCourante = null;
+  $('chargement-lame').hidden = true;
+  const dossier = etat.cas.find((c) => c.feuilles.includes(feuille));
+  const nomCas = dossier ? (dossier.libelle || dossier.identifiant) : etat.lame;
+  $('fil-ariane').innerHTML =
+    `<span class="ariane-cas">${nomCas}</span>`
+    + (feuille.libelle === nomCas ? '' : `<span class="ariane-lame">${feuille.libelle}</span>`)
+    + '<span class="ariane-statut illisible">illisible</span>';
+  $('position-lame').textContent = `${index + 1} / ${etat.lames.length}`;
+  $('lame-precedente').disabled = index === 0;
+  $('lame-suivante').disabled = index === etat.lames.length - 1;
+  $('minimap-image').removeAttribute('src');
+  $('minimap-image').hidden = true;      // pas d'image cassee a la place de la vue d'ensemble
+  ['bloc-score', 'bloc-confiance', 'bloc-verdict', 'bloc-regions', 'bloc-affichage',
+   'bloc-incertitude', 'bloc-gradcam', 'bloc-similaires', 'bloc-decision',
+   'bloc-activation', 'parcours-demarrer', 'parcours-relecture', 'barre-progression']
+    .forEach((id) => { $(id).hidden = true; });
+  const ligne = document.querySelector(`#liste-lames li[data-position="${index}"]`);
+  if (ligne) ligne.classList.add('illisible');
+  contexte.setTransform(1, 0, 0, 1, 0, 0);
+  contexte.fillStyle = '#DFDDE7';
+  contexte.fillRect(0, 0, toile.width, toile.height);
+  afficherAlertes([`Lame illisible par le lecteur. ${motif}`]);
 }
 
 function afficherAlertes(alertes) {
@@ -278,6 +479,7 @@ function afficherAlertes(alertes) {
 // ---------------------------------------------------------------- vue et rendu
 
 function ajusterVue() {
+  if (!etat.infos) return;               // aucune lame lisible ouverte
   const rect = toile.getBoundingClientRect();
   const ratio = ratioPixel();
   toile.width = Math.round(rect.width * ratio);
@@ -328,6 +530,7 @@ function contraindreVue() {
 
 function rendre() {
   clearTimeout(minuterieRendu);
+  if (!etat.infos) { dessiner(); return; }   // rien a charger sans lame lisible
   dessiner();
   minuterieRendu = setTimeout(chargerRegion, 90);   // on ne bombarde pas le serveur
   majMinimap();
@@ -342,33 +545,49 @@ async function chargerRegion() {
      l'etirer sur toute la toile en supposant qu'elle coincide. C'est cet ecart —
      jusqu'a un demi-pixel de lame, soit quatre pixels ecran au grossissement 8 —
      qui decalait les carres de la carte de chaleur au zoom. */
-  const x = Math.floor(etat.vue.x);
-  const y = Math.floor(etat.vue.y);
-  const largeur = Math.ceil(toile.width / etat.vue.echelle) + 1;
-  const hauteur = Math.ceil(toile.height / etat.vue.echelle) + 1;
+  /* La vue peut deborder de la lame d'une demi-fenetre (pour centrer une tuile de
+     bord), mais la REQUETE, elle, reste dans la lame : un dossier de tuiles ne sait
+     pas servir des coordonnees negatives, et l'image revenait decalee, avec un
+     bandeau noir a la place du tissu. On demande l'intersection vue/lame et on la
+     dessine exactement la ou elle est. */
+  const x = Math.max(0, Math.floor(etat.vue.x));
+  const y = Math.max(0, Math.floor(etat.vue.y));
+  const xFin = Math.min(etat.infos.largeur,
+                        Math.ceil(etat.vue.x + toile.width / etat.vue.echelle) + 1);
+  const yFin = Math.min(etat.infos.hauteur,
+                        Math.ceil(etat.vue.y + toile.height / etat.vue.echelle) + 1);
+  const largeur = Math.max(1, xFin - x);
+  const hauteur = Math.max(1, yFin - y);
 
   /* Jamais plus de pixels que la region n'en contient : demander au serveur
      d'agrandir une region de 135 pixels en 1600 ne cree aucune information, cela
      ne fait qu'interpoler avant l'affichage. Au-dela du 1:1, on laisse le canevas
      agrandir, ce qu'il fait mieux et sans aller-retour reseau. */
-  const sortie = Math.min(Math.ceil(toile.width), largeur, 2048);
+  const sortie = Math.min(Math.ceil(largeur * etat.vue.echelle), largeur, 2048);
 
   const url = `/api/region/${cheminLame(etat.lame)}`
     + `?x=${x}&y=${y}&largeur=${largeur}&hauteur=${hauteur}&sortie=${sortie}`;
 
   const image = new Image();
+  // Une image de la lame precedente encore en vol ne doit ni s'afficher ni lever
+  // le voile : on retient la lame demandee et on compare a l'arrivee.
+  const lameDemandee = etat.lame;
   image.onload = () => {
+    if (lameDemandee !== etat.lame) return;
     image.lameX = x; image.lameY = y;
     image.lameLargeur = largeur; image.lameHauteur = hauteur;
     imageCourante = image;
+    $('chargement-lame').hidden = true;
     dessiner();
   };
+  image.onerror = () => { if (lameDemandee === etat.lame) $('chargement-lame').hidden = true; };
   image.src = url;
 }
 
 function dessiner() {
   contexte.setTransform(1, 0, 0, 1, 0, 0);
-  contexte.fillStyle = '#12151a';
+  // Meme teinte que le fond de la zone image : la toile ne doit pas se voir.
+  contexte.fillStyle = '#DFDDE7';
   contexte.fillRect(0, 0, toile.width, toile.height);
 
   // La rotation est une transformation de RENDU. Tout ce qui est dessine ensuite
@@ -401,6 +620,39 @@ function dessiner() {
   dessinerGrille();
   dessinerMesure();
   dessinerAnnotations();
+  dessinerRelecture();
+  majLegendeImage();
+}
+
+/* La legende suit exactement la condition de dessin des couches : des qu'une
+   couleur est posee sur le tissu, son echelle est a l'ecran, quel que soit
+   l'onglet ouvert a droite. */
+function majLegendeImage() {
+  const visible = etat.assistanceActive && etat.couchesVisibles && etat.mode !== 'aucun';
+  const legende = $('legende-image');
+  legende.hidden = !visible;
+  if (!visible) return;
+  const choix = document.querySelector('input[name="mode"]:checked');
+  const libelle = choix ? choix.parentElement.textContent.trim() : '';
+  $('legende-image-titre').textContent = libelle
+    ? `${libelle} · probabilité de métastase` : 'Probabilité de métastase';
+}
+
+/* La tuile en cours de relecture porte un anneau : sans lui, le saut de vue ne dit
+   pas quoi regarder. Violet de selection, hors de l'échelle des couches : c'est un
+   curseur, pas une classe. */
+function dessinerRelecture() {
+  const tuile = etat.tuileRelecture;
+  if (!tuile || !etat.assistanceActive) return;
+  const x = (tuile.x - etat.vue.x) * etat.vue.echelle;
+  const y = (tuile.y - etat.vue.y) * etat.vue.echelle;
+  const cote = tuile.cote * etat.vue.echelle;
+  contexte.save();
+  contexte.strokeStyle = 'rgba(91, 63, 184, .95)';
+  contexte.lineWidth = 3;
+  contexte.setLineDash([7, 5]);
+  contexte.strokeRect(x - 3, y - 3, cote + 6, cote + 6);
+  contexte.restore();
 }
 
 /* Attenue tout SAUF les regions retenues, au lieu de poser une teinte par-dessus.
@@ -501,10 +753,10 @@ function majEchelle() {
   if (!mpp) {
     element.classList.remove('numerique');
     element.classList.add('inconnue');
-    texte.textContent = 'echelle inconnue';
-    texte.title = "Le fichier ne porte pas de resolution physique : "
-      + "aucune mesure en micrometres n'est possible, donc aucune categorie de "
-      + "stadification ne peut etre etablie.";
+    texte.textContent = 'échelle inconnue';
+    texte.title = "Le fichier ne porte pas de résolution physique : "
+      + "aucune mesure en micromètres n'est possible, donc aucune catégorie de "
+      + "stadification ne peut être établie.";
     return;
   }
   element.classList.remove('inconnue');
@@ -519,10 +771,10 @@ function majEchelle() {
      le praticien doit savoir qu'il regarde de l'agrandissement, pas du tissu. */
   const audela = etat.vue.echelle > 1;
   texte.textContent = audela
-    ? `${mesure}  ·  ×${nombre(etat.vue.echelle, 1)} au-dela du natif` : mesure;
+    ? `${mesure}  ·  ×${nombre(etat.vue.echelle, 1)} au-delà du natif` : mesure;
   texte.title = audela
-    ? "Grossissement superieur a la resolution de numerisation. Aucun detail "
-      + "supplementaire n'existe dans le fichier : les blocs visibles sont des "
+    ? "Grossissement supérieur a la résolution de numérisation. Aucun détail "
+      + "supplémentaire n'existe dans le fichier : les blocs visibles sont des "
       + "pixels du scanner, pas une structure du tissu."
     : '';
   element.classList.toggle('numerique', audela);
@@ -538,13 +790,15 @@ $('impression-prealable').onchange = (evenement) => {
    passes de Monte Carlo : elle dure des minutes. Un bouton fige sur « Analyse en
    cours » est indiscernable d'un blocage, et l'operateur relance. On interroge donc
    l'avancement pendant que la requete est en vol. */
-function suivreProgression(bouton) {
+function suivreProgression(bouton, lame) {
   const minuterie = setInterval(async () => {
     try {
       const etape = await api('/api/progression');
-      if (!etape.active) return;
+      // Si l'operateur a change de lame entre-temps, le bouton appartient a une
+      // autre lame : on n'y ecrit plus la progression de la precedente.
+      if (!etape.active || etat.lame !== lame) return;
       const reste = etape.restant_s !== null && etape.restant_s !== undefined
-        ? ` — ${Math.ceil(etape.restant_s / 60)} min restantes` : '';
+        ? `, ${Math.ceil(etape.restant_s / 60)} min restantes` : '';
       bouton.textContent = etape.total
         ? `${etape.libelle} ${etape.courant}/${etape.total}${reste}`
         : `${etape.libelle}…`;
@@ -558,21 +812,29 @@ function suivreProgression(bouton) {
 
 $('bouton-activer').onclick = async () => {
   const bouton = $('bouton-activer');
+  const lameDemandee = etat.lame;
   bouton.disabled = true;
   bouton.textContent = 'Analyse en cours…';
-  const arreter = suivreProgression(bouton);
+  const arreter = suivreProgression(bouton, lameDemandee);
+  $('barre-progression').hidden = false;
   try {
-    etat.analyse = await api('/api/analyser', {
+    const resultat = await api('/api/analyser', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lame: etat.lame }),
+      body: JSON.stringify({ lame: lameDemandee }),
     });
+    /* L'operateur a pu ouvrir une autre lame pendant le calcul. Le serveur garde
+       le resultat ; l'afficher ici collerait l'analyse d'une lame sur une autre,
+       la faute la plus grave possible pour cet ecran. */
+    if (etat.lame !== lameDemandee) return;
+    etat.analyse = resultat;
     activerAssistance();
   } catch (erreur) {
     afficherAlertes([`Analyse impossible : ${erreur.message}`]);
     bouton.disabled = false;
   } finally {
     arreter();
+    $('barre-progression').hidden = true;
     bouton.textContent = "Activer l'assistance";
   }
 };
@@ -597,17 +859,24 @@ function activerAssistance() {
     `${analyse.inference.a_relire} (${Math.round(100 * analyse.inference.a_relire / analyse.inference.tuiles)} %)`;
   $('m-duree').textContent = `${analyse.inference.ms_par_tuile} ms`;
   $('m-coloration').textContent = analyse.coloration
-    ? `Macenko, H:E ${nombre(analyse.coloration.ratio_he, 3)}` : 'non appliquee';
+    ? `Macenko, H:E ${nombre(analyse.coloration.ratio_he, 3)}` : 'non appliquée';
 
   const alertes = [...(analyse.tuilage.alertes || [])];
   if (etat.infos.topographie_reelle === false) {
-    alertes.push("Dossier de tuiles : la disposition affichee ne restitue pas la "
-      + "topographie reelle de la lame.");
+    alertes.push("Dossier de tuiles : la disposition affichée ne restitue pas la "
+      + "topographie réelle de la lame.");
   }
   afficherAlertes(alertes);
 
   peuplerRegions(analyse.regions);
   peuplerIncertitude(analyse);
+  construireRelecture(analyse);
+  // La liste de travail et le tableau des cas doivent savoir que la machine a
+  // tourne, sans attendre un rechargement de la page.
+  if (etat.lames[etat.index]) {
+    etat.lames[etat.index].analysee = true;
+    if (etat.lames[etat.index].statut !== 'signe') etat.lames[etat.index].statut = 'en_cours';
+  }
   rendre();
 }
 
@@ -620,7 +889,7 @@ function peuplerRegions(regions) {
     liste.innerHTML =
       `<li class="vide">
          <span class="symbole">○</span>
-         <span class="titre">Aucune region au-dessus du seuil</span>
+         <span class="titre">Aucune région au-dessus du seuil</span>
          <span class="detail">Aucune tuile n'atteint 0,50. La lame reste a valider :
            l'absence de signal n'est pas un diagnostic.</span>
        </li>`;
@@ -665,7 +934,7 @@ function peuplerIncertitude(analyse) {
 
   $('i-mesurees').textContent = `${mesurees.length} / ${tuiles.length}`;
   $('i-signalees').textContent = tuiles.length
-    ? `${signalees.length} (${Math.round(100 * signalees.length / tuiles.length)} %)` : '—';
+    ? `${signalees.length} (${Math.round(100 * signalees.length / tuiles.length)} %)` : '0';
 
   /* Mediane et non moyenne : la distribution des ecarts-types est asymetrique, et une
      moyenne serait tiree par la poignee de tuiles les plus incertaines. */
@@ -685,12 +954,12 @@ function peuplerIncertitude(analyse) {
      pas une panne, mais il faut le dire. */
   const horsDomaine = part > 0.3;
   $('tri-lecture').innerHTML = horsDomaine
-    ? `<strong>${Math.round(part * 100)} %</strong> des tuiles sont signalees, bien `
-      + `au-dela des 10 % attendus. Le seuil est calibre sur PatchCamelyon : un tel `
-      + `debordement indique que cette lame s'ecarte du domaine d'entrainement. `
-      + `A interpreter comme une alerte de decalage, pas comme un tri exploitable.`
+    ? `<strong>${Math.round(part * 100)} %</strong> des tuiles sont signalées, bien `
+      + `au-delà des 10 % attendus. Le seuil est calibré sur PatchCamelyon : un tel `
+      + `débordement indique que cette lame s'écarte du domaine d'entraînement. `
+      + `A interpréter comme une alerte de décalage, pas comme un tri exploitable.`
     : `Relire <strong>${signalees.length}</strong> tuile(s) sur ${tuiles.length} `
-      + `couvre les cas ou le modele hesite le plus. Les tuiles hors de la bande `
+      + `couvre les cas où le modèle hésite le plus. Les tuiles hors de la bande `
       + `[0,05 ; 0,95] ne sont pas mesurees : leur confiance rend l'incertitude `
       + `negligeable.`;
 }
@@ -713,10 +982,10 @@ function tuilePlusProche(xLame, yLame) {
   return tuile && Math.sqrt(meilleure) <= tuile.cote * 3 ? tuile : null;
 }
 
-/* Ce qui s'affiche en tete n'est pas une probabilite mais une TAILLE et une CATEGORIE.
+/* Ce qui s'affiché en tete n'est pas une probabilite mais une TAILLE et une CATEGORIE.
    Les seuils de 0,2 mm et 2 mm decident du stade pN et de la conduite a tenir ; un
    score de 0,95 ne dit rien a un pathologiste. Convention relevee chez Paige, qui
-   n'affiche aucune probabilite nulle part dans son panneau d'analyse. */
+   n'affiché aucune probabilité nulle part dans son panneau d'analyse. */
 function peuplerConclusion(conclusion) {
   if (!conclusion) return;
   const titre = $('conclusion-titre');
@@ -749,17 +1018,50 @@ function peuplerConclusion(conclusion) {
 
 // ---------------------------------------------------------------- explicabilite
 
+/* Un clic hors de toute tuile analysee doit repondre quelque chose : le silence se
+   lit comme une panne. On le dit dans les panneaux, la ou le regard attend la
+   reponse, et le message s'efface au premier clic utile. */
+function expliquerVide() {
+  $('gradcam-contenu').hidden = true;
+  $('gradcam-vide').hidden = false;
+  $('similaires-contenu').hidden = true;
+  $('similaires-vide').hidden = false;
+  for (const id of ['gradcam-vide', 'similaires-vide']) {
+    const detail = $(id).querySelector('.detail');
+    if (!detail.dataset.origine) detail.dataset.origine = detail.textContent;
+    detail.textContent = 'Aucune tuile analysée à cet endroit : seules les zones ou '
+      + 'du tissu a été retenu portent une explication.';
+  }
+}
+
+function retablirVides() {
+  for (const id of ['gradcam-vide', 'similaires-vide']) {
+    const detail = $(id).querySelector('.detail');
+    if (detail.dataset.origine) detail.textContent = detail.dataset.origine;
+  }
+}
+
+$('gradcam-opacite').oninput = () => {
+  $('gradcam-image').style.opacity = $('gradcam-opacite').value / 100;
+};
+
 /* Le Grad-CAM est demande a la tuile, pas calcule pour toute la lame : une passe
    arriere par tuile couterait cher pour une information que le praticien ne consulte
    que sur les quelques regions qui l'interrogent. */
 async function expliquerTuile(xLame, yLame) {
   const tuile = tuilePlusProche(xLame, yLame);
-  if (!tuile) return;
+  if (!tuile) { expliquerVide(); return; }
 
+  retablirVides();
   $('gradcam-vide').hidden = true;
   $('gradcam-contenu').hidden = false;
   const requete = `${cheminLame(etat.lame)}?x=${tuile.x}&y=${tuile.y}&cote=${tuile.cote}`;
+  $('gradcam-fond').src = `/api/region/${cheminLame(etat.lame)}`
+    + `?x=${tuile.x}&y=${tuile.y}&largeur=${tuile.cote}&hauteur=${tuile.cote}&sortie=192`;
   $('gradcam-image').src = `/api/gradcam/${requete}`;
+  $('gradcam-image').style.opacity = $('gradcam-opacite').value / 100;
+  $('gradcam-tuile').textContent = `Tuile (${tuile.x}, ${tuile.y}), côté ${tuile.cote} px`
+    + (tuile.mesuree ? ` · écart-type ${nombre(tuile.sigma, 4)}` : '');
 
   try {
     const mesures = await api(`/api/expliquer/${requete}`);
@@ -779,20 +1081,20 @@ async function expliquerTuile(xLame, yLame) {
        l'attention peut faire remonter la probabilite, et interpreter cette valeur
        comme une mesure de dependance serait un contresens. */
     const lectureChute = positive
-      ? `Masquer les 20 % de pixels les plus regardes fait varier la probabilite de `
+      ? `Masquer les 20 % de pixels les plus regardés fait varier la probabilité de `
         + `${nombre(mesures.chute, 3)}, ${mesures.chute >= reperes.chute_mediane
-            ? 'au-dessus' : 'en dessous'} de la mediane de `
-        + `${nombre(reperes.chute_mediane, 3)} mesuree sur 250 patches positifs.`
-      : `Le test contrefactuel ne s'interprete que sur une prediction positive : `
-        + `ici la probabilite est de ${nombre(mesures.probabilite, 3)}.`;
+            ? 'au-dessus' : 'en dessous'} de la médiane de `
+        + `${nombre(reperes.chute_mediane, 3)} mesurée sur 250 patches positifs.`
+      : `Le test contrefactuel ne s'interprète que sur une prediction positive : `
+        + `ici la probabilité est de ${nombre(mesures.probabilite, 3)}.`;
 
     $('gradcam-lecture').innerHTML =
       `L'attention porte ${surCentre ? '<strong>sur</strong>' : '<strong>hors</strong>'} `
-      + `de la region diagnostique centrale (reperes mesures : `
+      + `de la région diagnostique centrale (repères mesures : `
       + `${nombre(reperes.ratio_centre_cancer, 2)} sur les cancers, `
       + `${nombre(reperes.ratio_centre_sain, 2)} sur les sains). `
       + lectureChute
-      + ` Cette carte n'est pas un contour de lesion.`;
+      + ` Cette carte n'est pas un contour de lésion.`;
   } catch (erreur) {
     $('gradcam-lecture').textContent = `Mesures indisponibles : ${erreur.message}`;
   }
@@ -800,7 +1102,7 @@ async function expliquerTuile(xLame, yLame) {
 
 async function chercherSimilaires(xLame, yLame) {
   const tuile = tuilePlusProche(xLame, yLame);
-  if (!tuile) return;
+  if (!tuile) { expliquerVide(); return; }
 
   $('similaires-vide').hidden = true;
   $('similaires-contenu').hidden = false;
@@ -813,17 +1115,24 @@ async function chercherSimilaires(xLame, yLame) {
     const donnees = await api(url);
     const resume = donnees.resume;
 
+    $('similaires-entete').textContent =
+      (donnees.moteur === 'faiss' ? 'Index FAISS' : `Recherche exacte (${donnees.moteur})`)
+      + ` · ${donnees.base} tuiles de cette lame`;
+
     liste.innerHTML = '';
     donnees.voisins.forEach((voisin) => {
       const element = document.createElement('li');
       const vignette = `/api/region/${cheminLame(etat.lame)}`
         + `?x=${voisin.x}&y=${voisin.y}&largeur=${voisin.cote}`
-        + `&hauteur=${voisin.cote}&sortie=64`;
+        + `&hauteur=${voisin.cote}&sortie=96`;
+      const part = Math.round(Math.max(0, Math.min(1, voisin.similarite)) * 100);
       element.innerHTML =
         `<img src="${vignette}" alt="">
          <span class="infos">
-           <span class="sim">${nombre(voisin.similarite, 3)}</span>
-           <span class="etiq">${voisin.etiquette} - p ${nombre(voisin.probabilite, 3)}</span>
+           <span class="ligne-sim"><span class="sim">${nombre(voisin.similarite, 3)}</span>
+             <span class="jauge-sim"><span style="width:${part}%"></span></span></span>
+           <span class="etiq ${voisin.etiquette === 'suspect' ? 'suspecte' : 'saine'}">${
+             voisin.etiquette} · p ${nombre(voisin.probabilite, 3)}</span>
          </span>
          <span class="provenance ${voisin.provenance}">${
            voisin.provenance === 'verdict' ? 'verdict' : 'prediction'}</span>`;
@@ -840,17 +1149,71 @@ async function chercherSimilaires(xLame, yLame) {
     $('similaires-lecture').innerHTML = resume.voisins
       ? `${resume.voisins} voisins, dont <strong>${Math.round(resume.concordance * 100)} %</strong> `
         + `en « ${resume.etiquette_majoritaire} ». `
-        + (isole ? `<strong>Cas isole</strong> : le modele ne le rapproche pas nettement `
-                 + `d'un groupe. A regarder meme si le score est confiant. `
-                 : `Le modele traite ce cas comme ses semblables. `)
-        + `Ces etiquettes sont des predictions du modele, pas des verdicts valides. `
-        + `Repere mesure sur le test verrouille : precision au rang 5 de 97,9 %.`
+        + (isole ? `<strong>Cas isolé</strong> : le modèle ne le rapproche pas nettement `
+                 + `d'un groupe. A regarder même si le score est confiant. `
+                 : `Le modèle traite ce cas comme ses semblables. `)
+        + `Ces étiquettes sont des predictions du modèle, pas des verdicts valides. `
+        + `Repere mesure sur le test verrouillé : précision au rang 5 de 97,9 %.`
       : 'Aucun voisin dans la base de cette lame.';
   } catch (erreur) {
     liste.innerHTML = '';
     $('similaires-lecture').textContent = `Recherche indisponible : ${erreur.message}`;
   }
 }
+
+// ---------------------------------------------------------------- relecture guidee
+
+/* La mesure d'incertitude devient un geste : les tuiles signalees defilent, les plus
+   incertaines d'abord, chacune centree dans la vue avec son explication et ses cas
+   comparables. C'est le protocole mesure sur le test verrouille — relire les 10 %
+   les plus incertains capte 20,2 % des erreurs — transpose en action d'ecran. */
+const relecture = { file: [], position: -1 };
+
+function construireRelecture(analyse) {
+  const signalees = (analyse.tuiles || []).filter((t) => t.relire);
+  const mesurees = signalees.filter((t) => t.mesuree).sort((a, b) => b.sigma - a.sigma);
+  const autres = signalees.filter((t) => !t.mesuree);
+  relecture.file = [...mesurees, ...autres];
+  relecture.position = -1;
+  etat.tuileRelecture = null;
+  $('parcours-relecture').hidden = true;
+  $('parcours-demarrer').hidden = relecture.file.length === 0;
+  if (relecture.file.length) {
+    $('parcours-demarrer').textContent =
+      `Relire les ${relecture.file.length} tuiles signalées`;
+  }
+}
+
+function montrerRelecture(pas) {
+  if (!relecture.file.length) return;
+  relecture.position = Math.max(0, Math.min(relecture.file.length - 1,
+                                            relecture.position + pas));
+  const tuile = relecture.file[relecture.position];
+  $('parcours-demarrer').hidden = true;
+  $('parcours-relecture').hidden = false;
+  $('parcours-position').textContent =
+    `Tuile ${relecture.position + 1} / ${relecture.file.length}`;
+  $('parcours-sigma').textContent = tuile.mesuree
+    ? `ecart-type ${nombre(tuile.sigma, 4)} · p ${nombre(tuile.p, 3)}`
+    : (tuile.motif || 'non mesurée');
+  $('parcours-precedent').disabled = relecture.position === 0;
+  $('parcours-suivant').disabled = relecture.position === relecture.file.length - 1;
+
+  etat.tuileRelecture = tuile;
+  /* On vise une fenetre de trois tuiles de cote, pas la tuile seule : allerVers
+     zoomerait a 4x numerique sur 96 px, gros pixels sans information. La relecture
+     demande la tuile ET son voisinage, a un grossissement encore honnete. */
+  allerVers({ x: tuile.x - tuile.cote, y: tuile.y - tuile.cote,
+              largeur: tuile.cote * 3, hauteur: tuile.cote * 3 });
+  const cx = tuile.x + tuile.cote / 2;
+  const cy = tuile.y + tuile.cote / 2;
+  expliquerTuile(cx, cy);
+  chercherSimilaires(cx, cy);
+}
+
+$('parcours-demarrer').onclick = () => montrerRelecture(1);
+$('parcours-precedent').onclick = () => montrerRelecture(-1);
+$('parcours-suivant').onclick = () => montrerRelecture(1);
 
 // ---------------------------------------------------------------- decision
 
@@ -873,12 +1236,15 @@ document.querySelectorAll('.issue').forEach((bouton) => {
       document.querySelectorAll('.issue').forEach((b) => b.classList.remove('retenue'));
       bouton.classList.add('retenue');
       $('etat-decision').textContent =
-        `Decision #${reponse.decision_id} : ${reponse.issue}, enregistree au journal.`;
+        `Decision #${reponse.decision_id} : ${reponse.issue}, enregistrée au journal.`;
+      $('compte-rendu-statut').textContent = 'décision signee, prêt à exporter';
+      $('compte-rendu-statut').classList.add('pret');
       etat.lames[etat.index].analysee = true;
+      etat.lames[etat.index].statut = 'signe';
       peuplerListeLames();
       [...$('liste-lames').children][etat.index]?.classList.add('active');
     } catch (erreur) {
-      $('etat-decision').textContent = `Echec de l'enregistrement : ${erreur.message}`;
+      $('etat-decision').textContent = `Échec de l'enregistrement : ${erreur.message}`;
     }
   };
 });
@@ -1049,14 +1415,14 @@ async function chargerEtiquette() {
   montrer(disponibles.images[0].cle);
 }
 
-/* « Pop-out slide label » chez Paige : l'etiquette reste visible pendant qu'on
+/* « Pop-out slide label » chez Paige : l'étiquette reste visible pendant qu'on
    navigue dans le tissu. Le pathologiste verifie l'identite sans perdre sa place. */
 $('bouton-detacher').onclick = () => {
   const source = `/api/associee/${cheminLame(etat.lame)}`
     + `?cle=${encodeURIComponent(etat.etiquetteCle || 'label')}`;
   const fenetre = window.open('', 'etiquette', 'width=420,height=340');
   if (!fenetre) return;
-  fenetre.document.title = `Etiquette — ${etat.lame}`;
+  fenetre.document.title = `Étiquette · ${etat.lame}`;
   fenetre.document.body.style.cssText =
     'margin:0;background:#12151a;display:grid;place-items:center;height:100vh';
   const image = fenetre.document.createElement('img');
@@ -1085,12 +1451,12 @@ async function chargerVerdict() {
 
   const perf = verdict.performances || {};
   $('verdict-probabilite').textContent =
-    `${nombre(100 * verdict.probabilite, 1)} % — ${verdict.positive ? 'positive' : 'negative'}`;
+    `${nombre(100 * verdict.probabilite, 1)} %, ${verdict.positive ? 'positive' : 'negative'}`;
   $('verdict-probabilite').className =
     `verdict-valeur ${verdict.positive ? 'positive' : 'negative'}`;
   $('verdict-methode').textContent =
     `${verdict.methode}, sur ${verdict.tuiles} tuiles`
-    + (verdict.echantillonne ? ' (sac echantillonne)' : '');
+    + (verdict.echantillonne ? ' (sac échantillonné)' : '');
   $('verdict-performance').textContent = perf.auc_validation_croisee
     ? `AUC ${nombre(perf.auc_validation_croisee, 4)} ± ${nombre(perf.ecart_type, 4)}`
       + ` sur ${perf.lames_test} lames de ${perf.jeu}, validation croisee 5 plis.`
@@ -1106,7 +1472,7 @@ async function chargerVerdict() {
 
 $('bouton-compte-rendu').onclick = () => {
   if (!etat.analyse) {
-    afficherAlertes(['Aucune analyse a exporter pour cette lame.']);
+    afficherAlertes(['Aucune analyse à exporter pour cette lame.']);
     return;
   }
   // Telechargement direct : le compte rendu est du texte, il n'a pas a transiter
@@ -1164,7 +1530,7 @@ function peuplerConfiance() {
   $('bloc-confiance').hidden = false;
 }
 
-/* Lecture du code de l'etiquette. Le but n'est pas cosmetique : c'est de detecter
+/* Lecture du code de l'étiquette. Le but n'est pas cosmetique : c'est de detecter
    qu'on a ouvert la lame d'une autre patiente. La concordance est SIGNALEE, jamais
    tranchee — une alerte souvent fausse finit par etre ignoree. */
 async function lireCodeEtiquette() {
@@ -1181,8 +1547,8 @@ async function lireCodeEtiquette() {
     return;
   }
   ligne.textContent = lecture.concorde
-    ? `Code lu : ${lecture.contenu} — concorde avec ${lecture.attendu}.`
-    : `Code lu : ${lecture.contenu} — NE CONCORDE PAS avec ${lecture.attendu}. A verifier.`;
+    ? `Code lu : ${lecture.contenu}, concorde avec ${lecture.attendu}.`
+    : `Code lu : ${lecture.contenu}, NE CONCORDE PAS avec ${lecture.attendu}. A verifier.`;
   ligne.classList.toggle('avertissement', !lecture.concorde);
   ligne.hidden = false;
 }
@@ -1190,12 +1556,12 @@ async function lireCodeEtiquette() {
 // ---------------------------------------------------------------- vues
 
 /* Deux vues de premier niveau : la liste des cas et la lame ouverte. La liste est
-   l'ecran de travail reel d'un pathologiste ; la visionneuse est ce dans quoi il
+   l'écran de travail réel d'un pathologiste ; la visionneuse est ce dans quoi il
    entre pour un cas donne. */
 function montrerVue(nom) {
   etat.vue2 = nom;
   $('vue-reglages').hidden = nom !== 'reglages';
-  if (nom === 'reglages') chargerProfil();
+  if (nom === 'reglages') { chargerProfil(); chargerMoteurs().catch(() => {}); }
   $('vue-tableau').hidden = nom !== 'tableau';
   $('zone-image').hidden = nom !== 'lame';
   $('colonne-gauche').hidden = nom !== 'lame';
@@ -1223,10 +1589,21 @@ let filtresActifs = new Set();
    part : que la machine ait tourne et que le medecin ait valide sont deux faits
    independants, et les melanger ferait croire qu'une analyse vaut une validation. */
 const MARQUES_IA = {
-  a_lire: { signe: '○', titre: "Non analysee" },
-  en_cours: { signe: '◐', titre: "Analysee, en attente de validation" },
-  signe: { signe: '●', titre: "Analysee et validee" },
+  a_lire: { signe: '○', titre: "Aucune lame analysée par le modèle" },
+  en_cours: { signe: '◐', titre: "Une partie des lames analysée par le modèle" },
+  signe: { signe: '●', titre: "Toutes les lames analysées par le modèle" },
 };
+
+/* La colonne IA dit si la MACHINE a tourne, lame par lame ; la colonne Statut dit
+   ou en est le MEDECIN. Les deux etaient calculees depuis la meme source, ce qui
+   en faisait un doublon. */
+function marqueIA(dossier) {
+  const total = dossier.feuilles.length;
+  const analysees = dossier.feuilles.filter((f) => f.analysee).length;
+  const cle = analysees === 0 ? 'a_lire' : analysees < total ? 'en_cours' : 'signe';
+  return { cle, titre: `${MARQUES_IA[cle].titre} (${analysees}/${total})`,
+           signe: MARQUES_IA[cle].signe };
+}
 
 function peuplerTableau() {
   const filtre = ($('recherche-cas').value || '').toLowerCase();
@@ -1263,12 +1640,12 @@ function peuplerTableau() {
     return (va > vb ? 1 : va < vb ? -1 : 0) * triCourant.ordre;
   });
 
-  const LIBELLES_STATUT = { a_lire: 'A lire', en_cours: 'En cours', signe: 'Validee' };
+  const LIBELLES_STATUT = { a_lire: 'À lire', en_cours: 'En cours', signe: 'Validée' };
   const corps = $('tableau-cas').querySelector('tbody');
   corps.innerHTML = lignes.map((c) => `
     <tr data-cas="${c.identifiant}">
-      <td class="colonne-ia ${c.statut}" title="${MARQUES_IA[c.statut].titre}"
-        >${MARQUES_IA[c.statut].signe}</td>
+      <td class="colonne-ia ${marqueIA(c).cle}" title="${marqueIA(c).titre}"
+        >${marqueIA(c).signe}</td>
       <td class="cellule-cas">${c.identifiant}</td>
       <td>${c.tissu}</td>
       <td>${c.prelevement}</td>
@@ -1308,7 +1685,7 @@ function ouvrirTiroir(identifiant) {
 
   $('tiroir-cas').textContent = dossier.identifiant;
   $('tiroir-compte').textContent =
-    `Prelevements : ${groupes.size}   ·   Lames : ${dossier.lames}`;
+    `Prélèvements : ${groupes.size}   ·   Lames : ${dossier.lames}`;
 
   $('tiroir-contenu').innerHTML = [...groupes.entries()].map(([partie, feuilles]) => `
     <section class="tiroir-groupe">
@@ -1377,6 +1754,7 @@ async function chargerProfil() {
   ['laboratoire', 'site', 'scanner', 'coloration'].forEach((cle) => {
     $(`p-${cle}`).value = profil[cle] || '';
   });
+  $('p-dossier-surveille').value = profil.dossier_surveille || '';
 
   $('champs-calibrables').innerHTML = Object.entries(profil.calibrable_specifications)
     .map(([cle, spec]) => {
@@ -1399,6 +1777,155 @@ async function chargerProfil() {
       </div>`).join('');
 }
 
+// ---------------------------------------------------------------- moteurs
+
+/* L'operateur doit voir quel modele juge ses lames et dans quel mode, sans le
+   deduire : chaque ligne vient d'un fait constate par le serveur sur ce poste. */
+const LIBELLES_MODE = {
+  desactivee: 'désactivée',
+  representations: 'représentations déposées',
+  distant: 'serveur distant, non connecté',
+};
+
+function point(ok) {
+  return `<span class="point ${ok ? 'ok' : 'non'}"></span>`;
+}
+
+function lignes(details) {
+  return details.map(([cle, valeur]) => `<dt>${cle}</dt><dd>${valeur}</dd>`).join('');
+}
+
+async function chargerMoteurs() {
+  const moteurs = await api('/api/moteurs');
+  const f = moteurs.fragment;
+  const l = moteurs.lame_entiere;
+  const c = moteurs.coloration;
+
+  $('fragment-etat').textContent = f.charge ? 'chargé · CPU local' : 'absent';
+  $('fragment-etat').className = 'moteur-etat ' + (f.charge ? 'ok' : 'non');
+  $('fragment-details').innerHTML = lignes([
+    ['Modèle', f.nom],
+    ['Empreinte', f.empreinte || '…'],
+    ['Paramètres', f.parametres ? f.parametres.toLocaleString('fr') : '…'],
+    ['Conformité', f.conforme ? `${point(true)} conforme aux valeurs publiées` : `${point(false)} écart`],
+    ['Exécution', `${f.execution}${f.fils ? `, ${f.fils} fils` : ''}`],
+    ['Dernier coût mesuré', f.ms_par_tuile ? `${f.ms_par_tuile} ms par tuile` : 'aucune analyse dans cette session'],
+    ['Protocole', f.protocole],
+    ['Licence', f.licence],
+  ]);
+
+  $('lame-etat').textContent = LIBELLES_MODE[l.mode] || l.mode;
+  $('lame-etat').className = 'moteur-etat '
+    + (l.mode === 'desactivee' ? 'neutre' : l.mode === 'representations' ? 'ok' : 'attention');
+  const uni = l.uni_local || {};
+  $('lame-details').innerHTML = lignes([
+    ['Modèle', l.nom],
+    ['Agrégateur ABMIL', l.abmil_checkpoint
+      ? `${point(true)} présent, ${l.abmil_checkpoint.split('/').pop()}`
+      : `${point(false)} introuvable sur ce poste`],
+    ['Représentations déposées', `${point(l.representations_disponibles > 0)} ${l.representations_disponibles} lame(s)`],
+    ['UNI sur ce poste', `${point(uni.timm)} timm · ${point(uni.jeton_hf)} jeton HF · ${point(uni.poids_en_cache)} poids en cache`],
+    ['Licence', l.licence],
+    ['Limite', l.note],
+  ]);
+  const choix = document.querySelector(`input[name="mode-lame"][value="${l.mode}"]`);
+  if (choix) choix.checked = true;
+  $('licence-uni').checked = !!l.licence_uni_acceptee;
+  $('serveur-representations').value = l.serveur_representations || '';
+  $('champ-serveur').hidden = l.mode !== 'distant';
+
+  $('coloration-details').innerHTML = lignes([
+    ['Méthode', c.methode],
+    ['Référence du site', c.reference_site ? 'matrice du site enregistrée' : 'aucune : estimée lame par lame'],
+    ['Dernière analyse', c.derniere
+      ? `${c.derniere.methode || 'Macenko'}, ratio H:E ${nombre(c.derniere.ratio_he, 3)}, ${c.derniere.estimee_sur}`
+      : 'aucune analyse dans cette session'],
+  ]);
+  majPastilleLameEntiere(l);
+  chargerSurveillance().catch(() => {});
+  // Au point d'usage aussi : avant d'activer, l'operateur lit quel moteur va juger.
+  const ligne = $('activation-moteurs');
+  if (ligne) {
+    ligne.textContent = `Lecture fragment : ${f.nom.split(' +')[0]}, CPU local`
+      + ` · Lecture lame entière : ${LIBELLES_MODE[l.mode] || l.mode}`
+      + (l.mode === 'desactivee' ? ' (Réglages, Modèles et moteurs)' : '');
+  }
+}
+
+const LIBELLES_MECANISME = {
+  evenements: 'événements du système de fichiers',
+  balayage: 'balayage à la demande',
+  aucun: 'aucun',
+};
+
+async function chargerSurveillance() {
+  const s = await api('/api/surveillance');
+  const pastille = $('arrivee-etat');
+  if (s.erreur) {
+    pastille.textContent = 'dossier introuvable';
+    pastille.className = 'moteur-etat non';
+  } else if (s.active) {
+    pastille.textContent = `active · ${s.mecanisme === 'evenements' ? 'événements' : 'balayage'}`;
+    pastille.className = 'moteur-etat ok';
+  } else {
+    pastille.textContent = 'inactive';
+    pastille.className = 'moteur-etat neutre';
+  }
+  const arrivees = s.arrivees || [];
+  const derniere = arrivees[arrivees.length - 1];
+  const octets = (n) => n >= 1e9 ? `${(n / 1e9).toFixed(2).replace('.', ',')} Go`
+    : n >= 1e6 ? `${Math.round(n / 1e6)} Mo` : `${Math.round(n / 1e3)} ko`;
+  $('arrivee-details').innerHTML = lignes([
+    ['Dossier de travail', s.dossier || '…'],
+    ['Origine', s.dossier_surveille_profil ? 'profil du laboratoire' : 'ligne de commande'],
+    ['Mécanisme', LIBELLES_MECANISME[s.mecanisme] || s.mecanisme],
+    ['Lames présentes au démarrage', s.lames_connues_au_demarrage ?? '…'],
+    ['Arrivées depuis', `${s.pretes || 0} prête(s)`
+      + (s.en_cours_ecriture ? `, ${s.en_cours_ecriture} en cours d'écriture` : '')],
+    ['Dernière arrivée', derniere
+      ? `${derniere.lame}, ${octets(derniere.octets)}, ${derniere.prete ? 'prête' : 'en cours d\'écriture'}`
+      : 'aucune dans cette session'],
+  ]);
+}
+
+function majPastilleLameEntiere(l) {
+  const pastille = $('etat-lame-entiere');
+  pastille.textContent = `lame entière : ${LIBELLES_MODE[l.mode] || l.mode}`;
+  pastille.className = 'pastille ' + (l.mode === 'representations' ? 'conforme' : 'neutre');
+  pastille.title = l.mode === 'desactivee'
+    ? 'Branche UNI + ABMIL désactivée : se configure dans Réglages, Modèles et moteurs'
+    : `Branche UNI + ABMIL : ${LIBELLES_MODE[l.mode]}`;
+}
+
+document.querySelectorAll('input[name="mode-lame"]').forEach((radio) => {
+  radio.onchange = () => {
+    $('champ-serveur').hidden = radio.value !== 'distant';
+    $('moteurs-message').textContent = '';
+  };
+});
+
+$('form-moteurs').onsubmit = async (evenement) => {
+  evenement.preventDefault();
+  const mode = document.querySelector('input[name="mode-lame"]:checked');
+  try {
+    await api('/api/moteurs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode_lame_entiere: mode ? mode.value : 'desactivee',
+        licence_uni_acceptee: $('licence-uni').checked,
+        serveur_representations: $('serveur-representations').value,
+      }),
+    });
+    $('moteurs-message').textContent = 'Moteurs enregistrés pour cet établissement.';
+    $('moteurs-message').className = 'note';
+    await chargerMoteurs();
+    if (etat.assistanceActive) chargerVerdict();
+  } catch (erreur) {
+    $('moteurs-message').textContent = erreur.message;
+    $('moteurs-message').className = 'note avertissement';
+  }
+};
+
 /* Un message de succes qui survit a une saisie suivante ment sur l'etat reel :
    il faut l'effacer des que la valeur change, y compris quand le navigateur bloque
    la soumission au titre des bornes du champ. */
@@ -1418,14 +1945,19 @@ $('form-profil').onsubmit = async (evenement) => {
       body: JSON.stringify({
         laboratoire: $('p-laboratoire').value, site: $('p-site').value,
         scanner: $('p-scanner').value, coloration: $('p-coloration').value,
+        dossier_surveille: $('p-dossier-surveille').value.trim(),
         calibrable,
       }),
     });
     $('profil-message').textContent =
-      `Profil enregistre. Nouvelle empreinte : ${profil.empreinte}. `
-      + "Elle figurera dans les comptes rendus produits desormais.";
+      `Profil enregistré. Nouvelle empreinte : ${profil.empreinte}. `
+      + "Elle figurera dans les comptes rendus produits désormais.";
     $('profil-message').className = 'note';
     chargerProfil();
+    // Le dossier de travail a pu changer : la liste et la surveillance suivent.
+    chargerMoteurs().catch(() => {});
+    arriveesConnues = null;
+    chargerListeLames().then(peuplerListeLames).catch(() => {});
   } catch (erreur) {
     $('profil-message').textContent = erreur.message;
     $('profil-message').className = 'note avertissement';
@@ -1518,12 +2050,12 @@ async function chargerAnnotations() {
   $('annotations-vides').hidden = registre.total > 0;
   liste.innerHTML = registre.annotations.map((marque) => {
     const quand = marque.horodatage.replace('T', ' ').replace('+00:00', '');
-    const mesure = marque.mesure_um ? ` — ${Math.round(marque.mesure_um)} µm` : '';
+    const mesure = marque.mesure_um ? ` · ${Math.round(marque.mesure_um)} µm` : '';
     return `<li data-id="${marque.id}">
       <span class="annot-type">${marque.libelle_type}${mesure}</span>
       ${marque.texte ? `<span class="annot-texte">${marque.texte}</span>` : ''}
       <span class="annot-signature">${marque.auteur} · ${quand}</span>
-      <button class="annot-retirer" title="Retirer (la trace est conservee)">×</button>
+      <button class="annot-retirer" title="Retirer (la trace est conservée)">×</button>
     </li>`;
   }).join('');
   [...liste.querySelectorAll('.annot-retirer')].forEach((bouton) => {
@@ -1674,7 +2206,7 @@ function installerMesure() {
     const pixels = Math.hypot(x1 - x0, y1 - y0);
     const mpp = etat.infos?.microns_par_pixel;
     if (!mpp) {
-      sortie.textContent = `${Math.round(pixels)} px — echelle inconnue`;
+      sortie.textContent = `${Math.round(pixels)} px, échelle inconnue`;
     } else {
       const microns = pixels * mpp;
       /* Les seuils de stadification sont rappeles a cote de la mesure : c'est la
@@ -1766,8 +2298,11 @@ window.addEventListener('mouseup', (evenement) => {
                                      (evenement.clientY - rect.top) * r);
       const lx = sx;
       const ly = sy;
+      // Un clic manuel reprend la main sur le parcours guide : l'anneau suit le doigt.
+      etat.tuileRelecture = null;
       expliquerTuile(lx, ly);
       chercherSimilaires(lx, ly);
+      rendre();
     }
   }
   deplacement = null;
@@ -1806,6 +2341,12 @@ $('lame-precedente').onclick = () => ouvrirLame(etat.index - 1);
 $('lame-suivante').onclick = () => ouvrirLame(etat.index + 1);
 
 window.addEventListener('keydown', (evenement) => {
+  // Ctrl+O : ouvrir une lame depuis un disque, comme dans toute visionneuse.
+  if ((evenement.ctrlKey || evenement.metaKey) && evenement.key.toLowerCase() === 'o') {
+    evenement.preventDefault();
+    ouvrirDialogue();
+    return;
+  }
   if (evenement.target.matches('input, textarea, select')) return;
   if (evenement.key === 'a' || evenement.key === 'A') {
     // Exigence reglementaire, pas commodite : les notices Paige et Ibex demandent que
@@ -1816,8 +2357,25 @@ window.addEventListener('keydown', (evenement) => {
     ouvrirLame(etat.index - 1);
   } else if (evenement.key === 'ArrowRight') {
     ouvrirLame(etat.index + 1);
+  } else if (evenement.key === 'b' || evenement.key === 'B') {
+    basculerListe();
   }
 });
+
+// Repli de la liste de travail : l'image repasse au-dessus du plancher de 74 %
+// observe chez QuPath, ASAP et HistomicsUI. Le canvas se redimensionne par
+// l'ecouteur de resize existant, pour ne pas dupliquer cette logique.
+function basculerListe() {
+  const replie = document.body.classList.toggle('liste-repliee');
+  const bouton = $('replier-liste');
+  if (bouton) {
+    bouton.setAttribute('aria-pressed', String(replie));
+    bouton.innerHTML = replie ? '&#10217;' : '&#10216;';
+    bouton.title = (replie ? 'Deployer' : 'Replier') + ' la liste de travail (B)';
+  }
+  window.dispatchEvent(new Event('resize'));
+}
+if ($('replier-liste')) $('replier-liste').onclick = basculerListe;
 
 window.addEventListener('resize', () => {
   if (!etat.infos) return;
@@ -1831,5 +2389,159 @@ installerCadran();
 demarrer().catch((erreur) => {
   document.body.insertAdjacentHTML('afterbegin',
     `<div style="padding:14px;background:#c83a3a;color:#fff">
-       Demarrage impossible : ${erreur.message}</div>`);
+       Démarrage impossible : ${erreur.message}</div>`);
 });
+
+// ---------------------------------------------------------------- ouvrir une lame
+
+/* Le scanner depose ses lames dans le dossier surveille ; un praticien qui apporte
+   une lame sur un disque, un partage ou une cle doit pouvoir l'ouvrir sans la copier.
+   Le navigateur ne connait pas les chemins de la machine : le serveur, qui tourne sur
+   ce poste, parcourt ses disques a sa place. */
+const ouverture = { chemin: '', choisie: null };
+
+const ICONES_ENTREE = {
+  lecteur: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="11.5" cy="8" r="1" fill="currentColor"/></svg>',
+  dossier: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.2l1.6 1.6H13a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 13 13.6H3a1.5 1.5 0 0 1-1.5-1.5v-8.6Z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+  lame: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3.5" y="6" width="3" height="4" fill="currentColor" opacity=".55"/></svg>',
+  serie_dicom: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="10" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="4.5" y="6" width="10" height="7" rx="1" fill="#FFFFFF" stroke="currentColor" stroke-width="1.3"/></svg>',
+};
+const LIBELLES_ENTREE = { lecteur: 'disque', dossier: 'dossier', lame: 'lame', serie_dicom: 'série DICOM' };
+
+function octetsLisibles(n) {
+  if (n === null || n === undefined) return '';
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1).replace('.', ',')} Go`;
+  if (n >= 1e6) return `${Math.round(n / 1e6)} Mo`;
+  return `${Math.max(1, Math.round(n / 1e3))} ko`;
+}
+
+function choisirEntree(ligne, entree) {
+  [...$('ouvrir-entrees').children].forEach((autre) => autre.classList.remove('choisie'));
+  ligne.classList.add('choisie');
+  ouverture.choisie = entree.chemin;
+  $('ouvrir-valider').disabled = false;
+  $('ouvrir-saisie').value = entree.chemin;
+}
+
+async function naviguer(chemin) {
+  $('ouvrir-message').textContent = '';
+  $('ouvrir-message').className = 'note';
+  const contenu = await api(`/api/parcourir?chemin=${encodeURIComponent(chemin || '')}`);
+  ouverture.chemin = contenu.chemin;
+  ouverture.choisie = null;
+  $('ouvrir-valider').disabled = true;
+  $('ouvrir-saisie').value = contenu.chemin;
+  try { localStorage.setItem('pathos.dernierDossier', contenu.chemin); } catch (erreur) { /* prive */ }
+
+  const fil = $('ouvrir-chemin');
+  fil.innerHTML = '';
+  const racine = document.createElement('button');
+  racine.type = 'button';
+  racine.textContent = 'Ce poste';
+  racine.onclick = () => naviguer('');
+  fil.appendChild(racine);
+  contenu.segments.forEach((segment, i) => {
+    const separateur = document.createElement('span');
+    separateur.textContent = '›';
+    fil.appendChild(separateur);
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.textContent = segment.nom;
+    if (i === contenu.segments.length - 1) bouton.className = 'courant';
+    bouton.onclick = () => naviguer(segment.chemin);
+    fil.appendChild(bouton);
+  });
+
+  const liste = $('ouvrir-entrees');
+  liste.innerHTML = '';
+  if (!contenu.entrees.length) {
+    liste.innerHTML = '<li class="vide">Aucune lame ni dossier ici.</li>';
+  }
+  let designee = null;
+  contenu.entrees.forEach((entree) => {
+    const ligne = document.createElement('li');
+    ligne.className = entree.type + (entree.raccourci ? ' raccourci' : '');
+    const meta = entree.type === 'lame' || entree.type === 'serie_dicom'
+      ? [entree.fabricant, octetsLisibles(entree.octets)].filter(Boolean).join(' · ')
+      : (entree.raccourci ? 'raccourci' : LIBELLES_ENTREE[entree.type]);
+    ligne.innerHTML = `${ICONES_ENTREE[entree.type]}<span class="entree-nom">${entree.nom}</span>`
+      + `<span class="entree-meta">${meta}</span>`;
+    ligne.title = entree.chemin;
+    if (entree.type === 'dossier' || entree.type === 'lecteur') {
+      ligne.onclick = () => naviguer(entree.chemin).catch(signalerNavigation);
+    } else {
+      ligne.onclick = () => choisirEntree(ligne, entree);
+      ligne.ondblclick = () => { choisirEntree(ligne, entree); validerOuverture(); };
+      if (contenu.lame && contenu.lame.chemin === entree.chemin) designee = [ligne, entree];
+    }
+    liste.appendChild(ligne);
+  });
+  if (designee) {
+    choisirEntree(...designee);
+    designee[0].scrollIntoView({ block: 'nearest' });
+  }
+
+  const recentes = $('ouvrir-recents');
+  const ul = recentes.querySelector('ul');
+  ul.innerHTML = '';
+  (contenu.recents || []).forEach((recente) => {
+    const ligne = document.createElement('li');
+    ligne.innerHTML = `<span class="entree-nom">${recente.nom}</span>`
+      + `<span class="entree-meta">${recente.chemin}</span>`;
+    ligne.title = recente.chemin;
+    ligne.onclick = () => validerOuverture(recente.chemin);
+    ul.appendChild(ligne);
+  });
+  recentes.hidden = !(contenu.recents || []).length;
+}
+
+function signalerNavigation(erreur) {
+  $('ouvrir-message').textContent = erreur.message;
+  $('ouvrir-message').className = 'note avertissement';
+}
+
+async function validerOuverture(chemin) {
+  const cible = chemin || ouverture.choisie;
+  if (!cible) return;
+  const bouton = $('ouvrir-valider');
+  bouton.disabled = true;
+  bouton.textContent = 'Ouverture…';
+  try {
+    const nouvelle = await api('/api/ouvrir', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chemin: cible }),
+    });
+    $('dialogue-ouvrir').close();
+    await chargerListeLames();
+    peuplerListeLames();
+    const position = etat.lames.findIndex((feuille) => feuille.nom === nouvelle.identifiant);
+    montrerVue('lame');
+    if (position >= 0) ouvrirLame(position);
+  } catch (erreur) {
+    // Le lecteur a refuse la lame : le motif se lit ici, avant qu'elle n'entre en liste.
+    signalerNavigation(erreur);
+  } finally {
+    bouton.textContent = 'Ouvrir la lame';
+    bouton.disabled = !ouverture.choisie;
+  }
+}
+
+function ouvrirDialogue() {
+  if (!$('accueil').hidden) return;      // pas avant la declaration du praticien
+  const dialogue = $('dialogue-ouvrir');
+  if (dialogue.open) return;
+  dialogue.showModal();
+  let depart = '';
+  try { depart = localStorage.getItem('pathos.dernierDossier') || ''; } catch (erreur) { /* prive */ }
+  naviguer(depart).catch(() => naviguer('').catch(signalerNavigation));
+}
+
+$('bouton-ouvrir').onclick = ouvrirDialogue;
+$('ouvrir-annuler').onclick = () => $('dialogue-ouvrir').close();
+$('ouvrir-valider').onclick = () => validerOuverture();
+$('ouvrir-formulaire').onsubmit = (evenement) => {
+  evenement.preventDefault();
+  const saisie = $('ouvrir-saisie').value.trim();
+  if (!saisie) return;
+  naviguer(saisie).catch(signalerNavigation);
+};

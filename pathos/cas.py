@@ -97,8 +97,8 @@ class Cas:
         entrees = {}
         for nom in sorted(os.listdir(self.chemin)):
             chemin = os.path.join(self.chemin, nom)
-            est_lame = (os.path.isdir(chemin)
-                        or nom.lower().endswith(lame.EXTENSIONS_LAME))
+            est_lame = ((os.path.isdir(chemin) and not lame.est_dossier_compagnon(chemin))
+                        or lame.est_fichier_lame(nom))
             if not est_lame or nom == 'cas.json':
                 continue
             numero, coloration = _decomposer(nom)
@@ -118,7 +118,7 @@ class Cas:
             prelevements.append({
                 'numero': numero,
                 'nature': self.metadonnees.get('prelevements', {})
-                                          .get(str(numero), {}).get('nature', '—'),
+                                          .get(str(numero), {}).get('nature', 'non renseigne'),
                 'lames': lames,
             })
         return prelevements
@@ -138,8 +138,8 @@ class Cas:
             'identifiant': self.identifiant,
             'chemin': self.chemin,
             'accession': self.metadonnees.get('accession', self.identifiant),
-            'tissu': self.metadonnees.get('tissu', '—'),
-            'prelevement': self.metadonnees.get('prelevement', '—'),
+            'tissu': self.metadonnees.get('tissu', 'non renseigne'),
+            'prelevement': self.metadonnees.get('prelevement', 'non renseigne'),
             'prelevements': len(self.prelevements),
             'lames': self.nombre_lames,
             'lames_attendues': attendues,
@@ -166,8 +166,11 @@ def _est_cas(chemin):
     """
     if os.path.exists(os.path.join(chemin, 'cas.json')):
         return True
+    # Une serie DICOM est UNE lame : ses fichiers .dcm ne sont pas des prelevements.
+    if lame.fichiers_dicom(chemin):
+        return False
     for nom in os.listdir(chemin):
-        if nom.lower().endswith(lame.EXTENSIONS_LAME):
+        if lame.est_lame(os.path.join(chemin, nom)):
             return True
     return False
 
@@ -190,15 +193,18 @@ def recenser(dossier):
             cas.append(Cas(chemin))
             continue
 
-        # Une lame isolee ou un dossier de tuiles : un cas d'un prelevement, une lame.
-        if os.path.isdir(chemin) or nom.lower().endswith(lame.EXTENSIONS_LAME):
+        # Une lame isolee, une serie DICOM ou un dossier de tuiles : un cas d'un
+        # prelevement, une lame.
+        if lame.est_dossier_compagnon(chemin):
+            continue
+        if os.path.isdir(chemin) or lame.est_fichier_lame(nom):
             numero, coloration = _decomposer(nom)
             factice = Cas.__new__(Cas)
             factice.chemin = os.path.abspath(dossier)
             factice.identifiant = nom
             factice.metadonnees = {}
             factice.prelevements = [{
-                'numero': 1, 'nature': '—',
+                'numero': 1, 'nature': 'non renseigne',
                 'lames': [{'fichier': nom, 'coloration': coloration,
                            'libelle': LIBELLES.get(coloration, 'lame'),
                            'signification': None, 'analysee': False}],
