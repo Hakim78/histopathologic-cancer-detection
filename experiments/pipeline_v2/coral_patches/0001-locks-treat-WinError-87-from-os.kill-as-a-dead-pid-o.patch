@@ -1,0 +1,36 @@
+From fde218fcc6dfdda8f319da4c514f52e0a34d28bd Mon Sep 17 00:00:00 2001
+From: Hakim <hakim.djaalal@outlook.fr>
+Date: Thu, 17 Sep 2026 01:06:39 +0200
+Subject: [PATCH 1/2] locks: treat WinError 87 from os.kill as a dead pid on
+ Windows
+
+On Windows, CPython reports a missing pid from os.kill(pid, 0) as OSError with
+winerror 87 (EINVAL) rather than ProcessLookupError. _pid_is_running let it
+escape, so clear_locks, and therefore every `coral extract` on a job dir holding
+one leftover lock from a crashed run, died with a traceback instead of
+reclaiming the lock. Map winerror 87 to "not running"; keep the lock on any
+other unexpected OSError.
+
+Reproduced and verified on Windows 11, Python 3.12.11, commit a73af75.
+---
+ src/coral/utils/locks.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/coral/utils/locks.py b/src/coral/utils/locks.py
+index a3d18b7..3b66672 100644
+--- a/src/coral/utils/locks.py
++++ b/src/coral/utils/locks.py
+@@ -120,6 +120,10 @@ def _pid_is_running(pid: int) -> bool:
+         return False
+     except PermissionError:
+         return True  # exists, owned by another user
++    except OSError as exc:
++        # Windows reports a missing pid as EINVAL (WinError 87) rather than
++        # ProcessLookupError; anything else is unknown, so keep the lock.
++        return getattr(exc, "winerror", None) != 87
+     return True
+ 
+ 
+-- 
+2.47.0.windows.2
+

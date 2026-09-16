@@ -1,0 +1,42 @@
+From d94a7de24f4d25aac1630feb790244ae16dfe30a Mon Sep 17 00:00:00 2001
+From: Hakim <hakim.djaalal@outlook.fr>
+Date: Thu, 17 Sep 2026 01:06:39 +0200
+Subject: [PATCH 2/2] extract: fall back to CPU for the numpy-only mean_marker
+ extractor when torch is missing
+
+The README promises that an unsupported device falls back to CPU. On the base
+install (no torch extra), `coral extract --extractor mean_marker --device cuda:0`
+aborted with "torch is not installed" although mean_marker never uses torch.
+Resolve the device as before, but when torch is missing and the extractor is
+mean_marker, log a warning and use the CPU instead of exiting. Torch-backed
+extractors keep the existing error.
+
+Verified on Windows 11, Python 3.12.11, base install.
+---
+ src/coral/cli/extract.py | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/coral/cli/extract.py b/src/coral/cli/extract.py
+index 5f72f26..dc033df 100644
+--- a/src/coral/cli/extract.py
++++ b/src/coral/cli/extract.py
+@@ -232,8 +232,14 @@ def extract(
+     try:
+         device = resolve_device(spec)
+     except CoralError as exc:
+-        logger.error("%s", exc)
+-        raise typer.Exit(code=1) from exc
++        if extractor == "mean_marker" and spec not in (None, "cpu"):
++            # mean_marker never touches torch: honour the README's promise of
++            # a CPU fallback instead of asking for a torch extra it won't use.
++            logger.warning("%s Falling back to CPU for mean_marker.", exc)
++            device = "cpu"
++        else:
++            logger.error("%s", exc)
++            raise typer.Exit(code=1) from exc
+ 
+     args = {
+         "job_dir": job_dir,
+-- 
+2.47.0.windows.2
+

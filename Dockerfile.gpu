@@ -1,0 +1,21 @@
+# Pathos Pro v2, image GPU : CUDA 12, extraction H-optimus-0 en fp16.
+FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/data/cache/huggingface
+
+RUN apt-get update && apt-get install -y --no-install-recommends python3.11 python3.11-venv python3-pip \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY pyproject.toml ./
+COPY src ./src
+COPY docs ./docs
+
+RUN python3.11 -m pip install --upgrade pip \
+ && python3.11 -m pip install --index-url https://download.pytorch.org/whl/cu124 torch>=2.2 \
+ && python3.11 -m pip install . pytest
+
+VOLUME ["/data/lames", "/data/job"]
+ENTRYPOINT ["pathos"]
+CMD ["--help"]
