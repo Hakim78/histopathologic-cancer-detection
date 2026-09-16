@@ -77,3 +77,7 @@
 - `--organes cerveau` terminé à 21:29 : 55 entrées (36 lames congelées converties, FFPE sautées), 103,0 min de CPU, 0 échec. Analyse relancée : AUC top 10 cerveau 0,944 [0,824 ; 1,000] contre poumon 0,935 et brut 0,938 ; MMD² aux tuiles FFPE (tumeurs) 0,028 contre 0,026 et 0,090 ; tuiles à relire 0,70 contre 0,71 et 0,76 ; conversion 79,7 s par 100 tuiles.
 - Budget de calcul consommé : environ 5 h sur 8. Disque libre : voir `shutil.disk_usage` en fin de session.
 - REPORT.md complété (lignes cerveau, résumé) et commité.
+
+## 2026-09-16 21:33 fin de session, disque
+- Disque libre passé de 24,5 Go (15:23) à 5,1 Go (21:35) alors que la session n'a ajouté qu'environ 1 Go depuis (GAS 119 Mo, poids extraits 90 Mo, résultats 22 Mo, reprises GDC). La consommation vient d'ailleurs sur le poste (non identifiée, rien supprimé hors périmètre). Sous le seuil de 15 Go : aucun téléchargement supplémentaire ; l'archive `Pretrained_Models.zip` (1,2 Go) est supprimée, les deux générateurs extraits sont conservés.
+- Session terminée : phases 0 à 5 faites, expérience B documentée comme non faisable. Commits bf7792d, 3680a45, 9f29cce sur `feat/frozen-extempo`, non poussés (permissions).
