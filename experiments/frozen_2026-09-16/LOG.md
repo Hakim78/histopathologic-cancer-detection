@@ -64,3 +64,11 @@
 ## 2026-09-16 19:40 phase 3, lot terminé
 - Lot complet terminé à 19:38 : 55 lames sur 55 traitées en 179,2 min de CPU, 0 échec (`resultats/experience_a.log`). Fichiers `.npz` par lame et condition, `resumes.jsonl`.
 - Lame TCGA-AC-A3OD TS1 (traitée sur fichier tronqué) : fichiers `.npz` supprimés, relance ciblée en cours ; l'analyse écarte tout résumé sans `.npz`.
+
+## 2026-09-16 19:45 analyse du lot, commit
+- `py -3.12 src/pathos/extempo/analyse_a.py` : 35 lames congelées (17 tumeurs, 18 normales), 19 FFPE DX. AUC tumeur/normal (score top 10) : brut 0,935 [0,815 ; 1,000], converti poumon 0,931 [0,793 ; 1,000]. MMD² aux tuiles FFPE (tumeurs seulement) : brut 0,090, converti 0,027, référence FFPE/FFPE -0,0004. Part de tuiles à relire : brut 0,76, converti 0,71, FFPE 0,52 ; 100 % des lames ont au moins 10 % de tuiles signalées dans les trois conditions. Temps médians par lame de 100 tuiles : brut 97,3 s, converti 172,7 s (dont conversion 80,5 s), FFPE 74,9 s. Histogrammes : `resultats/histogrammes_scores.png`.
+- Commit `bf7792d` sur `feat/frozen-extempo` (151 fichiers ; clones, lames et poids exclus par .gitignore) à la demande de l'utilisateur ; `git push` refusé par les permissions de la session, à faire par l'utilisateur.
+
+## 2026-09-16 19:47 comparaison cerveau lancée
+- Lame TCGA-AC-A3OD TS1 rejouée sur fichier complet (brut et converti poumon). Analyse relancée : voir tableau ci-dessous dans REPORT.
+- Commande lancée : `py -3.12 src/pathos/extempo/experience_a.py --organes cerveau` (condition converti_cerveau sur les 36 lames congelées ; brut et dx déjà faits sont sautés). Budget de calcul consommé avant ce lancement : environ 3,4 h sur 8.

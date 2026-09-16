@@ -6,65 +6,139 @@ dépôts de référence pour construire cette brique ?
 
 Rappel avant toute lecture des chiffres : les lames utilisées sont des tumeurs mammaires
 primitives TCGA-BRCA (congelées et FFPE) et des tissus normaux congelés, **pas des ganglions
-sentinelles**. Elles servent de proxy de domaine congelé.
+sentinelles**. Elles servent de proxy de domaine congelé. Aucun chiffre ci-dessous n'est une
+performance de détection de métastase ganglionnaire.
 
 ## 1. Résumé en dix lignes
 
-(Provisoire, lot en cours ; sera remplacé par le résumé final.)
-
-1. Sans GPU ni jeton Hugging Face sur ce poste, UNI et H-optimus-0 (tous deux « gated »)
-   sont inaccessibles : l'ABMIL verrouillé ne peut pas être appliqué, l'expérience B est
-   impossible cette nuit.
-2. L'expérience A a donc été menée avec la branche fragment verrouillée de Pathos Pro
-   (ConvNeXt-Tiny PCam, TTA, MC Dropout 30 passes, Macenko), qui est bien un pipeline FFPE.
-3. AI-FFPE est importable (BSD), ses poids existent pour le cerveau et le poumon seulement,
-   le générateur charge et tourne sur ce poste à 1 s par tuile de 192 px sur CPU.
-4. Premiers chiffres (essai sur 3 lames) : sur une lame congelée brute, 90 % des tuiles sont
-   marquées « à relire » contre 24 % sur la lame FFPE du même type ; après conversion, 52 %.
-5. Les licences des dépôts du Mahmood Lab (CLAM GPLv3, TRIDENT et UNI CC BY-NC-ND) et de
-   CHIEF (AGPLv3) interdisent tout import ; TransMIL n'a pas de licence.
-6. à 10. : à compléter avec les AUC, le décalage de domaine et les temps du lot complet.
+1. Le pipeline verrouillé UNI + ABMIL n'a pas pu être testé : UNI et H-optimus-0 sont
+   « gated » sur Hugging Face, aucun jeton n'est posé sur ce poste, et il n'y a pas de GPU.
+2. La tenue sur congelé a donc été mesurée avec l'autre pipeline FFPE verrouillé de Pathos
+   Pro, la branche fragment (ConvNeXt-Tiny PCam, TTA x5, MC Dropout 30 passes, Macenko).
+3. Sur 18 tumeurs et 18 normaux congelés, la tâche proxy tumeur contre normal est déjà bien
+   séparée sur congelé brut : AUC 0,938 [0,825 ; 1,000] ; la conversion AI-FFPE (poumon) ne
+   la change pas : 0,935 [0,806 ; 1,000].
+4. La conversion rapproche nettement les représentations du domaine FFPE : MMD² aux tuiles
+   FFPE divisé par 3,5 sur les tumeurs (0,090 vers 0,026 ; référence FFPE contre FFPE 0,000),
+   et le pic de tuiles tumorales à probabilité 1,0 double.
+5. Elle ne ramène pas l'incertitude au niveau FFPE : tuiles « à relire » 76 % sur congelé
+   brut, 71 % après conversion, 52 % sur FFPE ; toutes les lames dépassent 10 % de tuiles
+   signalées dans les trois conditions.
+6. Coût sur ce poste (CPU, 4 fils, 100 tuiles) : 97 s brut, 173 s converti dont 80 s de
+   conversion, 75 s FFPE. Le générateur AI-FFPE coûte 1 045 ms par tuile de 192 px sur CPU :
+   un extemporané exige un GPU ou un modèle allégé.
+7. AI-FFPE est importable (BSD) ; ses poids n'existent que pour le cerveau et le poumon ;
+   aucun modèle sein ni ganglion.
+8. Aucun des dépôts du Mahmood Lab n'est importable : CLAM GPLv3, TRIDENT et UNI
+   CC BY-NC-ND ; CHIEF est AGPLv3 ; TransMIL n'a pas de licence ; GAS (code public confirmé)
+   n'a pas de licence à la racine et repose sur UNI.
+9. Réponse à la question : le pipeline FFPE « tient » sur le congelé converti au sens du
+   domaine des features et des scores de tuiles, mais l'incertitude reste deux fois plus
+   élevée qu'en FFPE ; la brique extemporané ne peut pas se contenter d'AI-FFPE tel quel.
+10. Priorités : poser le jeton Hugging Face et un GPU pour refaire l'expérience avec UNI puis
+    H-optimus-0 + ABMIL ; réentraîner AI-FFPE sur des coupes congelées de ganglion ; ajouter
+    un contrôle qualité des conversions et un filtre d'artefacts de congélation.
 
 ## 2. Résultats
 
-### Expérience A (branche fragment verrouillée, 100 tuiles par lame, CPU 4 fils)
+### Expérience A, branche fragment verrouillée (100 tuiles par lame à 0,5 µm/px, CPU 4 fils)
 
-Lot en cours d'exécution (`resultats/experience_a.log`). Les tableaux seront copiés depuis
-`resultats/analyse_a.md` produit par `src/pathos/extempo/analyse_a.py`.
+Lames : 18 cas TCGA-BRCA avec lame congelée tumorale (code 01, TS ou BS) et lame FFPE
+diagnostique (01Z DX), 18 lames congelées de tissu normal (code 11). Aucune lame FFPE de
+tissu normal n'existe dans TCGA-BRCA : la condition FFPE ne sert que de référence de domaine.
+Score de lame = moyenne des 10 tuiles les plus positives (fixé avant les résultats). IC 95 %
+par bootstrap sur les lames, 1 000 tirages, graine 0. Commandes :
+`py -3.12 src/pathos/extempo/experience_a.py --organes poumon` puis
+`py -3.12 src/pathos/extempo/analyse_a.py`. Tableaux copiés de `resultats/analyse_a.md`.
 
-Essai sur trois lames (16 h 31 à 16 h 38) :
+| Condition | Lames tumeur / normal | AUC top 10 [IC 95 %] | AUC moyenne [IC 95 %] |
+|---|---|---|---|
+| Congelé brut | 18 / 18 | 0,938 [0,825 ; 1,000] | 0,920 [0,796 ; 1,000] |
+| Congelé converti, AI-FFPE poumon | 18 / 18 | 0,935 [0,806 ; 1,000] | 0,929 [0,800 ; 1,000] |
+| FFPE DX | 19 / 0 | sans objet | sans objet |
 
-| Lame | Condition | Score top 10 | Score moyen | Tuiles à relire | Conversion | Inférence TTA + MC |
-|---|---|---|---|---|---|---|
-| TCGA-A7-A13G DX (FFPE) | dx | 0,999 | 0,878 | 24 % | 0 s | 62,8 s |
-| TCGA-A7-A4SF TSA (congelée) | brut | 0,808 | 0,399 | 90 % | 0 s | 105,8 s |
-| TCGA-A7-A4SF TSA (congelée) | converti poumon | 0,998 | 0,702 | 52 % | 97,2 s | 73,5 s |
+Décalage de domaine dans l'espace des représentations du backbone (768-d, normalisées) et
+passage d'incertitude (MC Dropout 30 passes, seuil verrouillé 0,017 dans la bande [0,05 ; 0,95]) :
 
-### Expérience B (H-optimus-0)
+| Condition | Distance moyenne au centroïde FFPE | MMD² vs FFPE, toutes lames | MMD² vs FFPE, tumeurs | Tuiles à relire, moyenne | Lames avec au moins 10 % de tuiles signalées |
+|---|---|---|---|---|---|
+| Congelé brut | 0,810 | 0,215 | 0,090 | 0,76 | 100 % |
+| Congelé converti, poumon | 0,778 | 0,122 | 0,026 | 0,71 | 100 % |
+| FFPE DX | 0,675 | 0,000 | 0,000 | 0,52 | 100 % |
 
-Non faisable : poids gated sans jeton, aucun GPU, lames Camelyon16 absentes du poste (seule
-`test_064.tif` est présente). Seuls les faits d'audit sont rapportés (normalisation, dimension
-1536, licence Apache 2.0, résultats publiés par Bioptimus).
+Référence : MMD² entre deux moitiés aléatoires des tuiles FFPE = -0,0004 (bruit d'estimation).
+La comparaison au 20,2 % verrouillé n'est pas faite : tâche et tissu différents.
+
+Temps médians par lame de 100 tuiles :
+
+| Condition | Tuilage | Lecture | Conversion | Normalisation | Inférence TTA + MC | Représentations | Total |
+|---|---|---|---|---|---|---|---|
+| Congelé brut | 0,6 s | 0,6 s | 0 s | 1,0 s | 93,0 s | 2,6 s | 97,8 s |
+| Congelé converti, poumon | 0,6 s | 0,6 s | 80,5 s | 0,8 s | 88,1 s | 2,6 s | 173,3 s |
+| FFPE DX | 1,4 s | 1,7 s | 0 s | 0,9 s | 68,1 s | 2,7 s | 74,9 s |
+
+L'ABMIL n'apparaît pas dans ces temps (non exécutable, voir plus haut). Extrapolation : une
+lame de ganglion entière compte plusieurs milliers de tuiles à 0,5 µm/px ; à 0,8 s par tuile
+convertie sur CPU, la conversion seule dépasserait l'heure. Sur GPU, l'ordre de grandeur
+attendu est de 10 à 50 ms par tuile (non mesuré ici, aucun GPU).
+
+Histogrammes des probabilités par tuile : `resultats/histogrammes_scores.png`. Lecture : sur
+congelé brut, les tuiles tumorales se concentrent vers 0,2 avec un petit pic à 1,0 ; après
+conversion, le pic à 1,0 double et les tuiles normales glissent vers 0,3 à 0,4 ; en FFPE, un
+pic dominant à 1,0.
+
+Observation annexe : sur plusieurs lames congelées brutes, le filtre de qualité de Macenko
+(ratio H:E) n'a accepté qu'une minorité de tuiles (exemple 18 sur 100) : la normalisation de
+couleur du pipeline est elle-même fragilisée par le domaine congelé.
+
+Comparaison poumon contre cerveau : lancée après le lot principal
+(`--organes cerveau`), résultats ajoutés en fin de rapport s'ils sont disponibles avant
+l'arrêt.
+
+### Expérience B, H-optimus-0
+
+Non faisable cette nuit : poids « gated » sans jeton (HTTP 401), aucun GPU, lames Camelyon16
+absentes du poste (seule `donnees/camelyon16/lames/test_064.tif`). Rien d'autre que les faits
+d'audit n'est rapporté : normalisation `(0.707223, 0.578729, 0.703617)` /
+`(0.211883, 0.230117, 0.177517)`, entrée 224 px, sortie 1536-d, Apache 2.0, résultats
+publiés par Bioptimus sur Camelyon16 (0,989) et SLN-Breast (0,934) en ABMIL.
 
 ## 3. Matrice de licences
 
 | Dépôt | Licence (fichier) | Importable | Effectivement repris |
 |---|---|---|---|
-| AI-FFPE | BSD (LICENSE, licence de CUT) | oui, avec mention | `models/networks.py` importé par chemin (define_G, ResnetGenerator, SpatialAttention) ; conventions d'entrée et sortie réécrites |
-| bioptimus/releases (H-optimus-0) | Apache 2.0 (models/h-optimus/v0/LICENSE.md) | oui | constantes de normalisation et appel timm (fiche), aucun code à importer |
-| CLAM | GPLv3 (LICENSE.md) | non | rien ; relu pour comparaison |
-| TRIDENT | CC BY-NC-ND 4.0 (LICENSE) | non | rien ; relu pour comparaison |
-| UNI | CC BY-NC-ND 4.0 (LICENSE) | non | rien |
+| AI-FFPE | BSD, licence de CUT (`LICENSE`) | oui, avec mention | `models/networks.py` importé par chemin ; conventions d'entrée et sortie réécrites ; poids poumon et cerveau |
+| bioptimus/releases (H-optimus-0) | Apache 2.0 (`models/h-optimus/v0/LICENSE.md`) | oui | constantes de normalisation et appel timm ; aucun code dans le dépôt |
+| CLAM | GPLv3 (`LICENSE.md`) | non | rien |
+| TRIDENT | CC BY-NC-ND 4.0 (`LICENSE`) | non | rien |
+| UNI | CC BY-NC-ND 4.0 (`LICENSE`) | non | rien |
 | TransMIL | aucune licence | non | rien |
-| CHIEF | AGPLv3 (LICENSE) | non | rien |
+| CHIEF | AGPLv3 (`LICENSE`) | non | rien |
+| GAS | aucune licence à la racine ; `1.FS2FFPE/LICENSE` BSD de CUT ; module qualité sur UNI | non | rien, principe du module qualité retenu |
 
 ## 4. Ce qu'on a repris de chaque dépôt
 
-- AI-FFPE, https://github.com/DeepMIALab/AI-FFPE, `6aca67a39283948b107b9bd00158baf6356d4df6` :
-  `models/networks.py` (import par chemin depuis `third_party/AI-FFPE`, sans copie) dans
-  `src/pathos/extempo/conversion.py` ; poids `Lung/FrozGAN/wAtt_wLoss/5_net_G.pth` de
-  l'archive Dropbox du README.
-- Aucun autre dépôt n'a fourni de code.
+- AI-FFPE, https://github.com/DeepMIALab/AI-FFPE, `6aca67a39283948b107b9bd00158baf6356d4df6`,
+  cloné le 2026-09-16 : `models/networks.py` (`define_G` ligne 218, `ResnetGenerator`
+  ligne 943, `SpatialAttention` ligne 912) importé sans copie dans
+  `src/pathos/extempo/conversion.py` ; conventions de `data/base_dataset.py:117-130` et
+  `util/util.py:56` réécrites ; poids `Lung/FrozGAN/wAtt_wLoss/5_net_G.pth` et
+  `Brain/FrozGanModels/wAtt_wLoss/Case-I/5_net_G.pth` de l'archive Dropbox du README
+  (1 208 928 470 octets).
+- bioptimus/releases, https://github.com/bioptimus/releases,
+  `218eb7e2754123a7cf47d3a4e3222fad20a7c611` : rien à importer (aucun code).
+- CLAM `53e2409d4a8189c682c173382964a85f114f923c`, TRIDENT
+  `e4c98b2280d5b905fe83b00f01afac0f76755880`, UNI `42715efc11722a496e0a67f3369505a8f277206c`,
+  TransMIL `9d6aee57c7c72375fb9132dc58cd8c9b0f0a949c`, CHIEF
+  `1abed334e674ad2b6ee0430d1ce7d0b566420bb4`, GAS `0b3bce84c15988131b3e2663ab7ce86da181c100` :
+  rien de repris ; audits dans `audits/`.
+
+Articles : GAS, code public https://github.com/LexieK7/GAS (section « Code availability »,
+Europe PMC) ; CONFIDENT-B : « No specific code was designed for this trial », algorithme
+Visiopharm CE-IVD, sensibilité algorithme seul 17/17 macro, 23/24 micro, 8/18 CTI ;
+challenge coréen HeLP 2018 (CRT 2020, 297 lames congelées) : aucun code public ; CNN sur
+954 coupes congelées (Pathology Research and Practice 2025, Chang et al.) : plateforme
+interne EasyPath, aucun code public trouvé.
 
 ## 5. Améliorations proposées
 
@@ -79,48 +153,66 @@ Une par ligne, avec le constat qui la justifie (détails dans `audits/AUDIT_*.md
   (`third_party/GAS/2.Quality/`, bâti sur UNI, donc à refaire avec H-optimus-0) : distance à la
   distribution FFPE, rejet ou marquage avant inférence. Effort 3 jours.
 - AI-FFPE, incertitude : conversion déterministe. Propager le MC Dropout de Pathos Pro après
-  conversion (fait dans l'expérience A : part de tuiles à relire par condition).
+  conversion (fait dans l'expérience A : 71 % de tuiles à relire après conversion contre 52 %
+  en FFPE).
 - AI-FFPE, artefacts de congélation : `Data_preprocess/create_patches.py:64` ne filtre que la
   saturation. Rejeter glace, replis et zones épaisses avant conversion. Effort 1 jour.
 - AI-FFPE, coût : 1 045 ms par tuile de 192 px sur CPU. Export TorchScript ou ONNX, fp16 sur
   GPU, tuiles de 512 px (celles de l'entraînement), lots. Effort 1 jour.
+- AI-FFPE, domaine : poids cerveau et poumon seulement ; réentraînement non apparié sur
+  coupes congelées et FFPE de ganglion (données à obtenir). Effort 1 semaine avec données.
 - TRIDENT et CLAM, normalisation de couleur : aucune occurrence de « macenko » ni « reinhard »
-  dans les deux dépôts. Notre Macenko par lame existe ; ajouter des vecteurs de référence HES
-  (safran) pour les lames françaises. Effort 2 jours avec lames HES.
+  dans les deux dépôts. Notre Macenko par lame existe mais son filtre de qualité rejette la
+  majorité des tuiles congelées sur certaines lames : ajouter des vecteurs de référence pour le
+  congelé et pour l'HES (safran). Effort 2 jours avec lames HES.
 - TRIDENT et CLAM, artefacts : CLAM ne filtre que trous et aire des contours
-  (`create_patches_fp.py:52`) ; TRIDENT a un segmenteur d'artefacts (`segmentation_models/
-  load.py:167`, GrandQC) mais sous licence CC BY-NC-ND. Réimplémenter un rejet des artefacts
-  de congélation avant extraction, avec le modèle GrandQC d'origine si sa licence le permet.
-  Effort 1 à 2 jours.
+  (`create_patches_fp.py:52`) ; TRIDENT a un segmenteur d'artefacts
+  (`segmentation_models/load.py:167`, GrandQC) mais sous licence CC BY-NC-ND. Réimplémenter un
+  rejet des artefacts de congélation avant extraction. Effort 1 à 2 jours.
 - TRIDENT, magnification discrète : `run_single_slide.py:39` impose {5, 10, 20, 40}. Notre
   facteur de lecture continu en µm/px (`pathos/tuilage.py:54-78`) est à conserver.
 - CLAM, segmentation : seuil de saturation fixe 8 (`create_patches_fp.py:279`) ; sur coupe
-  congelée pâle, Otsu global (le nôtre) est préférable ; vérifier la couverture tissulaire
-  congelé vs FFPE dans `resumes.jsonl`.
+  congelée pâle, Otsu global (le nôtre) est préférable.
 - ABMIL de Pathos Pro (`pathos/lame_entiere.py:60-108`) : sortie de la taille en mm du plus
   grand foyer d'attention à partir de la carte d'attention et des µm/px, sans catégorie pN.
   Effort 2 jours. CLAM (`model_clam.py`) ne le fait pas non plus.
-- ABMIL, perte d'instance : CLAM ajoute un clustering d'instances supervisé (`model_clam.py:71-79`,
-  `k_sample` 8). À tester sur nos features, réécrit d'après l'article (GPLv3). Effort 1 jour.
-- Encodeur : remplacer UNI (CC BY-NC-ND) par H-optimus-0 (Apache 2.0, 1536-d, normalisation
-  `(0.707223, 0.578729, 0.703617)` / `(0.211883, 0.230117, 0.177517)`), ABMIL neuf, pipeline
-  verrouillé intact. Bloqué cette nuit par l'absence de jeton et de GPU.
+- ABMIL, perte d'instance : CLAM ajoute un clustering d'instances supervisé
+  (`model_clam.py:71-79`, `k_sample` 8). À tester sur nos features, réécrit d'après l'article
+  (GPLv3). Effort 1 jour.
+- Encodeur : remplacer UNI (CC BY-NC-ND) par H-optimus-0 (Apache 2.0, 1536-d), ABMIL neuf,
+  pipeline verrouillé intact. Bloqué cette nuit par l'absence de jeton et de GPU.
 
 ## 6. Ce qui n'a pas marché
 
-- Agents d'audit délégués : interrompus par une limite de session de l'API (HTTP 429,
-  « resets 4:30am »), à 00:45 ; la session entière est restée bloquée jusqu'à 15:20.
+- Agents d'audit délégués (CLAM, TRIDENT) : interrompus à 00:45 par une limite de session de
+  l'API (HTTP 429, « resets 4:30am ») ; la session entière est restée bloquée jusqu'à 15:20.
+  Audits refaits en direct.
 - `curl https://huggingface.co/bioptimus/H-optimus-0/resolve/main/model.safetensors` :
   HTTP 401 (gated, sans jeton). Même situation pour MahmoodLab/UNI.
-- Téléchargement GDC : 3 fichiers sur 60 renvoient 0 octet à chaque tentative
+- Téléchargement GDC : 5 fichiers sur 60 renvoient 0 octet à chaque tentative
   (`api.gdc.cancer.gov/data/<file_id>` : TCGA-A7-A13G-01B-03-BS3, TCGA-A7-A3IZ-01A-01-TSA,
-  TCGA-E2-A1IF-11A-01-TSA) ; le journal de la première boucle marquait « INCOMPLET » à tort
-  à cause d'un retour chariot Windows dans la liste.
-- Pages nature.com (GAS, CONFIDENT-B) : redirection vers une page de cookies ; PMC : reCAPTCHA ;
-  ScienceDirect : HTTP 403. Contournements : PMC pour CONFIDENT-B (réussi), Europe PMC pour GAS.
-- Classificateur de sécurité des outils : deux expirations transitoires (16 h 30 et 16 h 45),
-  commandes rejouées.
+  TCGA-E2-A1IF-11A-01-TSA, TCGA-A8-A0AB-01Z-00-DX1, TCGA-E9-A1N4-11A-04-TSD) ; 55 lames sur 60
+  obtenues. Le journal de la première boucle marquait « INCOMPLET » à tort (retour chariot
+  Windows dans la liste).
+- Une lame (TCGA-AC-A3OD TS1) a été traitée sur un fichier tronqué pendant que le rattrapage
+  la complétait : fichiers supprimés et lame rejouée.
+- Pages nature.com (GAS, CONFIDENT-B) : redirection vers une page de cookies ; PMC :
+  reCAPTCHA ; ScienceDirect et PubMed : refus. Contournements : PMC pour CONFIDENT-B, Europe
+  PMC (texte intégral XML) pour GAS.
+- Classificateur de sécurité des outils : expirations transitoires (16 h 30, 16 h 45),
+  commandes rejouées. `git push` refusé par les permissions de la session (commit `bf7792d`
+  posé sur `feat/frozen-extempo`, push à faire par l'utilisateur).
+- Un premier moniteur de fin de lot s'est déclenché sur le « terminé » de l'essai ; réarmé sur
+  la dernière ligne du journal.
 
 ## 7. Trois prochaines actions
 
-À écrire en fin de session.
+1. Poser sur le poste un jeton Hugging Face avec accès accepté à MahmoodLab/UNI et
+   bioptimus/H-optimus-0, puis relancer l'expérience A avec l'ABMIL verrouillé et
+   l'expérience B (features H-optimus-0, ABMIL neuf, 5 runs) sur une machine à GPU.
+2. Réentraîner AI-FFPE en non apparié sur des coupes congelées et FFPE de ganglion (TCGA n'en
+   a pas ; SLN-Breast et Camelyon sont FFPE ; il faut des coupes congelées cliniques), avec
+   une perte perceptuelle H-optimus-0 et un module de contrôle qualité des conversions.
+3. Écrire le filtre d'artefacts de congélation et les vecteurs de référence de coloration
+   pour le congelé, puis mesurer l'incertitude MC Dropout lame par lame comme critère de
+   routage de l'extemporané vers une relecture différée.
