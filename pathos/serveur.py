@@ -1716,6 +1716,22 @@ def servir_interface():
     return FileResponse(os.path.join(WEB, 'index.html'))
 
 
+@application.middleware('http')
+async def _interface_toujours_revalidee(requete, appel_suivant):
+    """L'interface n'est jamais servie depuis un cache perime.
+
+    Sans en-tete Cache-Control, un navigateur garde un fichier statique selon une
+    regle heuristique et peut afficher un index.html neuf avec un app.js ancien :
+    un bouton present a l'ecran sans le code qui le fait agir. « no-cache » force
+    une revalidation par ETag a chaque chargement, qui coute quelques octets.
+    """
+    reponse = await appel_suivant(requete)
+    chemin = requete.url.path
+    if chemin == '/' or chemin.startswith('/web/'):
+        reponse.headers['Cache-Control'] = 'no-cache'
+    return reponse
+
+
 # --------------------------------------------------------------------------------------
 # Demarrage
 # --------------------------------------------------------------------------------------

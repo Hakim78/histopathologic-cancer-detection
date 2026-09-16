@@ -1,0 +1,160 @@
+{
+ "lames_par_condition": {
+  "brut": {
+   "tumeur": 17,
+   "normal": 18
+  },
+  "converti_poumon": {
+   "tumeur": 17,
+   "normal": 18
+  },
+  "dx": {
+   "tumeur": 19,
+   "normal": 0
+  }
+ },
+ "auc": {
+  "brut:score_top10": {
+   "auc": 0.9346,
+   "ic95": [
+    0.8147,
+    1.0
+   ],
+   "n_tumeur": 17,
+   "n_normal": 18
+  },
+  "brut:score_moyen": {
+   "auc": 0.915,
+   "ic95": [
+    0.7794,
+    1.0
+   ],
+   "n_tumeur": 17,
+   "n_normal": 18
+  },
+  "brut:part_positives": {
+   "auc": 0.9412,
+   "ic95": [
+    0.8322,
+    1.0
+   ],
+   "n_tumeur": 17,
+   "n_normal": 18
+  },
+  "converti_poumon:score_top10": {
+   "auc": 0.9314,
+   "ic95": [
+    0.7933,
+    1.0
+   ],
+   "n_tumeur": 17,
+   "n_normal": 18
+  },
+  "converti_poumon:score_moyen": {
+   "auc": 0.9248,
+   "ic95": [
+    0.7866,
+    1.0
+   ],
+   "n_tumeur": 17,
+   "n_normal": 18
+  },
+  "converti_poumon:part_positives": {
+   "auc": 0.9412,
+   "ic95": [
+    0.8093,
+    1.0
+   ],
+   "n_tumeur": 17,
+   "n_normal": 18
+  }
+ },
+ "decalage": {
+  "dx_vs_dx_moities": {
+   "mmd2": -0.00042
+  },
+  "brut": {
+   "distance_moyenne_tuiles_au_centroide_dx": 0.8127,
+   "distance_moyenne_lames_au_centroide_dx": 0.6289,
+   "mmd2_vs_dx": 0.23012,
+   "n_tuiles": 3500,
+   "n_lames": 35,
+   "mmd2_vs_dx_tumeurs_seulement": 0.09016
+  },
+  "converti_poumon": {
+   "distance_moyenne_tuiles_au_centroide_dx": 0.7819,
+   "distance_moyenne_lames_au_centroide_dx": 0.5231,
+   "mmd2_vs_dx": 0.12817,
+   "n_tuiles": 3500,
+   "n_lames": 35,
+   "mmd2_vs_dx_tumeurs_seulement": 0.02689
+  },
+  "dx": {
+   "distance_moyenne_tuiles_au_centroide_dx": 0.6752,
+   "distance_moyenne_lames_au_centroide_dx": 0.2821,
+   "mmd2_vs_dx": -0.00049,
+   "n_tuiles": 1900,
+   "n_lames": 19,
+   "mmd2_vs_dx_tumeurs_seulement": -0.00049
+  }
+ },
+ "incertitude": {
+  "brut": {
+   "part_tuiles_a_relire_moyenne": 0.7623,
+   "part_tuiles_a_relire_mediane": 0.78,
+   "lames_avec_au_moins_une_tuile_signalee": 1.0,
+   "lames_avec_au_moins_10_pct_signalees": 1.0,
+   "part_incertitude_mesuree_moyenne": 0.9057,
+   "n_lames": 35
+  },
+  "converti_poumon": {
+   "part_tuiles_a_relire_moyenne": 0.7114,
+   "part_tuiles_a_relire_mediane": 0.77,
+   "lames_avec_au_moins_une_tuile_signalee": 1.0,
+   "lames_avec_au_moins_10_pct_signalees": 1.0,
+   "part_incertitude_mesuree_moyenne": 0.82,
+   "n_lames": 35
+  },
+  "dx": {
+   "part_tuiles_a_relire_moyenne": 0.52,
+   "part_tuiles_a_relire_mediane": 0.48,
+   "lames_avec_au_moins_une_tuile_signalee": 1.0,
+   "lames_avec_au_moins_10_pct_signalees": 1.0,
+   "part_incertitude_mesuree_moyenne": 0.6258,
+   "n_lames": 19
+  }
+ },
+ "temps": {
+  "brut": {
+   "tuilage": 0.61,
+   "lecture": 0.6,
+   "conversion": 0.0,
+   "normalisation": 0.99,
+   "inference_tta_mc": 92.43,
+   "representations": 2.62,
+   "total_median_s": 97.25,
+   "tuiles_par_lame": 100
+  },
+  "converti_poumon": {
+   "tuilage": 0.61,
+   "lecture": 0.6,
+   "conversion": 80.49,
+   "normalisation": 0.76,
+   "inference_tta_mc": 87.58,
+   "representations": 2.61,
+   "total_median_s": 172.65,
+   "tuiles_par_lame": 100
+  },
+  "dx": {
+   "tuilage": 1.4,
+   "lecture": 1.73,
+   "conversion": 0.0,
+   "normalisation": 0.93,
+   "inference_tta_mc": 68.12,
+   "representations": 2.69,
+   "total_median_s": 74.87,
+   "tuiles_par_lame": 100
+  }
+ },
+ "histogrammes": "histogrammes_scores.png"
+}

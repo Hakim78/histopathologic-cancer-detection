@@ -1,0 +1,229 @@
+16:31:03 demarrage : 3 lames, organes poumon, 4 fils
+16:31:04 modele fragment : C:\Users\willi\Documents\CNN_Cancer_classification\kaggle_v2/evaluation_pro/results/final_model.pth empreinte conforme=True
+16:31:04 AI-FFPE poumon : C:\Users\willi\Documents\CNN_Cancer_classification\experiments\frozen_2026-09-16\poids\ai_ffpe\Lung\FrozGAN\wAtt_wLoss\5_net_G.pth
+16:31:07 TCGA-A7-A13G-01Z-00-DX1 [tumeur_dx] mpp=0.2456 facteur=4 tuiles tissu=1547 retenues=100 tuilage 0.6s lecture 2.3s
+16:32:14   dx: top10=0.999 moy=0.878 relire=0.24 conv 0.0s inf 62.8s rep 2.6s (100/100 normalisees)
+16:32:14 progression 1/3, 1.2 min
+16:32:16 TCGA-A7-A4SF-01A-01-TSA [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=1254 retenues=100 tuilage 0.5s lecture 1.9s
+16:35:43   brut: top10=0.808 moy=0.399 relire=0.90 conv 0.0s inf 105.8s rep 2.5s (100/100 normalisees)
+16:37:02   converti_poumon: top10=0.998 moy=0.702 relire=0.52 conv 97.2s inf 73.5s rep 4.2s (100/100 normalisees)
+16:37:02 progression 2/3, 6.0 min
+16:37:05 TCGA-A7-A4SF-01Z-00-DX1 [tumeur_dx] mpp=0.2468 facteur=4 tuiles tissu=2143 retenues=100 tuilage 1.4s lecture 1.7s
+16:38:18   dx: top10=1.000 moy=0.835 relire=0.43 conv 0.0s inf 69.7s rep 2.7s (100/100 normalisees)
+16:38:18 progression 3/3, 7.2 min
+16:38:18 termine
+16:38:57 demarrage : 55 lames, organes poumon, 4 fils
+16:38:58 modele fragment : C:\Users\willi\Documents\CNN_Cancer_classification\kaggle_v2/evaluation_pro/results/final_model.pth empreinte conforme=True
+16:38:59 AI-FFPE poumon : C:\Users\willi\Documents\CNN_Cancer_classification\experiments\frozen_2026-09-16\poids\ai_ffpe\Lung\FrozGAN\wAtt_wLoss\5_net_G.pth
+16:38:59 deja fait : TCGA-A7-A13G-01Z-00-DX1
+16:38:59 progression 1/55, 0.0 min
+16:38:59 deja fait : TCGA-A7-A4SF-01A-01-TSA
+16:38:59 progression 2/55, 0.0 min
+16:38:59 deja fait : TCGA-A7-A4SF-01Z-00-DX1
+16:38:59 progression 3/55, 0.0 min
+16:39:01 TCGA-AC-A8OS-01A-01-TS1 [tumeur_congele] mpp=0.2527 facteur=4 tuiles tissu=1135 retenues=100 tuilage 0.5s lecture 1.6s
+16:41:46   brut: top10=0.793 moy=0.270 relire=0.71 conv 0.0s inf 79.3s rep 2.5s (100/100 normalisees)
+16:43:12   converti_poumon: top10=0.918 moy=0.420 relire=0.78 conv 82.7s inf 82.7s rep 2.5s (100/100 normalisees)
+16:43:12 progression 4/55, 4.2 min
+16:43:17 TCGA-AC-A8OS-01Z-00-DX1 [tumeur_dx] mpp=0.252 facteur=4 tuiles tissu=5354 retenues=100 tuilage 2.1s lecture 2.7s
+16:44:18   dx: top10=0.999 moy=0.766 relire=0.50 conv 0.0s inf 57.3s rep 2.3s (100/100 normalisees)
+16:44:18 progression 5/55, 5.3 min
+16:44:20 TCGA-AC-A3OD-01A-01-TS1 [tumeur_congele] mpp=0.5015 facteur=2 tuiles tissu=3478 retenues=100 tuilage 1.3s lecture 0.5s
+16:47:17   brut: top10=0.925 moy=0.552 relire=0.87 conv 0.0s inf 93.2s rep 2.9s (100/100 normalisees)
+16:48:37   converti_poumon: top10=0.996 moy=0.669 relire=0.61 conv 79.9s inf 76.9s rep 2.5s (100/100 normalisees)
+16:48:37 progression 6/55, 9.6 min
+16:48:39 TCGA-AC-A3OD-01Z-00-DX1 [tumeur_dx] mpp=0.252 facteur=4 tuiles tissu=3887 retenues=100 tuilage 1.0s lecture 1.6s
+16:49:33   dx: top10=0.999 moy=0.777 relire=0.37 conv 0.0s inf 50.3s rep 2.1s (100/100 normalisees)
+16:49:33 progression 7/55, 10.6 min
+16:49:35 TCGA-AC-A3QQ-01B-05-BS5 [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=1375 retenues=100 tuilage 0.8s lecture 1.6s
+16:52:01   brut: top10=0.425 moy=0.167 relire=0.57 conv 0.0s inf 74.0s rep 2.5s (18/100 normalisees)
+16:53:23   converti_poumon: top10=0.457 moy=0.162 relire=0.49 conv 69.2s inf 78.3s rep 2.3s (70/100 normalisees)
+16:53:23 progression 8/55, 14.4 min
+16:53:26 TCGA-AC-A3QQ-01Z-00-DX1 [tumeur_dx] mpp=0.252 facteur=4 tuiles tissu=3240 retenues=100 tuilage 1.3s lecture 1.5s
+16:54:58   dx: top10=0.936 moy=0.520 relire=0.86 conv 0.0s inf 89.1s rep 2.5s (70/100 normalisees)
+16:54:58 progression 9/55, 16.0 min
+16:55:00 TCGA-AC-A6IW-01A-01-TS1 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2449 retenues=100 tuilage 0.5s lecture 1.7s
+16:57:27   brut: top10=0.963 moy=0.426 relire=0.71 conv 0.0s inf 69.8s rep 2.1s (100/100 normalisees)
+16:58:37   converti_poumon: top10=0.994 moy=0.478 relire=0.62 conv 74.4s inf 66.9s rep 2.1s (100/100 normalisees)
+16:58:37 progression 10/55, 19.6 min
+16:58:41 TCGA-AC-A6IW-01Z-00-DX1 [tumeur_dx] mpp=0.252 facteur=4 tuiles tissu=2736 retenues=100 tuilage 1.3s lecture 2.9s
+16:59:38   dx: top10=0.998 moy=0.824 relire=0.44 conv 0.0s inf 54.0s rep 2.2s (100/100 normalisees)
+16:59:38 progression 11/55, 20.7 min
+16:59:41 TCGA-A7-A0DC-01B-04-BS4 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=1320 retenues=100 tuilage 1.0s lecture 1.5s
+17:01:52   brut: top10=0.998 moy=0.511 relire=0.55 conv 0.0s inf 59.7s rep 2.3s (98/100 normalisees)
+17:02:56   converti_poumon: top10=0.998 moy=0.449 relire=0.49 conv 68.5s inf 61.4s rep 2.5s (100/100 normalisees)
+17:02:57 progression 12/55, 24.0 min
+17:02:59 TCGA-A7-A0DC-01Z-00-DX1 [tumeur_dx] mpp=0.2468 facteur=4 tuiles tissu=2641 retenues=100 tuilage 0.6s lecture 1.5s
+17:04:08   dx: top10=0.995 moy=0.637 relire=0.63 conv 0.0s inf 65.9s rep 2.3s (94/100 normalisees)
+17:04:08 progression 13/55, 25.2 min
+17:04:11 TCGA-A7-A3IZ-01Z-00-DX1 [tumeur_dx] mpp=0.2456 facteur=4 tuiles tissu=3697 retenues=100 tuilage 1.3s lecture 1.6s
+17:06:31   dx: top10=0.960 moy=0.457 relire=0.81 conv 0.0s inf 134.1s rep 4.9s (100/100 normalisees)
+17:06:31 progression 14/55, 27.5 min
+17:06:33 TCGA-AC-A6IX-01A-01-TSA [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2319 retenues=100 tuilage 0.5s lecture 2.1s
+17:10:57   brut: top10=0.981 moy=0.580 relire=0.67 conv 0.0s inf 144.0s rep 3.8s (100/100 normalisees)
+17:13:05   converti_poumon: top10=0.988 moy=0.615 relire=0.62 conv 114.5s inf 123.4s rep 3.2s (100/100 normalisees)
+17:13:05 progression 15/55, 34.1 min
+17:13:11 TCGA-AC-A6IX-01Z-00-DX1 [tumeur_dx] mpp=0.252 facteur=4 tuiles tissu=2783 retenues=100 tuilage 2.4s lecture 3.8s
+17:14:23   dx: top10=1.000 moy=0.838 relire=0.33 conv 0.0s inf 68.1s rep 3.4s (100/100 normalisees)
+17:14:23 progression 16/55, 35.4 min
+17:14:26 TCGA-AC-A6NO-01A-01-TS1 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2499 retenues=100 tuilage 0.7s lecture 2.0s
+17:18:16   brut: top10=0.909 moy=0.467 relire=0.86 conv 0.0s inf 131.4s rep 3.0s (100/100 normalisees)
+17:19:31   converti_poumon: top10=1.000 moy=0.696 relire=0.45 conv 94.6s inf 70.9s rep 3.1s (100/100 normalisees)
+17:19:31 progression 17/55, 40.5 min
+17:19:43 TCGA-AC-A6NO-01Z-00-DX1 [tumeur_dx] mpp=0.252 facteur=4 tuiles tissu=2753 retenues=100 tuilage 7.5s lecture 4.2s
+17:20:55   dx: top10=1.000 moy=0.721 relire=0.38 conv 0.0s inf 68.1s rep 3.1s (100/100 normalisees)
+17:20:55 progression 18/55, 41.9 min
+17:20:58 TCGA-A7-A6VY-01A-01-TS1 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=1253 retenues=100 tuilage 0.5s lecture 2.0s
+17:24:10   brut: top10=0.962 moy=0.521 relire=0.70 conv 0.0s inf 101.8s rep 3.0s (100/100 normalisees)
+17:25:31   converti_poumon: top10=0.998 moy=0.675 relire=0.52 conv 86.5s inf 76.5s rep 3.5s (100/100 normalisees)
+17:25:31 progression 19/55, 46.5 min
+17:25:34 TCGA-A7-A6VY-01Z-00-DX1 [tumeur_dx] mpp=0.2456 facteur=4 tuiles tissu=2061 retenues=100 tuilage 0.8s lecture 1.9s
+17:26:54   dx: top10=1.000 moy=0.814 relire=0.42 conv 0.0s inf 75.5s rep 3.1s (100/100 normalisees)
+17:26:54 progression 20/55, 47.9 min
+17:26:57 TCGA-A7-A26J-01B-01-BS1 [tumeur_congele] mpp=0.2485 facteur=4 tuiles tissu=1068 retenues=100 tuilage 1.4s lecture 2.0s
+17:29:48   brut: top10=0.999 moy=0.827 relire=0.33 conv 0.0s inf 67.7s rep 3.2s (100/100 normalisees)
+17:30:59   converti_poumon: top10=0.999 moy=0.797 relire=0.39 conv 98.8s inf 67.6s rep 2.7s (100/100 normalisees)
+17:30:59 progression 21/55, 52.0 min
+17:31:04 TCGA-A7-A26J-01Z-00-DX1 [tumeur_dx] mpp=0.248 facteur=4 tuiles tissu=3250 retenues=100 tuilage 2.2s lecture 2.7s
+17:32:04   dx: top10=0.999 moy=0.834 relire=0.33 conv 0.0s inf 56.4s rep 2.3s (100/100 normalisees)
+17:32:04 progression 22/55, 53.1 min
+17:32:06 TCGA-AC-A3BB-01A-02-TSB [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=2998 retenues=100 tuilage 0.5s lecture 1.7s
+17:35:02   brut: top10=0.947 moy=0.444 relire=0.81 conv 0.0s inf 92.1s rep 2.9s (100/100 normalisees)
+17:36:25   converti_poumon: top10=0.982 moy=0.502 relire=0.61 conv 79.5s inf 79.5s rep 2.9s (100/100 normalisees)
+17:36:25 progression 23/55, 57.4 min
+17:36:30 TCGA-AC-A3BB-01Z-00-DX1 [tumeur_dx] mpp=0.252 facteur=4 tuiles tissu=6530 retenues=100 tuilage 2.2s lecture 2.9s
+17:37:34   dx: top10=1.000 moy=0.780 relire=0.48 conv 0.0s inf 60.3s rep 2.7s (94/100 normalisees)
+17:37:34 progression 24/55, 58.6 min
+17:37:37 TCGA-A7-A26I-01B-06-BS6 [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=1194 retenues=100 tuilage 1.3s lecture 1.6s
+17:40:19   brut: top10=0.995 moy=0.589 relire=0.61 conv 0.0s inf 77.7s rep 2.5s (100/100 normalisees)
+17:41:36   converti_poumon: top10=0.995 moy=0.548 relire=0.59 conv 80.8s inf 73.6s rep 2.4s (100/100 normalisees)
+17:41:36 progression 25/55, 62.6 min
+17:41:38 TCGA-A7-A26I-01Z-00-DX1 [tumeur_dx] mpp=0.248 facteur=4 tuiles tissu=2810 retenues=100 tuilage 0.8s lecture 1.7s
+17:43:02   dx: top10=0.995 moy=0.602 relire=0.70 conv 0.0s inf 79.8s rep 2.7s (100/100 normalisees)
+17:43:02 progression 26/55, 64.1 min
+17:43:04 TCGA-HN-A2NL-01A-01-TSA [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=2124 retenues=100 tuilage 0.8s lecture 1.8s
+17:45:57   brut: top10=0.990 moy=0.478 relire=0.69 conv 0.0s inf 90.0s rep 2.9s (100/100 normalisees)
+17:47:12   converti_poumon: top10=0.999 moy=0.591 relire=0.47 conv 78.8s inf 70.9s rep 2.8s (100/100 normalisees)
+17:47:12 progression 27/55, 68.2 min
+17:47:15 TCGA-HN-A2NL-01Z-00-DX1 [tumeur_dx] mpp=0.5005 facteur=2 tuiles tissu=4438 retenues=100 tuilage 3.1s lecture 0.7s
+17:48:42   dx: top10=0.998 moy=0.517 relire=0.55 conv 0.0s inf 82.8s rep 3.0s (90/100 normalisees)
+17:48:42 progression 28/55, 69.7 min
+17:48:44 TCGA-AO-A03R-01A-01-BS1 [tumeur_congele] mpp=0.2485 facteur=4 tuiles tissu=490 retenues=100 tuilage 0.5s lecture 1.6s
+17:51:34   brut: top10=0.749 moy=0.304 relire=0.73 conv 0.0s inf 87.9s rep 2.3s (100/100 normalisees)
+17:52:58   converti_poumon: top10=0.851 moy=0.357 relire=0.73 conv 79.0s inf 80.3s rep 2.2s (100/100 normalisees)
+17:52:58 progression 29/55, 74.0 min
+17:53:00 TCGA-AO-A03R-01Z-00-DX1 [tumeur_dx] mpp=0.4992 facteur=2 tuiles tissu=8554 retenues=100 tuilage 1.4s lecture 0.6s
+17:54:15   dx: top10=0.999 moy=0.618 relire=0.54 conv 0.0s inf 71.9s rep 2.2s (89/100 normalisees)
+17:54:15 progression 30/55, 75.3 min
+17:54:17 TCGA-A7-A6VX-01A-01-TSA [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2355 retenues=100 tuilage 0.3s lecture 1.6s
+17:57:08   brut: top10=0.880 moy=0.346 relire=0.84 conv 0.0s inf 89.3s rep 2.6s (100/100 normalisees)
+17:58:27   converti_poumon: top10=0.983 moy=0.449 relire=0.69 conv 78.5s inf 75.8s rep 2.4s (99/100 normalisees)
+17:58:27 progression 31/55, 79.5 min
+17:58:30 TCGA-A7-A6VX-01Z-00-DX2 [tumeur_dx] mpp=0.2456 facteur=4 tuiles tissu=147 retenues=100 tuilage 1.5s lecture 1.6s
+18:00:01   dx: top10=0.626 moy=0.305 relire=0.86 conv 0.0s inf 87.3s rep 2.8s (100/100 normalisees)
+18:00:01 progression 32/55, 81.0 min
+18:00:04 TCGA-AC-A3W7-01A-01-TSA [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=3257 retenues=100 tuilage 0.7s lecture 1.8s
+18:02:53   brut: top10=0.983 moy=0.632 relire=0.69 conv 0.0s inf 84.6s rep 2.2s (100/100 normalisees)
+18:04:10   converti_poumon: top10=0.993 moy=0.673 relire=0.62 conv 81.0s inf 74.4s rep 2.4s (100/100 normalisees)
+18:04:10 progression 33/55, 85.2 min
+18:04:13 TCGA-AC-A3W7-01Z-00-DX1 [tumeur_dx] mpp=0.2457 facteur=4 tuiles tissu=1909 retenues=100 tuilage 1.4s lecture 1.4s
+18:05:14   dx: top10=1.000 moy=0.625 relire=0.39 conv 0.0s inf 57.0s rep 2.8s (80/100 normalisees)
+18:05:14 progression 34/55, 86.3 min
+18:05:16 TCGA-A8-A0AB-01A-01-TS1 [tumeur_congele] mpp=0.2505 facteur=4 tuiles tissu=4236 retenues=100 tuilage 0.8s lecture 1.6s
+18:07:50   brut: top10=0.993 moy=0.675 relire=0.66 conv 0.0s inf 72.7s rep 2.5s (100/100 normalisees)
+18:08:47   converti_poumon: top10=1.000 moy=0.838 relire=0.31 conv 77.9s inf 52.9s rep 2.6s (100/100 normalisees)
+18:08:47 progression 35/55, 89.8 min
+18:08:49 TCGA-A7-A3IY-01A-02-TSB [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=1033 retenues=100 tuilage 0.5s lecture 1.7s
+18:11:41   brut: top10=0.884 moy=0.360 relire=0.89 conv 0.0s inf 90.8s rep 2.2s (100/100 normalisees)
+18:13:12   converti_poumon: top10=0.974 moy=0.519 relire=0.82 conv 77.8s inf 87.6s rep 2.4s (100/100 normalisees)
+18:13:12 progression 36/55, 94.2 min
+18:13:14 TCGA-A7-A3IY-01Z-00-DX1 [tumeur_dx] mpp=0.2456 facteur=4 tuiles tissu=2171 retenues=100 tuilage 0.8s lecture 1.8s
+18:14:33   dx: top10=0.999 moy=0.569 relire=0.62 conv 0.0s inf 75.2s rep 2.5s (97/100 normalisees)
+18:14:33 progression 37/55, 95.6 min
+18:14:34 TCGA-E9-A1N4-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=1896 retenues=100 tuilage 0.7s lecture 0.6s
+18:17:32   brut: top10=0.700 moy=0.327 relire=0.86 conv 0.0s inf 92.4s rep 2.7s (90/100 normalisees)
+18:18:59   converti_poumon: top10=0.587 moy=0.254 relire=0.71 conv 81.1s inf 84.1s rep 2.4s (100/100 normalisees)
+18:18:59 progression 38/55, 100.0 min
+18:19:00 TCGA-E2-A1IO-11A-01-TSA [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=591 retenues=100 tuilage 0.5s lecture 0.5s
+18:21:52   brut: top10=0.484 moy=0.255 relire=0.86 conv 0.0s inf 89.8s rep 2.5s (100/100 normalisees)
+18:23:25   converti_poumon: top10=0.668 moy=0.307 relire=0.90 conv 78.5s inf 89.6s rep 2.7s (100/100 normalisees)
+18:23:25 progression 39/55, 104.4 min
+18:23:26 TCGA-E9-A1N9-11A-06-TSF [normal_congele] mpp=0.4927 facteur=2 tuiles tissu=271 retenues=100 tuilage 0.6s lecture 0.5s
+18:26:21   brut: top10=0.531 moy=0.239 relire=0.84 conv 0.0s inf 93.5s rep 2.4s (99/100 normalisees)
+18:27:53   converti_poumon: top10=0.685 moy=0.318 relire=0.88 conv 78.7s inf 88.7s rep 2.5s (100/100 normalisees)
+18:27:53 progression 40/55, 108.9 min
+18:27:54 TCGA-BH-A0B5-11A-02-TSB [normal_congele] mpp=0.4991 facteur=2 tuiles tissu=1038 retenues=100 tuilage 0.6s lecture 0.4s
+18:31:01   brut: top10=0.560 moy=0.312 relire=0.92 conv 0.0s inf 101.0s rep 2.7s (100/100 normalisees)
+18:32:33   converti_poumon: top10=0.609 moy=0.277 relire=0.81 conv 81.5s inf 88.8s rep 2.5s (100/100 normalisees)
+18:32:33 progression 41/55, 113.6 min
+18:32:34 TCGA-BH-A18K-11A-01-TSA [normal_congele] mpp=0.4965 facteur=2 tuiles tissu=682 retenues=100 tuilage 0.5s lecture 0.6s
+18:35:30   brut: top10=0.541 moy=0.246 relire=0.85 conv 0.0s inf 94.7s rep 3.0s (100/100 normalisees)
+18:37:00   converti_poumon: top10=0.850 moy=0.392 relire=0.82 conv 78.2s inf 85.6s rep 2.9s (100/100 normalisees)
+18:37:00 progression 42/55, 118.0 min
+18:37:01 TCGA-BH-A1FH-11B-04-TSD [normal_congele] mpp=0.4927 facteur=2 tuiles tissu=1774 retenues=100 tuilage 0.4s lecture 0.5s
+18:40:03   brut: top10=0.647 moy=0.310 relire=0.93 conv 0.0s inf 99.8s rep 3.0s (100/100 normalisees)
+18:41:51   converti_poumon: top10=0.687 moy=0.353 relire=0.92 conv 78.5s inf 104.0s rep 2.6s (100/100 normalisees)
+18:41:51 progression 43/55, 122.9 min
+18:41:52 TCGA-BH-A1EY-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=405 retenues=100 tuilage 0.7s lecture 0.5s
+18:44:51   brut: top10=0.557 moy=0.209 relire=0.76 conv 0.0s inf 95.3s rep 2.8s (100/100 normalisees)
+18:46:28   converti_poumon: top10=0.804 moy=0.294 relire=0.72 conv 80.4s inf 93.2s rep 2.6s (100/100 normalisees)
+18:46:28 progression 44/55, 127.5 min
+18:46:29 TCGA-E9-A1RI-11A-04-TSD [normal_congele] mpp=0.4965 facteur=2 tuiles tissu=372 retenues=100 tuilage 0.6s lecture 0.5s
+18:49:30   brut: top10=0.491 moy=0.226 relire=0.78 conv 0.0s inf 96.3s rep 3.2s (93/100 normalisees)
+18:51:03   converti_poumon: top10=0.689 moy=0.265 relire=0.79 conv 80.5s inf 89.4s rep 2.6s (99/100 normalisees)
+18:51:03 progression 45/55, 132.1 min
+18:51:04 TCGA-BH-A1EN-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=3919 retenues=100 tuilage 0.6s lecture 0.5s
+18:54:03   brut: top10=0.574 moy=0.280 relire=0.85 conv 0.0s inf 94.5s rep 2.4s (100/100 normalisees)
+18:55:43   converti_poumon: top10=0.729 moy=0.412 relire=0.97 conv 80.6s inf 97.0s rep 3.2s (100/100 normalisees)
+18:55:44 progression 46/55, 136.7 min
+18:55:45 TCGA-E2-A1LH-11A-02-TSB [normal_congele] mpp=0.4947 facteur=2 tuiles tissu=941 retenues=100 tuilage 0.6s lecture 0.5s
+18:58:34   brut: top10=0.405 moy=0.164 relire=0.63 conv 0.0s inf 86.7s rep 2.8s (100/100 normalisees)
+19:00:12   converti_poumon: top10=0.654 moy=0.359 relire=0.91 conv 78.8s inf 93.9s rep 3.0s (100/100 normalisees)
+19:00:12 progression 47/55, 141.2 min
+19:00:13 TCGA-BH-A1ES-11A-03-TSC [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=1296 retenues=100 tuilage 0.7s lecture 0.6s
+19:03:10   brut: top10=0.722 moy=0.285 relire=0.76 conv 0.0s inf 89.1s rep 2.6s (100/100 normalisees)
+19:04:48   converti_poumon: top10=0.820 moy=0.393 relire=0.92 conv 83.9s inf 94.5s rep 2.7s (100/100 normalisees)
+19:04:48 progression 48/55, 145.8 min
+19:04:49 TCGA-E9-A1RC-11A-01-TSA [normal_congele] mpp=0.4965 facteur=2 tuiles tissu=253 retenues=100 tuilage 0.5s lecture 0.5s
+19:07:56   brut: top10=0.503 moy=0.250 relire=0.84 conv 0.0s inf 99.0s rep 2.9s (100/100 normalisees)
+19:09:34   converti_poumon: top10=0.607 moy=0.266 relire=0.80 conv 84.1s inf 95.2s rep 2.6s (100/100 normalisees)
+19:09:34 progression 49/55, 150.6 min
+19:09:36 TCGA-BH-A18T-11A-03-TSC [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=379 retenues=100 tuilage 0.8s lecture 0.5s
+19:12:38   brut: top10=0.364 moy=0.213 relire=0.88 conv 0.0s inf 97.3s rep 3.1s (99/100 normalisees)
+19:14:15   converti_poumon: top10=0.606 moy=0.323 relire=0.82 conv 80.6s inf 93.5s rep 2.8s (99/100 normalisees)
+19:14:15 progression 50/55, 155.3 min
+19:14:16 TCGA-BH-A1ET-11B-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=889 retenues=100 tuilage 0.7s lecture 0.5s
+19:17:20   brut: top10=0.742 moy=0.243 relire=0.77 conv 0.0s inf 99.6s rep 2.2s (100/100 normalisees)
+19:18:54   converti_poumon: top10=0.832 moy=0.351 relire=0.80 conv 81.4s inf 90.5s rep 2.9s (100/100 normalisees)
+19:18:54 progression 51/55, 159.9 min
+19:18:55 TCGA-E2-A1IF-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=860 retenues=100 tuilage 0.5s lecture 0.6s
+19:21:52   brut: top10=0.899 moy=0.275 relire=0.72 conv 0.0s inf 92.1s rep 3.0s (100/100 normalisees)
+19:23:29   converti_poumon: top10=0.980 moy=0.380 relire=0.77 conv 80.4s inf 94.2s rep 2.4s (100/100 normalisees)
+19:23:29 progression 52/55, 164.5 min
+19:23:31 TCGA-E2-A15K-11A-01-TS1 [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=938 retenues=100 tuilage 0.8s lecture 0.6s
+19:26:31   brut: top10=0.402 moy=0.219 relire=0.82 conv 0.0s inf 96.3s rep 2.6s (100/100 normalisees)
+19:28:17   converti_poumon: top10=0.699 moy=0.346 relire=0.85 conv 80.4s inf 102.1s rep 3.0s (100/100 normalisees)
+19:28:17 progression 53/55, 169.3 min
+19:28:18 TCGA-BH-A1ES-11A-01-TSA [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=706 retenues=100 tuilage 0.7s lecture 0.5s
+19:31:33   brut: top10=0.541 moy=0.234 relire=0.81 conv 0.0s inf 106.9s rep 2.5s (99/100 normalisees)
+19:33:18   converti_poumon: top10=0.723 moy=0.323 relire=0.86 conv 84.9s inf 101.0s rep 3.1s (100/100 normalisees)
+19:33:19 progression 54/55, 174.3 min
+19:33:20 TCGA-E9-A1NA-11A-02-TSB [normal_congele] mpp=0.4927 facteur=2 tuiles tissu=728 retenues=100 tuilage 0.5s lecture 0.5s
+19:36:29   brut: top10=0.434 moy=0.257 relire=0.88 conv 0.0s inf 102.4s rep 3.1s (100/100 normalisees)
+19:38:13   converti_poumon: top10=0.618 moy=0.336 relire=0.93 conv 83.1s inf 100.8s rep 2.5s (100/100 normalisees)
+19:38:13 progression 55/55, 179.2 min
+19:38:13 termine
+19:41:47 demarrage : 55 lames, organes poumon, 4 fils
+19:41:48 modele fragment : C:\Users\willi\Documents\CNN_Cancer_classification\kaggle_v2/evaluation_pro/results/final_model.pth empreinte conforme=True
+19:41:49 AI-FFPE poumon : C:\Users\willi\Documents\CNN_Cancer_classification\experiments\frozen_2026-09-16\poids\ai_ffpe\Lung\FrozGAN\wAtt_wLoss\5_net_G.pth
+19:41:49 deja fait : TCGA-A7-A13G-01Z-00-DX1
+19:41:49 progression 1/55, 0.0 min
+19:41:49 deja fait : TCGA-A7-A4SF-01A-01-TSA
+19:41:49 progression 2/55, 0.0 min
+19:41:49 deja fait : TCGA-A7-A4SF-01Z-00-DX1
+19:41:49 progression 3/55, 0.0 min
+19:41:49 deja fait : TCGA-AC-A8OS-01A-01-TS1
+19:41:49 progression 4/55, 0.0 min
+19:41:49 deja fait : TCGA-AC-A8OS-01Z-00-DX1
+19:41:49 progression 5/55, 0.0 min
+19:41:51 TCGA-AC-A3OD-01A-01-TS1 [tumeur_congele] mpp=0.5015 facteur=2 tuiles tissu=3478 retenues=100 tuilage 1.4s lecture 0.6s

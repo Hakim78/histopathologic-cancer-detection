@@ -92,3 +92,8 @@ lames_reelles/
 lames_fabricants/
 journal/lames_ouvertes.json
 journal/cache_vignettes/
+
+# Session tele-extemporane : depots de reference et donnees lourdes (hors depot)
+third_party/
+experiments/frozen_2026-09-16/lames_tcga/
+experiments/frozen_2026-09-16/poids/
