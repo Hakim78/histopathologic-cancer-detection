@@ -335,3 +335,147 @@
 19:47:02 deja fait : TCGA-A7-A13G-01Z-00-DX1
 19:47:02 progression 1/55, 0.0 min
 19:47:04 TCGA-A7-A4SF-01A-01-TSA [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=1254 retenues=100 tuilage 0.6s lecture 1.8s
+19:50:08   converti_cerveau: top10=0.994 moy=0.668 relire=0.63 conv 87.4s inf 92.5s rep 3.0s (100/100 normalisees)
+19:50:08 progression 2/55, 3.1 min
+19:50:08 deja fait : TCGA-A7-A4SF-01Z-00-DX1
+19:50:08 progression 3/55, 3.1 min
+19:50:10 TCGA-AC-A8OS-01A-01-TS1 [tumeur_congele] mpp=0.2527 facteur=4 tuiles tissu=1135 retenues=100 tuilage 0.5s lecture 1.7s
+19:53:12   converti_cerveau: top10=0.898 moy=0.346 relire=0.76 conv 82.8s inf 95.3s rep 2.6s (96/100 normalisees)
+19:53:12 progression 4/55, 6.2 min
+19:53:12 deja fait : TCGA-AC-A8OS-01Z-00-DX1
+19:53:12 progression 5/55, 6.2 min
+19:53:14 TCGA-AC-A3OD-01A-01-TS1 [tumeur_congele] mpp=0.5015 facteur=2 tuiles tissu=3478 retenues=100 tuilage 1.4s lecture 0.6s
+19:56:13   converti_cerveau: top10=0.935 moy=0.575 relire=0.86 conv 80.5s inf 95.5s rep 2.6s (100/100 normalisees)
+19:56:13 progression 6/55, 9.2 min
+19:56:13 deja fait : TCGA-AC-A3OD-01Z-00-DX1
+19:56:13 progression 7/55, 9.2 min
+19:56:16 TCGA-AC-A3QQ-01B-05-BS5 [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=1375 retenues=100 tuilage 0.9s lecture 1.7s
+19:58:51   converti_cerveau: top10=0.379 moy=0.126 relire=0.36 conv 77.7s inf 74.7s rep 2.6s (25/100 normalisees)
+19:58:51 progression 8/55, 11.8 min
+19:58:51 deja fait : TCGA-AC-A3QQ-01Z-00-DX1
+19:58:51 progression 9/55, 11.8 min
+19:58:53 TCGA-AC-A6IW-01A-01-TS1 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2449 retenues=100 tuilage 0.5s lecture 1.7s
+20:01:41   converti_cerveau: top10=0.969 moy=0.453 relire=0.74 conv 79.1s inf 84.7s rep 2.8s (98/100 normalisees)
+20:01:41 progression 10/55, 14.7 min
+20:01:41 deja fait : TCGA-AC-A6IW-01Z-00-DX1
+20:01:41 progression 11/55, 14.7 min
+20:01:44 TCGA-A7-A0DC-01B-04-BS4 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=1320 retenues=100 tuilage 1.1s lecture 1.9s
+20:04:13   converti_cerveau: top10=0.999 moy=0.499 relire=0.44 conv 80.8s inf 64.8s rep 2.7s (92/100 normalisees)
+20:04:13 progression 12/55, 17.2 min
+20:04:13 deja fait : TCGA-A7-A0DC-01Z-00-DX1
+20:04:13 progression 13/55, 17.2 min
+20:04:13 deja fait : TCGA-A7-A3IZ-01Z-00-DX1
+20:04:13 progression 14/55, 17.2 min
+20:04:15 TCGA-AC-A6IX-01A-01-TSA [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2319 retenues=100 tuilage 0.4s lecture 1.7s
+20:07:01   converti_cerveau: top10=0.985 moy=0.625 relire=0.67 conv 78.2s inf 84.1s rep 2.7s (100/100 normalisees)
+20:07:01 progression 15/55, 20.0 min
+20:07:01 deja fait : TCGA-AC-A6IX-01Z-00-DX1
+20:07:01 progression 16/55, 20.0 min
+20:07:03 TCGA-AC-A6NO-01A-01-TS1 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2499 retenues=100 tuilage 0.6s lecture 1.6s
+20:09:28   converti_cerveau: top10=0.997 moy=0.708 relire=0.43 conv 77.8s inf 63.6s rep 2.9s (100/100 normalisees)
+20:09:28 progression 17/55, 22.4 min
+20:09:28 deja fait : TCGA-AC-A6NO-01Z-00-DX1
+20:09:28 progression 18/55, 22.4 min
+20:09:31 TCGA-A7-A6VY-01A-01-TS1 [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=1253 retenues=100 tuilage 0.5s lecture 1.7s
+20:12:11   converti_cerveau: top10=0.991 moy=0.668 relire=0.65 conv 78.2s inf 78.3s rep 2.5s (99/100 normalisees)
+20:12:11 progression 19/55, 25.2 min
+20:12:11 deja fait : TCGA-A7-A6VY-01Z-00-DX1
+20:12:11 progression 20/55, 25.2 min
+20:12:13 TCGA-A7-A26J-01B-01-BS1 [tumeur_congele] mpp=0.2485 facteur=4 tuiles tissu=1068 retenues=100 tuilage 1.2s lecture 1.5s
+20:14:36   converti_cerveau: top10=0.995 moy=0.717 relire=0.30 conv 78.6s inf 60.7s rep 2.4s (96/100 normalisees)
+20:14:36 progression 21/55, 27.6 min
+20:14:36 deja fait : TCGA-A7-A26J-01Z-00-DX1
+20:14:36 progression 22/55, 27.6 min
+20:14:38 TCGA-AC-A3BB-01A-02-TSB [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=2998 retenues=100 tuilage 0.5s lecture 1.7s
+20:17:23   converti_cerveau: top10=0.985 moy=0.523 relire=0.66 conv 82.5s inf 79.2s rep 2.2s (99/100 normalisees)
+20:17:23 progression 23/55, 30.4 min
+20:17:23 deja fait : TCGA-AC-A3BB-01Z-00-DX1
+20:17:23 progression 24/55, 30.4 min
+20:17:26 TCGA-A7-A26I-01B-06-BS6 [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=1194 retenues=100 tuilage 1.1s lecture 1.5s
+20:20:01   converti_cerveau: top10=0.998 moy=0.664 relire=0.52 conv 81.6s inf 70.1s rep 2.7s (100/100 normalisees)
+20:20:01 progression 25/55, 33.0 min
+20:20:01 deja fait : TCGA-A7-A26I-01Z-00-DX1
+20:20:01 progression 26/55, 33.0 min
+20:20:03 TCGA-HN-A2NL-01A-01-TSA [tumeur_congele] mpp=0.248 facteur=4 tuiles tissu=2124 retenues=100 tuilage 0.8s lecture 1.5s
+20:22:49   converti_cerveau: top10=0.991 moy=0.578 relire=0.69 conv 79.1s inf 82.8s rep 3.1s (100/100 normalisees)
+20:22:49 progression 27/55, 35.8 min
+20:22:49 deja fait : TCGA-HN-A2NL-01Z-00-DX1
+20:22:49 progression 28/55, 35.8 min
+20:22:51 TCGA-AO-A03R-01A-01-BS1 [tumeur_congele] mpp=0.2485 facteur=4 tuiles tissu=490 retenues=100 tuilage 0.6s lecture 1.4s
+20:25:43   converti_cerveau: top10=0.788 moy=0.348 relire=0.75 conv 78.4s inf 89.9s rep 2.6s (99/100 normalisees)
+20:25:43 progression 29/55, 38.7 min
+20:25:43 deja fait : TCGA-AO-A03R-01Z-00-DX1
+20:25:43 progression 30/55, 38.7 min
+20:25:45 TCGA-A7-A6VX-01A-01-TSA [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=2355 retenues=100 tuilage 0.4s lecture 1.7s
+20:28:29   converti_cerveau: top10=0.971 moy=0.465 relire=0.69 conv 80.2s inf 80.1s rep 2.6s (98/100 normalisees)
+20:28:29 progression 31/55, 41.4 min
+20:28:29 deja fait : TCGA-A7-A6VX-01Z-00-DX2
+20:28:29 progression 32/55, 41.4 min
+20:28:31 TCGA-AC-A3W7-01A-01-TSA [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=3257 retenues=100 tuilage 0.7s lecture 1.9s
+20:31:12   converti_cerveau: top10=0.997 moy=0.753 relire=0.55 conv 81.6s inf 76.0s rep 2.4s (100/100 normalisees)
+20:31:12 progression 33/55, 44.2 min
+20:31:12 deja fait : TCGA-AC-A3W7-01Z-00-DX1
+20:31:12 progression 34/55, 44.2 min
+20:31:14 TCGA-A8-A0AB-01A-01-TS1 [tumeur_congele] mpp=0.2505 facteur=4 tuiles tissu=4236 retenues=100 tuilage 0.7s lecture 1.5s
+20:33:42   converti_cerveau: top10=0.997 moy=0.828 relire=0.39 conv 79.7s inf 64.6s rep 2.7s (100/100 normalisees)
+20:33:42 progression 35/55, 46.7 min
+20:33:45 TCGA-A7-A3IY-01A-02-TSB [tumeur_congele] mpp=0.2468 facteur=4 tuiles tissu=1033 retenues=100 tuilage 0.4s lecture 1.8s
+20:36:39   converti_cerveau: top10=0.974 moy=0.501 relire=0.78 conv 81.6s inf 89.2s rep 2.7s (100/100 normalisees)
+20:36:39 progression 36/55, 49.6 min
+20:36:39 deja fait : TCGA-A7-A3IY-01Z-00-DX1
+20:36:39 progression 37/55, 49.6 min
+20:36:40 TCGA-E9-A1N4-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=1896 retenues=100 tuilage 0.7s lecture 0.5s
+20:39:14   converti_cerveau: top10=0.303 moy=0.098 relire=0.35 conv 82.6s inf 67.8s rep 2.5s (81/100 normalisees)
+20:39:14 progression 38/55, 52.2 min
+20:39:15 TCGA-E2-A1IO-11A-01-TSA [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=591 retenues=100 tuilage 0.5s lecture 0.5s
+20:42:17   converti_cerveau: top10=0.591 moy=0.272 relire=0.86 conv 79.7s inf 99.1s rep 2.5s (100/100 normalisees)
+20:42:17 progression 39/55, 55.3 min
+20:42:18 TCGA-E9-A1N9-11A-06-TSF [normal_congele] mpp=0.4927 facteur=2 tuiles tissu=271 retenues=100 tuilage 0.5s lecture 0.5s
+20:45:22   converti_cerveau: top10=0.451 moy=0.208 relire=0.76 conv 80.1s inf 99.6s rep 3.1s (100/100 normalisees)
+20:45:22 progression 40/55, 58.3 min
+20:45:23 TCGA-BH-A0B5-11A-02-TSB [normal_congele] mpp=0.4991 facteur=2 tuiles tissu=1038 retenues=100 tuilage 0.7s lecture 0.5s
+20:48:35   converti_cerveau: top10=0.494 moy=0.256 relire=0.82 conv 83.1s inf 105.4s rep 2.7s (100/100 normalisees)
+20:48:35 progression 41/55, 61.6 min
+20:48:36 TCGA-BH-A18K-11A-01-TSA [normal_congele] mpp=0.4965 facteur=2 tuiles tissu=682 retenues=100 tuilage 0.5s lecture 0.5s
+20:52:02   converti_cerveau: top10=0.767 moy=0.313 relire=0.87 conv 86.5s inf 115.6s rep 2.9s (100/100 normalisees)
+20:52:02 progression 42/55, 65.0 min
+20:52:03 TCGA-BH-A1FH-11B-04-TSD [normal_congele] mpp=0.4927 facteur=2 tuiles tissu=1774 retenues=100 tuilage 0.5s lecture 0.5s
+20:54:58   converti_cerveau: top10=0.663 moy=0.302 relire=0.87 conv 79.3s inf 92.5s rep 2.4s (99/100 normalisees)
+20:54:58 progression 43/55, 67.9 min
+20:55:00 TCGA-BH-A1EY-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=405 retenues=100 tuilage 0.7s lecture 0.6s
+20:57:51   converti_cerveau: top10=0.712 moy=0.308 relire=0.84 conv 78.4s inf 89.7s rep 2.8s (98/100 normalisees)
+20:57:51 progression 44/55, 70.8 min
+20:57:52 TCGA-E9-A1RI-11A-04-TSD [normal_congele] mpp=0.4965 facteur=2 tuiles tissu=372 retenues=100 tuilage 0.6s lecture 0.5s
+21:00:42   converti_cerveau: top10=0.562 moy=0.267 relire=0.79 conv 77.2s inf 89.1s rep 2.7s (95/100 normalisees)
+21:00:42 progression 45/55, 73.7 min
+21:00:43 TCGA-BH-A1EN-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=3919 retenues=100 tuilage 0.6s lecture 0.5s
+21:03:36   converti_cerveau: top10=0.557 moy=0.303 relire=0.88 conv 81.2s inf 88.6s rep 2.4s (89/100 normalisees)
+21:03:36 progression 46/55, 76.6 min
+21:03:38 TCGA-E2-A1LH-11A-02-TSB [normal_congele] mpp=0.4947 facteur=2 tuiles tissu=941 retenues=100 tuilage 0.5s lecture 0.5s
+21:06:32   converti_cerveau: top10=0.475 moy=0.196 relire=0.76 conv 79.5s inf 91.2s rep 2.9s (100/100 normalisees)
+21:06:32 progression 47/55, 79.5 min
+21:06:33 TCGA-BH-A1ES-11A-03-TSC [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=1296 retenues=100 tuilage 0.6s lecture 0.5s
+21:09:30   converti_cerveau: top10=0.614 moy=0.280 relire=0.88 conv 78.7s inf 95.0s rep 2.8s (100/100 normalisees)
+21:09:30 progression 48/55, 82.5 min
+21:09:31 TCGA-E9-A1RC-11A-01-TSA [normal_congele] mpp=0.4965 facteur=2 tuiles tissu=253 retenues=100 tuilage 0.5s lecture 0.5s
+21:12:28   converti_cerveau: top10=0.530 moy=0.252 relire=0.81 conv 78.9s inf 94.0s rep 2.7s (100/100 normalisees)
+21:12:28 progression 49/55, 85.4 min
+21:12:29 TCGA-BH-A18T-11A-03-TSC [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=379 retenues=100 tuilage 0.7s lecture 0.4s
+21:15:19   converti_cerveau: top10=0.494 moy=0.180 relire=0.68 conv 79.0s inf 87.3s rep 2.9s (98/100 normalisees)
+21:15:19 progression 50/55, 88.3 min
+21:15:20 TCGA-BH-A1ET-11B-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=889 retenues=100 tuilage 0.6s lecture 0.6s
+21:18:15   converti_cerveau: top10=0.636 moy=0.233 relire=0.76 conv 81.6s inf 89.3s rep 2.9s (100/100 normalisees)
+21:18:15 progression 51/55, 91.2 min
+21:18:16 TCGA-E2-A1IF-11A-02-TSB [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=860 retenues=100 tuilage 0.6s lecture 0.6s
+21:21:12   converti_cerveau: top10=0.826 moy=0.293 relire=0.77 conv 83.1s inf 89.5s rep 2.5s (100/100 normalisees)
+21:21:12 progression 52/55, 94.2 min
+21:21:13 TCGA-E2-A15K-11A-01-TS1 [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=938 retenues=100 tuilage 0.8s lecture 0.5s
+21:24:10   converti_cerveau: top10=0.549 moy=0.248 relire=0.86 conv 79.8s inf 93.5s rep 2.8s (100/100 normalisees)
+21:24:10 progression 53/55, 97.1 min
+21:24:11 TCGA-BH-A1ES-11A-01-TSA [normal_congele] mpp=0.4957 facteur=2 tuiles tissu=706 retenues=100 tuilage 0.6s lecture 0.5s
+21:27:05   converti_cerveau: top10=0.490 moy=0.216 relire=0.78 conv 79.2s inf 91.2s rep 2.6s (100/100 normalisees)
+21:27:05 progression 54/55, 100.1 min
+21:27:06 TCGA-E9-A1NA-11A-02-TSB [normal_congele] mpp=0.4927 facteur=2 tuiles tissu=728 retenues=100 tuilage 0.5s lecture 0.5s
+21:29:59   converti_cerveau: top10=0.600 moy=0.309 relire=0.91 conv 78.5s inf 90.8s rep 2.7s (98/100 normalisees)
+21:29:59 progression 55/55, 103.0 min
+21:29:59 termine

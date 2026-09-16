@@ -27,8 +27,9 @@ performance de détection de métastase ganglionnaire.
 6. Coût sur ce poste (CPU, 4 fils, 100 tuiles) : 97 s brut, 173 s converti dont 80 s de
    conversion, 75 s FFPE. Le générateur AI-FFPE coûte 1 045 ms par tuile de 192 px sur CPU :
    un extemporané exige un GPU ou un modèle allégé.
-7. AI-FFPE est importable (BSD) ; ses poids n'existent que pour le cerveau et le poumon ;
-   aucun modèle sein ni ganglion.
+7. AI-FFPE est importable (BSD) ; ses poids n'existent que pour le cerveau et le poumon,
+   aucun modèle sein ni ganglion ; les deux jeux donnent le même résultat sur nos lames
+   (MMD² 0,026 et 0,028, AUC 0,935 et 0,944), l'organe des poids n'est pas le facteur limitant.
 8. Aucun des dépôts du Mahmood Lab n'est importable : CLAM GPLv3, TRIDENT et UNI
    CC BY-NC-ND ; CHIEF est AGPLv3 ; TransMIL n'a pas de licence ; GAS (code public confirmé)
    n'a pas de licence à la racine et repose sur UNI.
@@ -55,6 +56,7 @@ par bootstrap sur les lames, 1 000 tirages, graine 0. Commandes :
 |---|---|---|---|
 | Congelé brut | 18 / 18 | 0,938 [0,825 ; 1,000] | 0,920 [0,796 ; 1,000] |
 | Congelé converti, AI-FFPE poumon | 18 / 18 | 0,935 [0,806 ; 1,000] | 0,929 [0,800 ; 1,000] |
+| Congelé converti, AI-FFPE cerveau | 18 / 18 | 0,944 [0,824 ; 1,000] | 0,948 [0,826 ; 1,000] |
 | FFPE DX | 19 / 0 | sans objet | sans objet |
 
 Décalage de domaine dans l'espace des représentations du backbone (768-d, normalisées) et
@@ -64,6 +66,7 @@ passage d'incertitude (MC Dropout 30 passes, seuil verrouillé 0,017 dans la ban
 |---|---|---|---|---|---|
 | Congelé brut | 0,810 | 0,215 | 0,090 | 0,76 | 100 % |
 | Congelé converti, poumon | 0,778 | 0,122 | 0,026 | 0,71 | 100 % |
+| Congelé converti, cerveau | 0,783 | 0,140 | 0,028 | 0,70 | 100 % |
 | FFPE DX | 0,675 | 0,000 | 0,000 | 0,52 | 100 % |
 
 Référence : MMD² entre deux moitiés aléatoires des tuiles FFPE = -0,0004 (bruit d'estimation).
@@ -75,6 +78,7 @@ Temps médians par lame de 100 tuiles :
 |---|---|---|---|---|---|---|---|
 | Congelé brut | 0,6 s | 0,6 s | 0 s | 1,0 s | 93,0 s | 2,6 s | 97,8 s |
 | Congelé converti, poumon | 0,6 s | 0,6 s | 80,5 s | 0,8 s | 88,1 s | 2,6 s | 173,3 s |
+| Congelé converti, cerveau | 0,6 s | 0,6 s | 79,7 s | 0,8 s | 89,3 s | 2,7 s | 173,7 s |
 | FFPE DX | 1,4 s | 1,7 s | 0 s | 0,9 s | 68,1 s | 2,7 s | 74,9 s |
 
 L'ABMIL n'apparaît pas dans ces temps (non exécutable, voir plus haut). Extrapolation : une
@@ -91,9 +95,15 @@ Observation annexe : sur plusieurs lames congelées brutes, le filtre de qualit�
 (ratio H:E) n'a accepté qu'une minorité de tuiles (exemple 18 sur 100) : la normalisation de
 couleur du pipeline est elle-même fragilisée par le domaine congelé.
 
-Comparaison poumon contre cerveau : lancée après le lot principal
-(`--organes cerveau`), résultats ajoutés en fin de rapport s'ils sont disponibles avant
-l'arrêt.
+Comparaison poumon contre cerveau (`--organes cerveau`, 36 lames congelées, 103 min de
+CPU, 0 échec) : les deux jeux de poids donnent le même effet. MMD² aux tuiles FFPE sur les
+tumeurs 0,026 (poumon) et 0,028 (cerveau) contre 0,090 brut ; tuiles à relire 0,71 et 0,70
+contre 0,76 ; AUC 0,935 et 0,944 contre 0,938, toutes dans le même intervalle de confiance.
+Le choix de l'organe des poids n'est donc pas ce qui limite : c'est l'absence de poids
+entraînés sur du ganglion, et le coût de la conversion.
+
+Budget de calcul consommé : 179 min (lot poumon) + 103 min (cerveau) + environ 15 min
+(essais, analyse), soit 5 h sur les 8 autorisées.
 
 ### Expérience B, H-optimus-0
 

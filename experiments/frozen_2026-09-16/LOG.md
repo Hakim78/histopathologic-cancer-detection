@@ -72,3 +72,8 @@
 ## 2026-09-16 19:47 comparaison cerveau lancée
 - Lame TCGA-AC-A3OD TS1 rejouée sur fichier complet (brut et converti poumon). Analyse relancée : voir tableau ci-dessous dans REPORT.
 - Commande lancée : `py -3.12 src/pathos/extempo/experience_a.py --organes cerveau` (condition converti_cerveau sur les 36 lames congelées ; brut et dx déjà faits sont sautés). Budget de calcul consommé avant ce lancement : environ 3,4 h sur 8.
+
+## 2026-09-16 21:31 comparaison cerveau terminée, rapport final
+- `--organes cerveau` terminé à 21:29 : 55 entrées (36 lames congelées converties, FFPE sautées), 103,0 min de CPU, 0 échec. Analyse relancée : AUC top 10 cerveau 0,944 [0,824 ; 1,000] contre poumon 0,935 et brut 0,938 ; MMD² aux tuiles FFPE (tumeurs) 0,028 contre 0,026 et 0,090 ; tuiles à relire 0,70 contre 0,71 et 0,76 ; conversion 79,7 s par 100 tuiles.
+- Budget de calcul consommé : environ 5 h sur 8. Disque libre : voir `shutil.disk_usage` en fin de session.
+- REPORT.md complété (lignes cerveau, résumé) et commité.
