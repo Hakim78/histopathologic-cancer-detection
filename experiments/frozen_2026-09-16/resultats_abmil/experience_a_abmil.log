@@ -1,0 +1,118 @@
+13:23:48 debut : 1 lames, organes=aucun, max_patches=0, fils torch=8
+13:24:07 UNI charge ; ABMIL evaluation_pro\wsi_step2_cv\abmil_uni_fold0.pt (361346 parametres, AUC CV 0.9954000000000001)
+13:24:07 [1/1] TCGA-A7-A13G-01Z-00-DX1 (tumeur_dx)
+13:43:34 TCGA-A7-A13G-01Z-00-DX1 dx : p=1.000 patches=787 lecture=22s conversion=0s uni=1145s
+13:43:34 fin : 19.5 min
+13:44:42 debut : 55 lames, organes=aucun, max_patches=400, fils torch=8
+13:44:58 UNI charge ; ABMIL evaluation_pro\wsi_step2_cv\abmil_uni_fold0.pt (361346 parametres, AUC CV 0.9954000000000001)
+13:44:58 [1/55] TCGA-A7-A13G-01Z-00-DX1 (tumeur_dx)
+13:44:58 deja fait : TCGA-A7-A13G-01Z-00-DX1
+13:44:58 [2/55] TCGA-A7-A4SF-01A-01-TSA (tumeur_congele)
+13:54:39 TCGA-A7-A4SF-01A-01-TSA brut : p=0.994 patches=400 lecture=12s conversion=0s uni=568s
+13:54:39 [3/55] TCGA-A7-A4SF-01Z-00-DX1 (tumeur_dx)
+14:03:37 TCGA-A7-A4SF-01Z-00-DX1 dx : p=1.000 patches=400 lecture=12s conversion=0s uni=526s
+14:03:37 [4/55] TCGA-AC-A8OS-01A-01-TS1 (tumeur_congele)
+19:44:29 TCGA-AC-A8OS-01A-01-TS1 brut : p=0.989 patches=400 lecture=12s conversion=0s uni=20446s
+19:44:29 [5/55] TCGA-AC-A8OS-01Z-00-DX1 (tumeur_dx)
+19:53:18 TCGA-AC-A8OS-01Z-00-DX1 dx : p=1.000 patches=400 lecture=22s conversion=0s uni=505s
+19:53:18 [6/55] TCGA-AC-A3OD-01A-01-TS1 (tumeur_congele)
+20:01:40 TCGA-AC-A3OD-01A-01-TS1 brut : p=0.996 patches=400 lecture=4s conversion=0s uni=497s
+20:01:40 [7/55] TCGA-AC-A3OD-01Z-00-DX1 (tumeur_dx)
+20:10:09 TCGA-AC-A3OD-01Z-00-DX1 dx : p=1.000 patches=400 lecture=12s conversion=0s uni=496s
+20:10:09 [8/55] TCGA-AC-A3QQ-01B-05-BS5 (tumeur_congele)
+20:18:39 TCGA-AC-A3QQ-01B-05-BS5 brut : p=0.974 patches=400 lecture=11s conversion=0s uni=499s
+20:18:39 [9/55] TCGA-AC-A3QQ-01Z-00-DX1 (tumeur_dx)
+20:26:52 TCGA-AC-A3QQ-01Z-00-DX1 dx : p=0.998 patches=400 lecture=11s conversion=0s uni=481s
+20:26:52 [10/55] TCGA-AC-A6IW-01A-01-TS1 (tumeur_congele)
+20:35:20 TCGA-AC-A6IW-01A-01-TS1 brut : p=0.993 patches=400 lecture=11s conversion=0s uni=496s
+20:35:20 [11/55] TCGA-AC-A6IW-01Z-00-DX1 (tumeur_dx)
+20:43:47 TCGA-AC-A6IW-01Z-00-DX1 dx : p=0.999 patches=400 lecture=23s conversion=0s uni=483s
+20:43:47 [12/55] TCGA-A7-A0DC-01B-04-BS4 (tumeur_congele)
+20:51:55 TCGA-A7-A0DC-01B-04-BS4 brut : p=0.999 patches=400 lecture=10s conversion=0s uni=477s
+20:51:55 [13/55] TCGA-A7-A0DC-01Z-00-DX1 (tumeur_dx)
+21:00:11 TCGA-A7-A0DC-01Z-00-DX1 dx : p=0.999 patches=400 lecture=11s conversion=0s uni=484s
+21:00:11 [14/55] TCGA-A7-A3IZ-01Z-00-DX1 (tumeur_dx)
+21:08:29 TCGA-A7-A3IZ-01Z-00-DX1 dx : p=0.995 patches=400 lecture=12s conversion=0s uni=486s
+21:08:29 [15/55] TCGA-AC-A6IX-01A-01-TSA (tumeur_congele)
+21:16:51 TCGA-AC-A6IX-01A-01-TSA brut : p=0.993 patches=400 lecture=11s conversion=0s uni=490s
+21:16:51 [16/55] TCGA-AC-A6IX-01Z-00-DX1 (tumeur_dx)
+21:25:16 TCGA-AC-A6IX-01Z-00-DX1 dx : p=1.000 patches=400 lecture=22s conversion=0s uni=482s
+21:25:16 [17/55] TCGA-AC-A6NO-01A-01-TS1 (tumeur_congele)
+21:33:30 TCGA-AC-A6NO-01A-01-TS1 brut : p=0.980 patches=400 lecture=11s conversion=0s uni=483s
+21:33:30 [18/55] TCGA-AC-A6NO-01Z-00-DX1 (tumeur_dx)
+21:42:02 TCGA-AC-A6NO-01Z-00-DX1 dx : p=1.000 patches=400 lecture=22s conversion=0s uni=485s
+21:42:02 [19/55] TCGA-A7-A6VY-01A-01-TS1 (tumeur_congele)
+21:50:17 TCGA-A7-A6VY-01A-01-TS1 brut : p=0.992 patches=400 lecture=11s conversion=0s uni=484s
+21:50:17 [20/55] TCGA-A7-A6VY-01Z-00-DX1 (tumeur_dx)
+21:58:36 TCGA-A7-A6VY-01Z-00-DX1 dx : p=1.000 patches=400 lecture=11s conversion=0s uni=486s
+21:58:36 [21/55] TCGA-A7-A26J-01B-01-BS1 (tumeur_congele)
+22:06:53 TCGA-A7-A26J-01B-01-BS1 brut : p=1.000 patches=400 lecture=11s conversion=0s uni=485s
+22:06:53 [22/55] TCGA-A7-A26J-01Z-00-DX1 (tumeur_dx)
+22:15:10 TCGA-A7-A26J-01Z-00-DX1 dx : p=1.000 patches=400 lecture=12s conversion=0s uni=485s
+22:15:10 [23/55] TCGA-AC-A3BB-01A-02-TSB (tumeur_congele)
+22:23:30 TCGA-AC-A3BB-01A-02-TSB brut : p=0.945 patches=400 lecture=11s conversion=0s uni=489s
+22:23:30 [24/55] TCGA-AC-A3BB-01Z-00-DX1 (tumeur_dx)
+22:31:58 TCGA-AC-A3BB-01Z-00-DX1 dx : p=1.000 patches=400 lecture=22s conversion=0s uni=485s
+22:31:58 [25/55] TCGA-A7-A26I-01B-06-BS6 (tumeur_congele)
+22:40:15 TCGA-A7-A26I-01B-06-BS6 brut : p=0.998 patches=400 lecture=11s conversion=0s uni=485s
+22:40:15 [26/55] TCGA-A7-A26I-01Z-00-DX1 (tumeur_dx)
+22:48:37 TCGA-A7-A26I-01Z-00-DX1 dx : p=0.999 patches=400 lecture=11s conversion=0s uni=490s
+22:48:37 [27/55] TCGA-HN-A2NL-01A-01-TSA (tumeur_congele)
+22:57:13 TCGA-HN-A2NL-01A-01-TSA brut : p=0.998 patches=400 lecture=12s conversion=0s uni=504s
+22:57:13 [28/55] TCGA-HN-A2NL-01Z-00-DX1 (tumeur_dx)
+23:05:32 TCGA-HN-A2NL-01Z-00-DX1 dx : p=1.000 patches=400 lecture=5s conversion=0s uni=493s
+23:05:32 [29/55] TCGA-AO-A03R-01A-01-BS1 (tumeur_congele)
+23:08:36 TCGA-AO-A03R-01A-01-BS1 brut : p=0.804 patches=153 lecture=4s conversion=0s uni=180s
+23:08:36 [30/55] TCGA-AO-A03R-01Z-00-DX1 (tumeur_dx)
+23:16:52 TCGA-AO-A03R-01Z-00-DX1 dx : p=1.000 patches=400 lecture=5s conversion=0s uni=490s
+23:16:52 [31/55] TCGA-A7-A6VX-01A-01-TSA (tumeur_congele)
+23:25:04 TCGA-A7-A6VX-01A-01-TSA brut : p=0.833 patches=400 lecture=11s conversion=0s uni=481s
+23:25:04 [32/55] TCGA-A7-A6VX-01Z-00-DX2 (tumeur_dx)
+23:25:53 TCGA-A7-A6VX-01Z-00-DX2 dx : p=0.013 patches=40 lecture=1s conversion=0s uni=47s
+23:25:53 [33/55] TCGA-AC-A3W7-01A-01-TSA (tumeur_congele)
+23:34:09 TCGA-AC-A3W7-01A-01-TSA brut : p=0.995 patches=400 lecture=11s conversion=0s uni=484s
+23:34:09 [34/55] TCGA-AC-A3W7-01Z-00-DX1 (tumeur_dx)
+23:42:24 TCGA-AC-A3W7-01Z-00-DX1 dx : p=1.000 patches=400 lecture=11s conversion=0s uni=484s
+23:42:24 [35/55] TCGA-A8-A0AB-01A-01-TS1 (tumeur_congele)
+23:50:41 TCGA-A8-A0AB-01A-01-TS1 brut : p=0.991 patches=400 lecture=11s conversion=0s uni=486s
+23:50:41 [36/55] TCGA-A7-A3IY-01A-02-TSB (tumeur_congele)
+23:58:05 TCGA-A7-A3IY-01A-02-TSB brut : p=0.994 patches=364 lecture=10s conversion=0s uni=434s
+23:58:05 [37/55] TCGA-A7-A3IY-01Z-00-DX1 (tumeur_dx)
+00:06:21 TCGA-A7-A3IY-01Z-00-DX1 dx : p=0.999 patches=400 lecture=12s conversion=0s uni=483s
+00:06:21 [38/55] TCGA-E9-A1N4-11A-02-TSB (normal_congele)
+00:14:26 TCGA-E9-A1N4-11A-02-TSB brut : p=0.726 patches=400 lecture=4s conversion=0s uni=481s
+00:14:26 [39/55] TCGA-E2-A1IO-11A-01-TSA (normal_congele)
+00:18:26 TCGA-E2-A1IO-11A-01-TSA brut : p=0.888 patches=193 lecture=2s conversion=0s uni=238s
+00:18:26 [40/55] TCGA-E9-A1N9-11A-06-TSF (normal_congele)
+00:19:56 TCGA-E9-A1N9-11A-06-TSF brut : p=0.543 patches=73 lecture=1s conversion=0s uni=89s
+00:19:56 [41/55] TCGA-BH-A0B5-11A-02-TSB (normal_congele)
+00:28:10 TCGA-BH-A0B5-11A-02-TSB brut : p=0.755 patches=400 lecture=3s conversion=0s uni=491s
+00:28:10 [42/55] TCGA-BH-A18K-11A-01-TSA (normal_congele)
+00:32:37 TCGA-BH-A18K-11A-01-TSA brut : p=0.740 patches=219 lecture=2s conversion=0s uni=265s
+00:32:37 [43/55] TCGA-BH-A1FH-11B-04-TSD (normal_congele)
+00:40:40 TCGA-BH-A1FH-11B-04-TSD brut : p=0.822 patches=400 lecture=4s conversion=0s uni=478s
+00:40:40 [44/55] TCGA-BH-A1EY-11A-02-TSB (normal_congele)
+00:42:58 TCGA-BH-A1EY-11A-02-TSB brut : p=0.727 patches=115 lecture=1s conversion=0s uni=137s
+00:42:58 [45/55] TCGA-E9-A1RI-11A-04-TSD (normal_congele)
+00:45:16 TCGA-E9-A1RI-11A-04-TSD brut : p=0.227 patches=116 lecture=1s conversion=0s uni=137s
+00:45:16 [46/55] TCGA-BH-A1EN-11A-02-TSB (normal_congele)
+00:53:21 TCGA-BH-A1EN-11A-02-TSB brut : p=0.833 patches=400 lecture=4s conversion=0s uni=481s
+00:53:21 [47/55] TCGA-E2-A1LH-11A-02-TSB (normal_congele)
+01:00:14 TCGA-E2-A1LH-11A-02-TSB brut : p=0.911 patches=347 lecture=3s conversion=0s uni=410s
+01:00:14 [48/55] TCGA-BH-A1ES-11A-03-TSC (normal_congele)
+01:08:38 TCGA-BH-A1ES-11A-03-TSC brut : p=0.994 patches=400 lecture=3s conversion=0s uni=500s
+01:08:38 [49/55] TCGA-E9-A1RC-11A-01-TSA (normal_congele)
+01:10:13 TCGA-E9-A1RC-11A-01-TSA brut : p=0.820 patches=79 lecture=1s conversion=0s uni=93s
+01:10:13 [50/55] TCGA-BH-A18T-11A-03-TSC (normal_congele)
+01:12:53 TCGA-BH-A18T-11A-03-TSC brut : p=0.634 patches=131 lecture=1s conversion=0s uni=159s
+01:12:53 [51/55] TCGA-BH-A1ET-11B-02-TSB (normal_congele)
+01:17:37 TCGA-BH-A1ET-11B-02-TSB brut : p=0.446 patches=236 lecture=2s conversion=0s uni=281s
+01:17:37 [52/55] TCGA-E2-A1IF-11A-02-TSB (normal_congele)
+01:23:35 TCGA-E2-A1IF-11A-02-TSB brut : p=0.846 patches=297 lecture=2s conversion=0s uni=355s
+01:23:35 [53/55] TCGA-E2-A15K-11A-01-TS1 (normal_congele)
+01:28:20 TCGA-E2-A15K-11A-01-TS1 brut : p=0.482 patches=237 lecture=2s conversion=0s uni=283s
+01:28:20 [54/55] TCGA-BH-A1ES-11A-01-TSA (normal_congele)
+01:33:43 TCGA-BH-A1ES-11A-01-TSA brut : p=0.735 patches=268 lecture=2s conversion=0s uni=320s
+01:33:43 [55/55] TCGA-E9-A1NA-11A-02-TSB (normal_congele)
+01:38:37 TCGA-E9-A1NA-11A-02-TSB brut : p=0.751 patches=242 lecture=2s conversion=0s uni=292s
+01:38:37 fin : 713.7 min

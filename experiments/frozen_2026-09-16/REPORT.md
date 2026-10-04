@@ -105,6 +105,25 @@ entraînés sur du ganglion, et le coût de la conversion.
 Budget de calcul consommé : 179 min (lot poumon) + 103 min (cerveau) + environ 15 min
 (essais, analyse), soit 5 h sur les 8 autorisées.
 
+### Expérience A', branche lame verrouillée (UNI + ABMIL, patches de 128 µm, plafond 400 par lame, CPU 8 fils)
+
+Ajoutée le 17 septembre après l'obtention de l'accès à UNI. C'est la vraie réponse à la question de la session : l'ABMIL verrouillé (`abmil_uni_fold0.pt`, AUC CAMELYON16 0,9954 ± 0,0039) appliqué tel quel aux lames congelées. Script `src/pathos/extempo/experience_a_abmil.py`, analyse `analyse_a_abmil.py`, résultats dans `resultats_abmil/`.
+
+Protocole. Le jeu d'entraînement de cet ABMIL (kaczmarj/camelyon16-uni) a été extrait sur des patches de 128 µm × 128 µm (fiche du dépôt) : grille de 128 µm au niveau 0, patch retenu si au moins 50 % de sa surface dépasse le seuil d'Otsu sur la saturation, lecture au niveau 0, redimensionnement bilinéaire à 224 px, normalisation ImageNet, UNI (ViT-L, 1 024-d), puis l'ABMIL sans aucune modification, seuil 0,50. UNI coûte 1,45 s par patch sur ce CPU : les 54 963 patches de tissu des 55 lames auraient pris 22 h, les sacs ont été plafonnés à 400 patches tirés au hasard (graine 20260917 ; 38 lames plafonnées, 17 lames en dessous du plafond). Lot : 55 lames, 0 échec, 713,7 min.
+
+| Condition | Lames tumeur / normal | AUC [IC 95 %] | Sensibilité à 0,50 | Spécificité à 0,50 | Médiane p tumeur / normal |
+|---|---|---|---|---|---|
+| brut (congelé) | 18 / 18 | 0,935 [0,838 ; 1,000] | 1,000 | 0,167 | 0,993 / 0,745 |
+| dx (FFPE) | 19 / 0 | sans objet | 0,947 | sans objet | 1,000 / sans objet |
+
+Lecture.
+
+- **Le classement tient, le seuil ne tient pas.** L'AUC congelée (0,935) est du même ordre que celle de la branche fragment (0,938 en brut, expérience A), mais au seuil verrouillé 15 lames normales sur 18 sont déclarées positives (probabilité médiane 0,745). Ce n'est pas une surprise de domaine congelé : le modèle a appris « ganglion normal contre ganglion métastatique » et n'a jamais vu de sein normal (épithélium, stroma, graisse) comme négatif. Sur ce proxy, la spécificité n'est pas interprétable ; la sensibilité (18/18 tumeurs congelées, dont 16 au-dessus de 0,94) l'est davantage.
+- **FFPE : 18 lames sur 19 positives.** La seule négative, TCGA-A7-A6VX DX2 (p = 0,013), n'a que 40 patches de tissu retenus sur toute la lame : c'est d'abord un cas de segmentation du tissu à vérifier à l'œil, pas une conclusion sur le modèle.
+- **Attention plus concentrée sur le congelé.** Les 10 patches les plus lourds portent 44 % de l'attention sur le congelé contre 19 % sur le FFPE (médianes, sacs de 400) : le modèle s'appuie sur moins de patches quand le domaine s'éloigne.
+- **Limites.** Sacs plafonnés à 400 au lieu du sac entier (estimateur sans biais mais plus variable, même argument que TUILES_MAX_SAC dans `lame_entiere.py`) ; mode de redimensionnement et seuil de tissu de kaczmarj non documentés publiquement ; 18 contre 18 lames, intervalle de confiance large ; tumeurs mammaires primitives, pas des ganglions. La condition « converti » (AI-FFPE) n'a pas été rejouée avec l'ABMIL : à 1,45 s + 1,4 s par patch, elle n'entrait pas dans le budget.
+- **Ce que ça change pour le produit.** Un verdict de lame sur du congelé exigerait au minimum un recalibrage du seuil sur des ganglions congelés annotés, que nous n'avons pas ; en l'état, seule la sensibilité peut être annoncée, et uniquement comme observation sur proxy.
+
 ### Expérience B, H-optimus-0
 
 Non faisable cette nuit : poids « gated » sans jeton (HTTP 401), aucun GPU, lames Camelyon16

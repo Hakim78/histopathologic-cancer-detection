@@ -1,0 +1,38 @@
+{
+ "seuil": 0.5,
+ "conditions": {
+  "brut": {
+   "lames": 36,
+   "tumeurs": 18,
+   "normaux": 18,
+   "patches_median": 400.0,
+   "echantillonnees": 21,
+   "attention_top10_part_median": 0.43824808299541473,
+   "temps_median_s": 486.535,
+   "temps_uni_median_s": 480.96500000000003,
+   "temps_conversion_median_s": 0.0,
+   "sensibilite": 1.0,
+   "tumeurs_mediane": 0.9931252300739288,
+   "specificite": 0.16666666666666666,
+   "normaux_mediane": 0.7453134059906006,
+   "auc": 0.9351851851851852,
+   "auc_ic95": [
+    0.8375,
+    1.0
+   ]
+  },
+  "dx": {
+   "lames": 19,
+   "tumeurs": 19,
+   "normaux": 0,
+   "patches_median": 400.0,
+   "echantillonnees": 17,
+   "attention_top10_part_median": 0.1865614503622055,
+   "temps_median_s": 499.09,
+   "temps_uni_median_s": 485.11,
+   "temps_conversion_median_s": 0.0,
+   "sensibilite": 0.9473684210526315,
+   "tumeurs_mediane": 0.9999109506607056
+  }
+ }
+}
