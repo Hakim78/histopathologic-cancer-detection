@@ -97,3 +97,6 @@ journal/cache_vignettes/
 third_party/
 experiments/frozen_2026-09-16/lames_tcga/
 experiments/frozen_2026-09-16/poids/
+
+# Représentations UNI de l'expérience A' (70 Mo, régénérables par experience_a_abmil.py)
+experiments/frozen_2026-09-16/resultats_abmil/*.npz
