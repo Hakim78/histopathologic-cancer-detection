@@ -21,8 +21,9 @@ AUC test 0,9954 ± 0,0039), seule la dimension d'entrée change (1 536 au lieu d
 Reprise : les résultats et poids de chaque pli terminé sont poussés sur le dépôt de modèle ;
 au redémarrage, les plis déjà faits sont rechargés, pas réentraînés.
 
-Sorties (dossier `abmil_hoptimus0/`, poussé sur le dépôt de modèle) :
-  abmil_hoptimus0.pt  : modèle du pli 0, enveloppe identique à abmil_uni_fold0.pt
+Sorties (dossier `abmil_hoptimus0<suffixe>/`, poussé sur le dépôt de modèle ; suffixe '' en
+128 µm, '-112um' en 112 µm, tiré de DEPOT_FEATURES) :
+  abmil_hoptimus0<suffixe>.pt : modèle du pli 0, enveloppe identique à abmil_uni_fold0.pt
                         (state_dict, config, fold0_test_auc, cv_test_auc_mean, cv_test_auc_std,
                         seed), chargeable en strict par `pathos predict --model abmil_hoptimus0` ;
   metrics_cv.json, cv_results.csv, test_probabilities.csv (probabilité de chaque lame test
@@ -58,7 +59,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 # ----------------------------------------------------------------------------- réglages (= wsi_step2_cv.py)
 DEPOT_FEATURES = os.environ.get('DEPOT_FEATURES', 'hakim78/camelyon16-hoptimus0')      # ou hakim78/camelyon16-hoptimus0-112um
-DEPOT_MODELE = os.environ.get('DEPOT_MODELE', 'hakim78/pathos-abmil-hoptimus0' + DEPOT_FEATURES.split('hoptimus0')[-1])
+SUFFIXE = DEPOT_FEATURES.split('hoptimus0')[-1]      # '' (128 µm) ou '-112um' : sépare dépôts, dossiers et poids
+DEPOT_MODELE = os.environ.get('DEPOT_MODELE', 'hakim78/pathos-abmil-hoptimus0' + SUFFIXE)
 PRIVE = True
 SEED = 42
 N_SPLITS = 5
@@ -75,8 +77,9 @@ UNI_PAR_PLI = [0.9959, 0.9964, 0.9962, 0.9995, 0.9890]     # evaluation_pro/wsi_
 UNI_MOYENNE, UNI_ECART_TYPE = 0.9954, 0.0039
 
 OUT = '/kaggle/working'
-DATA = f'{OUT}/camelyon16_hoptimus0'
-RUN = f'{OUT}/abmil_hoptimus0'
+DATA = f'{OUT}/camelyon16_hoptimus0{SUFFIXE}'
+RUN = f'{OUT}/abmil_hoptimus0{SUFFIXE}'
+POIDS = f'abmil_hoptimus0{SUFFIXE}.pt'
 os.makedirs(RUN, exist_ok=True)
 
 
@@ -128,9 +131,14 @@ if manquantes:
     journal('extraction incomplète, lames manquantes : ' + ', '.join(manquantes[:20]) + (' …' if len(manquantes) > 20 else ''))
     sys.exit(1)
 assert len(train_ids) == 270 and len(test_ids) == 129, (len(train_ids), len(test_ids))
+# wsi_step2_cv.py (UNI) tirait l'étiquette du nom de fichier : les deux sources doivent concorder
+# pour que les plis, et donc la comparaison pli à pli, soient les mêmes
+discordantes = [s for s in train_ids if labels[s] != int(s.startswith('tumor_'))]
+assert not discordantes, f'reference.csv et noms de fichiers en désaccord : {discordantes[:10]}'
 
 # ----------------------------------------------------------------------------- features + modèle (= step 2)
 config_hashes = set()
+echelles_um = set()
 
 
 class FeatureStore:
@@ -142,6 +150,10 @@ class FeatureStore:
         if t is None:
             obj = torch.load(self.paths[sid], map_location='cpu', weights_only=True)
             config_hashes.add(obj.get('config_hash'))
+            echelles_um.add((obj.get('config') or {}).get('patch_um'))
+            # une seule extraction par run : sinon deux échelles se mélangent sans erreur
+            assert len(config_hashes) == 1 and len(echelles_um) == 1, \
+                f'{sid}: extractions mélangées, config_hash {sorted(map(str, config_hashes))}, patch_um {sorted(map(str, echelles_um))}'
             t = obj['features']
             assert t.ndim == 2 and t.shape[1] == EMBED_DIM, f'{sid}: tenseur (N, {EMBED_DIM}) attendu, {tuple(t.shape)}'
             self.cache[sid] = t.half()
@@ -323,17 +335,20 @@ for fold, (tr_idx, va_idx) in enumerate(skf.split(train_ids, y_strat)):
 cv = pd.DataFrame(fold_rows)
 cv.to_csv(f'{RUN}/cv_results.csv', index=False)
 pd.DataFrame({'slide_id': test_ids, 'label': y_test, **probas_test}).to_csv(f'{RUN}/test_probabilities.csv', index=False)
-auc_m, auc_s = float(cv['test_auc'].mean()), float(cv['test_auc'].std(ddof=0))
+# ddof=1 comme wsi_step2_cv.py (UNI 0,9954 ± 0,0039) : sinon les deux « ± » ne sont pas comparables
+auc_m, auc_s = float(cv['test_auc'].mean()), float(cv['test_auc'].std(ddof=1))
 difference = cv['test_auc'].values - np.array(UNI_PAR_PLI)
+PATCH_UM = next(iter(echelles_um))
 metrics = {
     'protocol': f'{N_SPLITS}-fold StratifiedKFold (seed {SEED}), chaque pli évalué sur le test commun ; '
-                f'identique à wsi_step2_cv.py, encodeur H-optimus-0 (1536-d, patches 128 µm)',
+                f'identique à wsi_step2_cv.py, encodeur H-optimus-0 (1536-d, patches {PATCH_UM:g} µm)',
+    'patch_um': PATCH_UM, 'features_repo': DEPOT_FEATURES,
     'encoder': 'bioptimus/H-optimus-0', 'extraction_config_hash': sorted(h for h in config_hashes if h),
     'n_train': len(train_ids), 'n_test': len(test_ids), 'missing_test': ['test_049'],
     'test_auc_mean': auc_m, 'test_auc_std': auc_s,
     'test_auc_min': float(cv['test_auc'].min()), 'test_auc_max': float(cv['test_auc'].max()),
     **{f"{c}_mean": float(cv[c].mean()) for c in ('acc@0.5', 'sens@0.5', 'spec@0.5', 'sens@J', 'spec@J')},
-    **{f"{c}_std": float(cv[c].std(ddof=0)) for c in ('acc@0.5', 'sens@0.5', 'spec@0.5', 'sens@J', 'spec@J')},
+    **{f"{c}_std": float(cv[c].std(ddof=1)) for c in ('acc@0.5', 'sens@0.5', 'spec@0.5', 'sens@J', 'spec@J')},
     'uni_reference': {'test_auc_mean': UNI_MOYENNE, 'test_auc_std': UNI_ECART_TYPE, 'per_fold': UNI_PAR_PLI},
     'difference_vs_uni_per_fold': [round(float(d), 4) for d in difference],
     'difference_vs_uni_mean': round(float(difference.mean()), 4),
@@ -357,14 +372,14 @@ fig.savefig(f'{RUN}/cv_roc.png', dpi=150)
 torch.save({'state_dict': fold0['state'],
             'config': {'embed_dim': EMBED_DIM, 'hidden_dim': HIDDEN_DIM, 'dropout': DROPOUT, 'n_classes': 1,
                        'model': 'ABMIL_gated', 'fold': 0, 'encoder': 'bioptimus/H-optimus-0',
-                       'patch_um': 128, 'input_px': 224,
+                       'patch_um': PATCH_UM, 'input_px': 224,
                        'extraction_config_hash': metrics['extraction_config_hash']},
             'fold0_test_auc': float(fold0['test_auc']), 'cv_test_auc_mean': auc_m, 'cv_test_auc_std': auc_s,
-            'seed': SEED}, f'{RUN}/abmil_hoptimus0.pt')
+            'seed': SEED}, f'{RUN}/{POIDS}')
 
 api.upload_folder(folder_path=RUN, path_in_repo='.', repo_id=DEPOT_MODELE, repo_type='model',
                   commit_message='validation croisée terminée', token=TOKEN)
 journal(f"AUC test H-optimus-0 : {auc_m:.4f} ± {auc_s:.4f} (UNI : {UNI_MOYENNE:.4f} ± {UNI_ECART_TYPE:.4f}) ; "
         f"différence par pli : {[round(float(d), 4) for d in difference]}")
-journal(f"fichiers poussés sur {DEPOT_MODELE} : abmil_hoptimus0.pt, metrics_cv.json, cv_results.csv, "
+journal(f"fichiers poussés sur {DEPOT_MODELE} : {POIDS}, metrics_cv.json, cv_results.csv, "
         f"test_probabilities.csv, cv_roc.png, plis/")

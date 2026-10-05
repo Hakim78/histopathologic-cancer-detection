@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pathos Pro — architecture en trente secondes</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; background: #06070B; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* Pathos Pro — architecture en trente secondes.
+   Toute l'image est une fonction pure du temps : renderAt(t) dessine l'instant t, sans état.
+   Ouvert dans un navigateur, le film tourne en boucle ; rendre.py appelle renderAt image par image. */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = 1920, H = 1080, DUR = 30;
+const BG = '#06070B', INK = '#F4F1EA', VIO = '#7C69FF', ROSE = '#FF4F8B', SAF = '#FFB224';
+
+// ------------------------------------------------------------------ outils
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const E = {
+  outCubic: x => 1 - Math.pow(1 - x, 3),
+  inCubic: x => x * x * x,
+  inOutCubic: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  outExpo: x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x),
+  inExpo: x => x <= 0 ? 0 : Math.pow(2, 10 * x - 10),
+  outBack: x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+  outQuint: x => 1 - Math.pow(1 - x, 5),
+};
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const FAM = {
+  disp: 'Bahnschrift, "Segoe UI", sans-serif',
+  text: '"Segoe UI", system-ui, sans-serif',
+  mono: '"Cascadia Mono", Consolas, monospace',
+};
+function font(size, weight = 700, fam = 'disp') {
+  ctx.font = `${weight} ${size}px ${FAM[fam]}`;
+  try { ctx.fontStretch = fam === 'disp' ? 'condensed' : 'normal'; } catch (e) {}
+}
+function spacing(px) { try { ctx.letterSpacing = px + 'px'; } catch (e) {} }
+function tw(s, size, weight = 700, fam = 'disp', track = 0) {
+  ctx.save(); font(size, weight, fam); spacing(track);
+  const w = ctx.measureText(s).width - track; ctx.restore(); return w;
+}
+function txt(s, x, y, o = {}) {
+  ctx.save(); font(o.size || 40, o.weight || 600, o.fam || 'text'); spacing(o.track || 0);
+  ctx.fillStyle = o.color || INK; ctx.globalAlpha *= (o.alpha ?? 1);
+  ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(s, x, y); ctx.restore();
+}
+// Texte qui monte derrière un masque.
+function reveal(s, x, y, p, o = {}) {
+  if (p <= 0) return;
+  const size = o.size || 40, w = tw(s, size, o.weight || 600, o.fam || 'text', o.track || 0);
+  const x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+  ctx.save(); ctx.beginPath(); ctx.rect(x0 - 24, y - size * 1.08, w + 60, size * 1.45); ctx.clip();
+  txt(s, x0, y + (1 - E.outExpo(clamp(p))) * size * 1.25, { ...o, align: 'left' });
+  ctx.restore();
+}
+// Lettres qui arrivent une à une, avec dépassement.
+function kinetic(s, x, y, t, o = {}) {
+  const size = o.size || 200, st = o.stagger ?? 0.045, d = o.dur ?? 0.55, track = o.track ?? 0;
+  ctx.save(); font(size, o.weight || 700, o.fam || 'disp'); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const cs = [...s], ws = cs.map(c => ctx.measureText(c).width + track);
+  const total = ws.reduce((a, b) => a + b, 0) - track, base = ctx.globalAlpha;
+  let cx = o.align === 'center' ? x - total / 2 : x;
+  cs.forEach((c, i) => {
+    const lt = (t - i * st) / d, a = clamp(lt * 2.4);
+    if (a > 0) {
+      ctx.globalAlpha = base * a * (o.alpha ?? 1);
+      ctx.fillStyle = Array.isArray(o.color) ? o.color[i] : (o.color || INK);
+      ctx.fillText(c, cx, y + (1 - E.outBack(clamp(lt))) * size * 0.6);
+    }
+    cx += ws[i];
+  });
+  ctx.restore(); return total;
+}
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function glow(color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
+function pill(label, x, y, color, p, o = {}) {
+  if (p <= 0) return 0;
+  const size = o.size || 26, w = tw(label, size, 600, 'mono') + 32, h = size + 22, s = E.outBack(clamp(p));
+  ctx.save(); ctx.translate(x + w / 2, y); ctx.scale(s, s); ctx.globalAlpha *= clamp(p * 3);
+  rrect(-w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = rgba(color, .16); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  txt(label, 0, size * 0.36, { size, fam: 'mono', weight: 600, color, align: 'center' });
+  ctx.restore(); return w;
+}
+
+// ------------------------------------------------------------------ champ de cellules
+const R0 = rng(7);
+const DOTS = Array.from({ length: 620 }, () => ({
+  x: R0() * W, y: R0() * H, r: 1.4 + R0() * 3.4, ph: R0() * 6.283, sp: .3 + R0() * .8,
+  c: (v => v < .6 ? VIO : v < .88 ? ROSE : SAF)(R0()),
+}));
+function field(t, alpha, burst = 1) {
+  ctx.save();
+  for (const d of DOTS) {
+    const dx = d.x - W / 2, dy = d.y - H / 2, dist = Math.hypot(dx, dy) / 1100;
+    const p = burst >= 1 ? 1 : E.outExpo(clamp(burst * 1.7 - dist * 0.7));
+    if (p <= 0) continue;
+    const x = W / 2 + dx * p + Math.sin(t * d.sp + d.ph) * 7, y = H / 2 + dy * p + Math.cos(t * d.sp * .8 + d.ph) * 7;
+    ctx.globalAlpha = alpha * (0.3 + 0.7 * Math.abs(Math.sin(d.ph + t * .45))) * clamp(p * 3);
+    ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(x, y, d.r, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+function backdrop(t, tint, fieldAlpha = .22) {
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W * .72, H * .2, 0, W * .72, H * .2, 1200);
+  g.addColorStop(0, rgba(tint, .16)); g.addColorStop(1, rgba(tint, 0));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  field(t, fieldAlpha);
+}
+
+// ------------------------------------------------------------------ 1. ouverture (0 → 3,4 s)
+function intro(lt, t) {
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  const cam = lerp(1.09, 1, E.outCubic(prog(lt, 0, 3.4)));
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(cam, cam); ctx.translate(-W / 2, -H / 2);
+  field(t, .95, prog(lt, .55, 2.1));
+  const core = E.outBack(prog(lt, .05, .45)) * (1 - E.inCubic(prog(lt, .55, .85)));
+  if (core > 0) {
+    ctx.save(); glow(VIO, 60); ctx.fillStyle = INK; ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 16 * core * (1 + .12 * Math.sin(lt * 30)), 0, 6.2832); ctx.fill(); ctx.restore();
+  }
+  const ring = prog(lt, .55, 1.5);
+  if (ring > 0 && ring < 1) {
+    ctx.save(); ctx.strokeStyle = rgba(INK, (1 - ring) * .7); ctx.lineWidth = 3 * (1 - ring) + .5;
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, E.outExpo(ring) * 900, 0, 6.2832); ctx.stroke(); ctx.restore();
+  }
+  const veil = prog(lt, 1.0, 1.7);
+  if (veil > 0) {
+    const g = ctx.createRadialGradient(W / 2, 540, 0, W / 2, 540, 820);
+    g.addColorStop(0, rgba(BG, .88 * veil)); g.addColorStop(1, rgba(BG, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  kinetic('PATHOS PRO', W / 2, 590, lt - 1.15, { size: 250, align: 'center', track: 8 });
+  const rule = E.outExpo(prog(lt, 1.75, 2.5)) * 700;
+  if (rule > 0) {
+    const g = ctx.createLinearGradient(W / 2 - 350, 0, W / 2 + 350, 0);
+    g.addColorStop(0, VIO); g.addColorStop(.5, ROSE); g.addColorStop(1, SAF);
+    ctx.fillStyle = g; ctx.fillRect(W / 2 - rule / 2, 632, rule, 5);
+  }
+  reveal('ARCHITECTURE EN TRENTE SECONDES', W / 2, 706, prog(lt, 2.0, 2.7),
+    { size: 28, fam: 'mono', weight: 500, track: 9, align: 'center', color: rgba(INK, .72) });
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------ 2. le problème (3,4 → 6,6 s)
+const R1 = rng(13);
+const STREAM = Array.from({ length: 46 }, () => ({ off: R1() * 2400, y: R1(), sp: 900 + R1() * 1500, w: 46 + R1() * 60, c: R1() < .6 ? VIO : ROSE, a: .25 + R1() * .5 }));
+function probleme(lt, t) {
+  backdrop(t, VIO, .14);
+  ctx.save();
+  for (const s of STREAM) {                               // flux de lames
+    const band = s.y < .5 ? lerp(70, 250, s.y * 2) : lerp(880, 1030, (s.y - .5) * 2);
+    const x = ((s.off + lt * s.sp) % (W + 500)) - 250;
+    ctx.globalAlpha = s.a * prog(lt, 0, .3);
+    const g = ctx.createLinearGradient(x - s.w * 3, 0, x + s.w, 0);
+    g.addColorStop(0, rgba(s.c, 0)); g.addColorStop(1, s.c);
+    ctx.fillStyle = g; ctx.fillRect(x - s.w * 3, band, s.w * 4, 3);
+    rrect(x, band - 9, s.w, 21, 4); ctx.fillStyle = rgba(INK, .9); ctx.fill();
+  }
+  ctx.restore();
+  const v = 28.9 * E.outExpo(prog(lt, .12, 1.25));
+  const num = v.toFixed(1).replace('.', ',');
+  ctx.save(); ctx.globalAlpha = prog(lt, .08, .3);
+  txt(num, 150, 600, { size: 360, fam: 'disp', weight: 700 });
+  const wNum = tw('28,9', 360);
+  reveal('millions', 150 + wNum + 34, 600, prog(lt, .45, .95), { size: 110, fam: 'disp', weight: 700, color: VIO });
+  ctx.restore();
+  reveal('de lames lues chaque année en France', 158, 690, prog(lt, .7, 1.25), { size: 46, weight: 400, color: rgba(INK, .85) });
+  kinetic('1 573', 1160, 835, lt - 1.65, { size: 210, color: ROSE, stagger: .05 });
+  reveal('pathologistes pour les lire', 1166, 900, prog(lt, 2.0, 2.5), { size: 44, weight: 400, color: rgba(INK, .85) });
+  reveal('Rapport ministériel, novembre 2024  ·  CNOM, atlas 2026', 158, 1010, prog(lt, 1.2, 1.8),
+    { size: 19, fam: 'mono', weight: 400, color: rgba(INK, .45) });
+}
+
+// ------------------------------------------------------------------ titres de section
+function section(lt, word, index, color, big) {
+  const p = E.inOutCubic(prog(lt, .62, 1.12)), size = lerp(big, 76, p);
+  const w = tw(word, size);
+  kinetic(word, lerp(W / 2 - w / 2, 140, p), lerp(650, 168, p), lt - .04, { size, color, stagger: .035, dur: .45 });
+  reveal(index + ' / 03', 144, 86, prog(lt, 1.05, 1.5), { size: 22, fam: 'mono', weight: 500, track: 4, color: rgba(INK, .6) });
+  const r = E.outExpo(prog(lt, 1.1, 1.7));
+  if (r > 0) { ctx.fillStyle = color; ctx.fillRect(140, 196, 96 * r, 5); }
+}
+
+// ------------------------------------------------------------------ 3. voir (6,6 → 13,4 s)
+const SL = { x: 140, y: 280, w: 780, h: 500 };
+const R2 = rng(21), BLOBS = [];
+{
+  const centers = [[.30, .44], [.61, .36], [.55, .70], [.20, .72]];
+  for (let i = 0; i < 76; i++) {
+    const c = centers[Math.floor(R2() * centers.length)], a = R2() * 6.283, d = Math.pow(R2(), .6) * .19;
+    BLOBS.push({ x: SL.x + (c[0] + Math.cos(a) * d) * SL.w, y: SL.y + (c[1] + Math.sin(a) * d * 1.25) * SL.h, r: 20 + R2() * 44, c: R2() < .55 ? ROSE : VIO, d: R2() });
+  }
+}
+const COLS = 26, ROWS = 16, CW = SL.w / COLS, CH = SL.h / ROWS, TILES = [];
+for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) {
+  const x = SL.x + i * CW, y = SL.y + j * CH, cx = x + CW / 2, cy = y + CH / 2;
+  TILES.push({ i, j, x, y, cx, cy, tissue: BLOBS.some(b => Math.hypot(b.x - cx, b.y - cy) < b.r * .92) });
+}
+const TT = TILES.filter(q => q.tissue); TT.forEach((q, k) => { q.k = k; });
+const HOT = { x: SL.x + .61 * SL.w, y: SL.y + .36 * SL.h };
+TT.forEach(q => { q.hot = Math.hypot(q.cx - HOT.x, q.cy - HOT.y) < 74; });
+const ENC = { x: 1004, y: 280, w: 62, h: 500 };
+const R3 = rng(33), BARS = Array.from({ length: 22 }, () => 34 + R3() * 130);
+
+function slidePlane(lt, layer, tilt) {
+  // Une lame : contour, tissu, grille. Dessinée dans le repère courant (éventuellement incliné).
+  const ghost = layer !== 0;
+  ctx.save();
+  const dash = prog(lt, .95, 1.7), per = 2 * (SL.w + SL.h);
+  rrect(SL.x, SL.y, SL.w, SL.h, 14);
+  ctx.fillStyle = rgba(INK, (ghost ? .035 : .03 + .03 * tilt) * prog(lt, .95, 1.5)); ctx.fill();
+  ctx.setLineDash([per * dash, per]); ctx.strokeStyle = rgba(INK, ghost ? .35 : .9); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+  if (ghost) { ctx.restore(); return; }
+  ctx.save(); rrect(SL.x, SL.y, SL.w, SL.h, 14); ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of BLOBS) {                                  // tissu
+    const p = E.outBack(prog(lt, 1.25 + b.d * .5, 1.75 + b.d * .5));
+    if (p <= 0) continue;
+    ctx.fillStyle = rgba(b.c, .15); ctx.beginPath(); ctx.arc(b.x, b.y, b.r * p, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+  const scanX = SL.x + SL.w * E.inOutCubic(prog(lt, 1.7, 2.75));
+  const heat = prog(lt, 4.45, 5.1);
+  for (const q of TILES) {                                  // grille de tuiles, révélée par le balayage
+    const since = (scanX - q.cx) / (SL.w / 1.05);
+    if (since <= 0) continue;
+    const pop = E.outBack(clamp(since * 9));
+    const fly = q.tissue ? prog(lt, 3.05 + q.k * .0032, 3.75 + q.k * .0032) : 0;
+    const s = pop * .86;
+    if (q.tissue) {
+      const hotA = q.hot ? heat : 0;
+      ctx.globalAlpha = lerp(1 - fly * .78, 1, hotA);
+      if (hotA > 0) {
+        ctx.save(); glow(SAF, 26 * hotA); ctx.fillStyle = rgba(SAF, .35 + .6 * hotA * (0.75 + .25 * Math.sin(lt * 9 + q.k)));
+        ctx.fillRect(q.cx - CW * s / 2, q.cy - CH * s / 2, CW * s, CH * s); ctx.restore();
+      } else {
+        ctx.fillStyle = rgba(VIO, .78); ctx.fillRect(q.cx - CW * s / 2, q.cy - CH * s / 2, CW * s, CH * s);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.strokeStyle = rgba(INK, .09); ctx.lineWidth = 1; ctx.strokeRect(q.cx - CW * s / 2, q.cy - CH * s / 2, CW * s, CH * s);
+    }
+  }
+  if (scanX > SL.x && scanX < SL.x + SL.w - 1) {            // lame de balayage
+    ctx.save(); glow(INK, 30); ctx.fillStyle = INK; ctx.fillRect(scanX - 1.5, SL.y - 14, 3, SL.h + 28); ctx.restore();
+  }
+  ctx.restore();
+}
+
+function voir(lt, t) {
+  backdrop(t, VIO, .12);
+  section(lt, 'VOIR', '01', VIO, 380);
+  const tilt = E.inOutCubic(prog(lt, 5.55, 6.25));
+  const fadeLabels = 1 - prog(lt, 5.45, 5.8);
+
+  // lame, éventuellement inclinée et empilée (3D)
+  const cx = SL.x + SL.w / 2, cy = SL.y + SL.h / 2;
+  const layers = tilt > 0 ? [3, 2, 1, -1, -2, 0] : [0];
+  for (const L of layers) {
+    ctx.save();
+    ctx.translate(cx + 40 * tilt, cy + 40 * tilt - L * 46 * E.outBack(prog(lt, 5.75, 6.5)));
+    ctx.transform(1, .2 * tilt, -.62 * tilt, 1 - .5 * tilt, 0, 0);
+    ctx.scale(1 - .16 * tilt, 1 - .16 * tilt);
+    ctx.translate(-cx, -cy);
+    ctx.globalAlpha = L === 0 ? 1 : .8 * prog(lt, 5.75, 6.2);
+    slidePlane(lt, L, tilt);
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha = fadeLabels;
+  reveal('lame entière', SL.x, SL.y - 22, prog(lt, 1.2, 1.7), { size: 21, fam: 'mono', weight: 500, color: rgba(INK, .6) });
+  reveal('tuiles de 128 µm', SL.x, SL.y + SL.h + 44, prog(lt, 2.5, 3.0), { size: 21, fam: 'mono', weight: 500, color: VIO });
+  ctx.restore();
+  pill('3D · à venir', SL.x + 20, SL.y + SL.h + 96, SAF, prog(lt, 6.05, 6.5), { size: 26 });
+
+  // tuiles en vol vers l'encodeur
+  ctx.save();
+  for (const q of TT) {
+    const p = prog(lt, 3.05 + q.k * .0032, 3.75 + q.k * .0032);
+    if (p <= 0 || p >= 1) continue;
+    const e = E.inOutCubic(p), tx = ENC.x + 6, ty = ENC.y + 20 + (q.k / TT.length) * (ENC.h - 40);
+    const pos = u => [lerp(q.cx, tx, u), lerp(q.cy, ty, u) - Math.sin(u * Math.PI) * (70 + (q.k % 7) * 9)];
+    const [x, y] = pos(e), [px, py] = pos(E.inOutCubic(Math.max(0, p - .09)));
+    const s = lerp(CW * .86, 7, e);
+    ctx.strokeStyle = rgba(VIO, .5); ctx.lineWidth = Math.max(1, s * .5); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+    ctx.fillStyle = INK; ctx.fillRect(x - s / 2, y - s / 2, s, s);
+  }
+  ctx.restore();
+
+  // encodeur
+  const ep = E.outBack(prog(lt, 2.75, 3.2));
+  if (ep > 0) {
+    ctx.save(); ctx.globalAlpha = fadeLabels * clamp(ep * 2);
+    const charge = prog(lt, 3.1, 4.3), hh = ENC.h * ep;
+    rrect(ENC.x, ENC.y + (ENC.h - hh) / 2, ENC.w, hh, 16);
+    ctx.fillStyle = rgba(VIO, .1 + .3 * charge); ctx.fill();
+    glow(VIO, 30 * charge); ctx.strokeStyle = VIO; ctx.lineWidth = 2.5; ctx.stroke(); ctx.shadowBlur = 0;
+    reveal('encodeur', ENC.x - 2, ENC.y - 22, prog(lt, 3.0, 3.5), { size: 21, fam: 'mono', weight: 500, color: VIO });
+    for (let i = 0; i < BARS.length; i++) {                 // vecteur
+      const bp = E.outCubic(prog(lt, 3.55 + i * .03, 4.05 + i * .03));
+      if (bp <= 0) continue;
+      const y = ENC.y + 14 + i * (ENC.h - 28) / BARS.length;
+      const g = ctx.createLinearGradient(1100, 0, 1260, 0); g.addColorStop(0, VIO); g.addColorStop(1, ROSE);
+      ctx.fillStyle = g; rrect(1096, y, BARS[i] * bp, 12, 6); ctx.fill();
+    }
+    reveal('1 536 dimensions', 1096, ENC.y + ENC.h + 44, prog(lt, 4.0, 4.5), { size: 21, fam: 'mono', weight: 500, color: rgba(INK, .6) });
+    ctx.restore();
+  }
+
+  // attention : repère sur les tuiles chaudes
+  const ap = prog(lt, 4.6, 5.1);
+  if (ap > 0) {
+    ctx.save(); ctx.globalAlpha = fadeLabels * ap;
+    ctx.strokeStyle = SAF; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(HOT.x, HOT.y, 92 * E.outBack(ap), 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(HOT.x + 66, HOT.y - 66); ctx.lineTo(HOT.x + 66 + 60 * ap, HOT.y - 66 - 60 * ap); ctx.stroke();
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = fadeLabels;
+    reveal('attention', HOT.x + 134, HOT.y - 122, prog(lt, 4.75, 5.2), { size: 21, fam: 'mono', weight: 500, color: SAF });
+    ctx.restore();
+  }
+
+  // résultat mesuré
+  const rp = prog(lt, 4.55, 4.9);
+  if (rp > 0) {
+    ctx.save(); ctx.globalAlpha = rp;
+    txt('AUC · LAME ENTIÈRE', 1396, 418, { size: 21, fam: 'mono', weight: 500, track: 3, color: rgba(INK, .6) });
+    const val = lerp(.5, .9880, E.outExpo(prog(lt, 4.6, 5.25)));
+    txt(val.toFixed(4).replace('.', ','), 1390, 568, { size: 170, fam: 'disp', weight: 700 });
+    ctx.restore();
+    reveal('± 0,0026', 1396, 644, prog(lt, 5.2, 5.6), { size: 64, fam: 'disp', weight: 700, color: VIO });
+    reveal('CAMELYON16 · 5 plis · 129 lames', 1396, 706, prog(lt, 5.35, 5.8), { size: 20, fam: 'mono', weight: 400, color: rgba(INK, .6) });
+    reveal('encodeur sous licence Apache 2.0', 1396, 740, prog(lt, 5.45, 5.9), { size: 20, fam: 'mono', weight: 400, color: rgba(INK, .6) });
+  }
+}
+
+// ------------------------------------------------------------------ 4. comprendre (13,4 → 20,2 s)
+const SOURCES = [
+  { titre: "Journal d'audit", sous: 'chaque analyse, chaque décision', c: VIO, puce: '[A80.T]' },
+  { titre: 'INCa · HAS', sous: 'recommandations françaises', c: ROSE, puce: '[L2]' },
+  { titre: 'PubMed', sous: 'littérature à jour', c: SAF, puce: '[PM1]' },
+];
+function comprendre(lt, t) {
+  backdrop(t, ROSE, .12);
+  section(lt, 'COMPRENDRE', '02', ROSE, 270);
+  const dim = prog(lt, 5.4, 5.72);
+  ctx.save(); ctx.globalAlpha = 1 - dim * .93;
+
+  // question
+  const bp = E.outBack(prog(lt, .95, 1.4));
+  if (bp > 0) {
+    ctx.save(); ctx.translate(140, 360); ctx.scale(bp, bp); ctx.translate(-140, -360);
+    rrect(140, 250, 930, 110, 30); ctx.fillStyle = rgba(INK, .07); ctx.fill();
+    ctx.strokeStyle = rgba(INK, .3); ctx.lineWidth = 2; ctx.stroke();
+    const q = 'Pourquoi cette lame est-elle signalée ?', n = Math.floor(q.length * prog(lt, 1.2, 2.25));
+    txt(q.slice(0, n), 180, 320, { size: 42, weight: 400 });
+    if (n < q.length || Math.sin(lt * 14) > 0) { ctx.fillStyle = ROSE; ctx.fillRect(184 + tw(q.slice(0, n), 42, 400, 'text'), 284, 4, 46); }
+    ctx.restore();
+  }
+  // sources
+  SOURCES.forEach((s, i) => {
+    const p = prog(lt, 1.95 + i * .16, 2.5 + i * .16), y = 244 + i * 150;
+    if (p <= 0) return;
+    const e = E.outBack(p);
+    ctx.save(); ctx.globalAlpha *= clamp(p * 2.5); ctx.translate((1 - e) * 340, 0);
+    rrect(1310, y, 470, 122, 18); ctx.fillStyle = rgba(INK, .06); ctx.fill();
+    ctx.strokeStyle = rgba(s.c, .7); ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = s.c; rrect(1310, y + 22, 6, 78, 3); ctx.fill();
+    txt(s.titre, 1346, y + 56, { size: 36, weight: 600 });
+    txt(s.sous, 1346, y + 94, { size: 20, fam: 'mono', weight: 400, color: rgba(INK, .6) });
+    ctx.restore();
+    // faisceau de la question vers la source, puis retour du fait
+    const lp = E.inOutCubic(prog(lt, 2.45 + i * .1, 3.0 + i * .1));
+    const x0 = 1070, y0 = 305, x1 = 1310, y1 = y + 61;
+    const pt = u => { const k = 1 - u; return [k * k * k * x0 + 3 * k * k * u * (x0 + 130) + 3 * k * u * u * (x1 - 130) + u * u * u * x1, k * k * k * y0 + 3 * k * k * u * y0 + 3 * k * u * u * y1 + u * u * u * y1]; };
+    if (lp > 0) {
+      ctx.save(); ctx.globalAlpha *= 1 - .85 * prog(lt, 3.55, 3.9); ctx.strokeStyle = rgba(s.c, .55); ctx.lineWidth = 2; ctx.beginPath();
+      for (let u = 0; u <= lp + 1e-6; u += .04) { const [x, yy] = pt(Math.min(u, lp)); u === 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); }
+      ctx.stroke();
+      const back = prog(lt, 3.05 + i * .1, 3.55 + i * .1);
+      if (back > 0 && back < 1) { const [x, yy] = pt(1 - E.inOutCubic(back)); glow(s.c, 24); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, yy, 7, 0, 6.2832); ctx.fill(); }
+      ctx.restore();
+    }
+  });
+  // faits récupérés
+  let px = 140;
+  txt('faits', 140, 432, { size: 20, fam: 'mono', weight: 500, color: rgba(INK, .5), alpha: prog(lt, 3.4, 3.7) });
+  px = 228;
+  SOURCES.forEach((s, i) => { px += pill(s.puce, px, 425, s.c, prog(lt, 3.5 + i * .12, 3.85 + i * .12)) + 16; });
+
+  // réponse validée
+  const cp = E.outExpo(prog(lt, 3.7, 4.2));
+  if (cp > 0) {
+    ctx.save(); ctx.globalAlpha *= clamp(cp * 2); ctx.translate(0, (1 - cp) * 60);
+    rrect(140, 490, 1100, 350, 24); ctx.fillStyle = rgba(INK, .05); ctx.fill(); ctx.strokeStyle = rgba(INK, .16); ctx.lineWidth = 2; ctx.stroke();
+    const lines = [
+      { s: '88 tuiles examinées, 4 floues écartées.', puce: '[A80.T]', c: VIO, at: 3.9, ok: 4.7 },
+      { s: 'Cellules tumorales isolées : mal détectées.', puce: '[L2]', c: ROSE, at: 4.15, ok: 4.85 },
+      { s: "C'est probablement bénin.", puce: null, c: ROSE, at: 4.4, ok: null },
+    ];
+    lines.forEach((l, i) => {
+      const y = 588 + i * 92, gone = l.puce ? 0 : prog(lt, 4.95, 5.25);
+      ctx.save(); ctx.globalAlpha *= 1 - gone * .72;
+      reveal(l.s, 190, y, prog(lt, l.at, l.at + .45), { size: 40, weight: 400 });
+      const w = tw(l.s, 40, 400, 'text');
+      if (l.puce) pill(l.puce, 190 + w + 22, y - 14, l.c, prog(lt, l.at + .3, l.at + .6), { size: 24 });
+      ctx.restore();
+      if (l.ok) {                                            // coche du validateur
+        const k = E.outBack(prog(lt, l.ok, l.ok + .3));
+        if (k > 0) { ctx.save(); ctx.translate(1180, y - 14); ctx.scale(k, k); ctx.strokeStyle = '#49E3A0'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-4, 13); ctx.lineTo(18, -14); ctx.stroke(); ctx.restore(); }
+      } else {
+        const st = E.outExpo(prog(lt, 4.95, 5.25));
+        if (st > 0) { ctx.save(); ctx.strokeStyle = ROSE; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(182, y - 13); ctx.lineTo(182 + (w + 16) * st, y - 13); ctx.stroke(); ctx.restore(); }
+        reveal('sans source : effacé', 190 + w + 34, y - 2, prog(lt, 5.05, 5.4), { size: 22, fam: 'mono', weight: 500, color: ROSE });
+      }
+    });
+    const sweep = prog(lt, 4.6, 5.05);                         // balayage du validateur
+    if (sweep > 0 && sweep < 1) {
+      const y = lerp(500, 830, E.inOutCubic(sweep));
+      const g = ctx.createLinearGradient(0, y - 60, 0, y); g.addColorStop(0, rgba(INK, 0)); g.addColorStop(1, rgba(INK, .14));
+      ctx.fillStyle = g; ctx.fillRect(142, y - 60, 1096, 60); ctx.fillStyle = INK; ctx.fillRect(142, y, 1096, 2);
+    }
+    reveal('validateur', 1096, 528, prog(lt, 4.5, 4.8), { size: 19, fam: 'mono', weight: 500, color: rgba(INK, .5) });
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // formule
+  if (lt > 5.4) {
+    const s = 'sourcé, ou silence.', colors = [...s].map((c, i) => i >= 11 ? ROSE : INK);
+    kinetic(s, W / 2, 620, lt - 5.45, { size: 190, align: 'center', color: colors, stagger: .022, dur: .42 });
+  }
+}
+
+// ------------------------------------------------------------------ 5. l'équation (20,2 → 26,6 s)
+function equation(lt, t) {
+  backdrop(t, SAF, .12);
+  reveal('03 / 03', 144, 86, prog(lt, .2, .7), { size: 22, fam: 'mono', weight: 500, track: 4, color: rgba(INK, .6) });
+  reveal("L'ÉQUATION", 144, 130, prog(lt, .3, .8), { size: 22, fam: 'mono', weight: 500, track: 4, color: SAF });
+  const S = 128, gap = S * .3, y = 440;
+  const wV = tw('VOIR', S), wX = tw('×', S), wC = tw('COMPRENDRE', S), wQ = tw('?', S), wP = tw('PROUVER', S);
+  const mp = E.inOutCubic(prog(lt, 1.55, 2.15)), wLast = lerp(wQ, wP, mp);
+  const total = wV + wX * 2 + wC + gap * 4 + wLast;
+  let x = W / 2 - total / 2;
+  kinetic('VOIR', x, y, lt - .15, { size: S, color: VIO, stagger: .04, dur: .45 }); x += wV + gap;
+  const x1p = E.outBack(prog(lt, .5, .8));
+  ctx.save(); ctx.globalAlpha = clamp(x1p * 2); txt('×', x, y, { size: S, fam: 'disp', weight: 700, color: rgba(INK, .5) }); ctx.restore(); x += wX + gap;
+  kinetic('COMPRENDRE', x, y, lt - .55, { size: S, color: ROSE, stagger: .03, dur: .45 }); x += wC + gap;
+  const x2p = E.outBack(prog(lt, 1.0, 1.3));
+  ctx.save(); ctx.globalAlpha = clamp(x2p * 2); txt('×', x, y, { size: S, fam: 'disp', weight: 700, color: rgba(INK, .5) }); ctx.restore(); x += wX + gap;
+  // « ? » qui bascule en « PROUVER »
+  const flipOut = prog(lt, 1.5, 1.72), flipIn = prog(lt, 1.72, 2.15), cxLast = x + wLast / 2;
+  if (lt > 1.05 && flipOut < 1) {
+    const pop = E.outBack(prog(lt, 1.05, 1.35));
+    ctx.save(); ctx.translate(x + wQ / 2, y - S * .36); ctx.rotate(Math.sin(lt * 9) * .12 * (1 - flipOut)); ctx.scale(pop, pop * (1 - E.inCubic(flipOut)));
+    txt('?', 0, S * .36, { size: S, fam: 'disp', weight: 700, align: 'center' }); ctx.restore();
+  }
+  if (flipIn > 0) {
+    ctx.save(); ctx.translate(cxLast, y - S * .36); ctx.scale(1, E.outBack(flipIn)); glow(SAF, 40 * (1 - prog(lt, 2.1, 3.0)));
+    txt('PROUVER', 0, S * .36, { size: S, fam: 'disp', weight: 700, color: SAF, align: 'center' }); ctx.restore();
+    const ring = prog(lt, 1.8, 2.7);
+    if (ring < 1) { ctx.save(); ctx.strokeStyle = rgba(SAF, (1 - ring) * .8); ctx.lineWidth = 4 * (1 - ring) + .5; ctx.beginPath(); ctx.ellipse(cxLast, y - S * .36, 60 + E.outExpo(ring) * 620, 30 + E.outExpo(ring) * 360, 0, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+  }
+  const under = E.outExpo(prog(lt, 2.2, 2.9));
+  if (under > 0) { ctx.fillStyle = SAF; ctx.fillRect(cxLast - wP / 2, y + 26, wP * under, 6); }
+
+  // trois colorants
+  const gx = lerp(0, -400, E.inOutCubic(prog(lt, 4.15, 4.8)));
+  const cols = [VIO, ROSE, SAF], lettres = ['H', 'E', 'S'], cyS = 740, rS = 118;
+  ctx.save(); ctx.translate(gx, 0);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  cols.forEach((c, i) => {
+    const p = E.outExpo(prog(lt, 2.45 + i * .13, 3.35 + i * .13));
+    if (p <= 0) return;
+    ctx.globalAlpha = clamp(p * 1.6) * .88; ctx.fillStyle = c; ctx.beginPath();
+    ctx.arc(W / 2 + (i - 1) * lerp(620, 150, p), cyS, rS * lerp(.4, 1, p), 0, 6.2832); ctx.fill();
+  });
+  ctx.restore();
+  lettres.forEach((l, i) => {
+    const p = E.outBack(prog(lt, 3.1 + i * .1, 3.5 + i * .1));
+    if (p <= 0) return;
+    ctx.save(); ctx.translate(W / 2 + (i - 1) * 150 + (i - 1) * 26, cyS + 32); ctx.scale(p, p);
+    txt(l, 0, 0, { size: 96, fam: 'disp', weight: 700, color: BG, align: 'center' }); ctx.restore();
+  });
+  const names = ['Hématoxyline', '  ·  ', 'Éosine', '  ·  ', 'Safran'], ncol = [VIO, rgba(INK, .4), ROSE, rgba(INK, .4), SAF];
+  const nw = names.map(n => tw(n, 34, 600, 'text')), nt = nw.reduce((a, b) => a + b, 0);
+  let nx = W / 2 - nt / 2;
+  names.forEach((n, i) => { reveal(n, nx, 918, prog(lt, 3.35 + i * .05, 3.85 + i * .05), { size: 34, weight: 600, color: ncol[i] }); nx += nw[i]; });
+  reveal('en France, la lame se colore en trois', W / 2, 966, prog(lt, 3.6, 4.1), { size: 21, fam: 'mono', weight: 400, align: 'center', color: rgba(INK, .55) });
+  ctx.restore();
+
+  // ce que « prouver » veut dire
+  const items = ["le journal d'audit", "des lames réelles d'hôpital", 'une validation clinique'];
+  items.forEach((s, i) => {
+    const p = prog(lt, 4.65 + i * .22, 5.15 + i * .22), yy = 690 + i * 78;
+    if (p <= 0) return;
+    const k = E.outBack(clamp(p * 1.4));
+    ctx.fillStyle = SAF; ctx.beginPath(); ctx.arc(1010, yy - 15, 9 * k, 0, 6.2832); ctx.fill();
+    reveal(s, 1044, yy, p, { size: 46, weight: 400 });
+  });
+  reveal('un facteur à zéro, produit à zéro.', 1010, 966, prog(lt, 5.1, 5.55), { size: 22, fam: 'mono', weight: 500, color: SAF });
+}
+
+// ------------------------------------------------------------------ 6. clôture (26,6 → 30 s)
+function cloture(lt, t) {
+  backdrop(t, VIO, .2);
+  const out = prog(lt, 1.7, 2.0);
+  if (out < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(W / 2, H / 2); ctx.scale(1 - .05 * out, 1 - .05 * out); ctx.translate(-W / 2, -H / 2);
+    const xs = [380, 960, 1540], noms = ['scanner', "serveur de l'hôpital", 'pathologiste'], sous = ['lame numérisée', 'analyse · copilote', 'décide'], cols = [VIO, ROSE, SAF];
+    const lp = E.inOutCubic(prog(lt, .45, 1.05));
+    if (lp > 0) {
+      ctx.strokeStyle = rgba(INK, .35); ctx.lineWidth = 2; ctx.setLineDash([10, 10]); ctx.beginPath();
+      ctx.moveTo(xs[0], 440); ctx.lineTo(lerp(xs[0], xs[2], lp), 440); ctx.stroke(); ctx.setLineDash([]);
+      for (let k = 0; k < 3; k++) {
+        const u = ((lt - .9) * .75 + k / 3) % 1;
+        if (lt > .9) { ctx.save(); glow(INK, 24); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(lerp(xs[0], xs[2], u), 440, 7, 0, 6.2832); ctx.fill(); ctx.restore(); }
+      }
+    }
+    xs.forEach((x, i) => {
+      const p = E.outBack(prog(lt, .12 + i * .14, .55 + i * .14));
+      if (p <= 0) return;
+      ctx.save(); ctx.translate(x, 440); ctx.scale(p, p);
+      rrect(-190, -62, 380, 124, 22); ctx.fillStyle = BG; ctx.fill(); ctx.fillStyle = rgba(cols[i], .14); ctx.fill();
+      ctx.strokeStyle = cols[i]; ctx.lineWidth = 2.5; ctx.stroke();
+      txt(noms[i], 0, 4, { size: 38, weight: 600, align: 'center' });
+      txt(sous[i], 0, 38, { size: 19, fam: 'mono', weight: 400, align: 'center', color: rgba(INK, .6) });
+      ctx.restore();
+    });
+    reveal("rien ne sort de l'hôpital.", W / 2, 690, prog(lt, .6, 1.1), { size: 76, fam: 'disp', weight: 700, align: 'center' });
+    ctx.restore();
+  }
+  if (lt > 1.85) {
+    kinetic('PATHOS PRO', W / 2, 560, lt - 1.85, { size: 230, align: 'center', track: 8, stagger: .035, dur: .5 });
+    const parts = ['voir', '  ×  ', 'comprendre', '  ×  ', 'prouver'], pc = [VIO, rgba(INK, .5), ROSE, rgba(INK, .5), SAF];
+    const ws = parts.map(s => tw(s, 54, 600, 'text')), tot = ws.reduce((a, b) => a + b, 0);
+    let x = W / 2 - tot / 2;
+    parts.forEach((s, i) => { reveal(s, x, 660, prog(lt, 2.2 + i * .06, 2.65 + i * .06), { size: 54, weight: 600, color: pc[i] }); x += ws[i]; });
+    reveal('Hakim Djaalal  ·  2026', W / 2, 1000, prog(lt, 2.5, 2.9), { size: 20, fam: 'mono', weight: 400, align: 'center', color: rgba(INK, .5) });
+  }
+  const fin = prog(lt, 3.25, 3.5);
+  if (fin > 0) { ctx.fillStyle = rgba('#000000', fin); ctx.fillRect(0, 0, W, H); }
+}
+
+// ------------------------------------------------------------------ montage
+const SCENES = [
+  { a: 0, b: 3.4, draw: intro },
+  { a: 3.4, b: 6.6, draw: probleme },
+  { a: 6.6, b: 13.4, draw: voir },
+  { a: 13.4, b: 20.4, draw: comprendre },
+  { a: 20.4, b: 26.5, draw: equation },
+  { a: 26.5, b: 30.01, draw: cloture },
+];
+const CUTS = [[3.4, INK], [6.6, VIO], [13.4, ROSE], [20.4, SAF], [26.5, INK]];
+function wipe(t, c, color) {
+  const a = prog(t, c - .3, c), b = prog(t, c, c + .36);
+  if (a <= 0 || b >= 1) return;
+  const sk = 280;
+  const xl = t < c ? -sk - 20 : lerp(-sk, W + sk, E.outCubic(b)), xr = t < c ? lerp(-sk, W + sk, E.inCubic(a)) : W + sk + 20;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(xl + sk, 0); ctx.lineTo(xr + sk, 0); ctx.lineTo(xr, H); ctx.lineTo(xl, H); ctx.closePath(); ctx.fill();
+  const edge = t < c ? xr : xl;                               // filet clair sur l'arête
+  ctx.fillStyle = rgba('#FFFFFF', .55); ctx.beginPath(); ctx.moveTo(edge + sk, 0); ctx.lineTo(edge + sk + 10, 0); ctx.lineTo(edge + 10, H); ctx.lineTo(edge, H); ctx.closePath(); ctx.fill();
+}
+const NOISE = (() => { const n = document.createElement('canvas'); n.width = n.height = 256; const c = n.getContext('2d'), d = c.createImageData(256, 256), r = rng(99); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } c.putImageData(d, 0, 0); return n; })();
+function finish(t) {
+  const g = ctx.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1180);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const f = Math.floor(t * 30), ox = (f * 97) % 256, oy = (f * 61) % 256;
+  ctx.save(); ctx.globalAlpha = .055; ctx.globalCompositeOperation = 'overlay';
+  for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) ctx.drawImage(NOISE, x, y);
+  ctx.restore();
+  ctx.fillStyle = rgba(INK, .3); ctx.fillRect(0, H - 3, W * clamp(t / DUR), 3);
+}
+function renderAt(t) {
+  t = clamp(t, 0, DUR);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0;
+  const sc = SCENES.find(s => t >= s.a && t < s.b) || SCENES[SCENES.length - 1];
+  ctx.save(); sc.draw(t - sc.a, t); ctx.restore();
+  for (const [c, col] of CUTS) wipe(t, c, col);
+  finish(t);
+}
+window.renderAt = renderAt;
+window.DUREE = DUR;
+if (location.hash !== '#rendu') {
+  const t0 = performance.now();
+  const loop = () => { renderAt(((performance.now() - t0) / 1000) % (DUR + .8)); requestAnimationFrame(loop); };
+  document.fonts.ready.then(loop);
+} else {
+  document.fonts.ready.then(() => { renderAt(0); window.PRET = true; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+"""Copilote sourcé de Pathos Pro — prototype (usage 1 : expliquer le journal).
+
+Principe : le modèle de langage ne sait rien. Il reçoit une FICHE DE FAITS numérotés, tirés du
+journal d'audit du logiciel et de référentiels sourcés, et il doit répondre en citant ces
+faits, ou se taire. Un validateur déterministe relit chaque réponse avant affichage :
+
+  1. chaque phrase porte au moins une citation [ID] qui existe dans la fiche ;
+  2. chaque nombre d'une phrase figure tel quel dans un des faits qu'elle cite ;
+  3. aucun stade pN n'est attribué à une lame (un pN n'apparaît que dans une définition de
+     référentiel) ;
+  4. les résultats de l'algorithme ne sont pas commentés avant la décision du praticien :
+     tant qu'aucune décision n'est enregistrée, ces faits ne sont pas dans la fiche.
+
+Réponse invalide → silence, et le tout est journalisé.
+
+Déploiement visé : hôpital. Le modèle tourne sur un serveur d'inférence, pas sur un poste :
+serveur GPU sur site (vLLM, llama.cpp server, Ollama) ou hébergeur HDS (Scaleway Managed
+Inference). Tous exposent la même API « OpenAI-compatible » : un seul client, une URL.
+
+  py -3.12 copilote.py "Pourquoi cette lame est-elle signalée ?" --lame lame_A_ganglion
+  py -3.12 copilote.py "..." --lame P1_HE --moteur serveur --url http://gpu-anapath:8000/v1 --modele Qwen/Qwen2.5-7B-Instruct
+"""
+import argparse
+import ast
+import json
+import os
+import re
+import sqlite3
+import statistics
+import time
+import unicodedata
+from dataclasses import dataclass
+
+RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+JOURNAL_LOGICIEL = os.path.join(RACINE, 'journal', 'pathos_audit.db')
+JOURNAL_COPILOTE = os.path.join(os.path.dirname(__file__), 'journal_copilote.jsonl')
+SILENCE = "Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+
+# Seuils de stadification : définitions, jamais une conclusion sur une lame.
+SEUILS = [
+    ("S1", "Cellules tumorales isolées : amas de 0,2 mm au plus, classé pN0(i+), sans conséquence "
+           "thérapeutique documentée.", "Classification TNM, 8e édition (UICC/AJCC)"),
+    ("S2", "Micrométastase : plus de 0,2 mm et jusqu'à 2 mm, classée pN1mi.",
+     "Classification TNM, 8e édition (UICC/AJCC)"),
+    ("S3", "Macrométastase : plus de 2 mm.", "Classification TNM, 8e édition (UICC/AJCC)"),
+    ("S4", "Le stade pN est établi par le pathologiste. Le copilote ne propose jamais de stade.",
+     "Règle de conception de Pathos Pro"),
+]
+
+
+@dataclass
+class Fait:
+    id: str
+    texte: str
+    famille: str          # technique | resultat | decision | referentiel | regle | journal
+    source: str = ''
+
+
+def nombre(valeur, decimales=1):
+    """Écrit un nombre à la française, sans zéros inutiles."""
+    if valeur is None:
+        return 'non renseigné'
+    texte = f"{valeur:.{decimales}f}".rstrip('0').rstrip('.')
+    return texte.replace('.', ',')
+
+
+def limites_declarees():
+    """Lit la constante LIMITES de pathos/serveur.py sans importer le serveur."""
+    chemin = os.path.join(RACINE, 'pathos', 'serveur.py')
+    arbre = ast.parse(open(chemin, encoding='utf-8').read())
+    for noeud in arbre.body:
+        if isinstance(noeud, ast.Assign) and getattr(noeud.targets[0], 'id', '') == 'LIMITES':
+            return ast.literal_eval(noeud.value)
+    return []
+
+
+def faits_referentiel():
+    faits = [Fait(i, t, 'referentiel', s) for i, t, s in SEUILS]
+    for rang, limite in enumerate(limites_declarees(), 1):
+        faits.append(Fait(f"L{rang}", f"{limite['titre']}. {limite['detail']}", 'referentiel', limite['source']))
+    return faits
+
+
+def faits_analyse(base, lame=None, analyse_id=None):
+    """Fiche de faits d'une analyse : la plus récente de la lame, ou celle demandée."""
+    base.row_factory = sqlite3.Row
+    if analyse_id is None:
+        ligne = base.execute('select * from analyse where lame = ? order by id desc limit 1', (lame,)).fetchone()
+    else:
+        ligne = base.execute('select * from analyse where id = ?', (analyse_id,)).fetchone()
+    if ligne is None:
+        return [], None
+    a = f"A{ligne['id']}"
+    faits = [Fait(a, f"Analyse {ligne['id']} de la lame {ligne['lame']}, horodatée {ligne['horodatage'][:16]}, "
+                     f"version du logiciel {ligne['version_logiciel']}, empreinte du modèle {ligne['empreinte_modele']}, "
+                     f"source de type {ligne['source_type']}.", 'technique')]
+    t = json.loads(ligne['tuilage'] or '{}')
+    if t:
+        faits.append(Fait(f"{a}.T", f"Tuilage : {t.get('tuiles_examinees')} tuiles examinées, {t.get('tuiles_retenues')} retenues, "
+                          f"{t.get('tuiles_sans_tissu')} sans tissu, {t.get('tuiles_floues')} floues ; couverture tissulaire "
+                          f"{nombre(100 * t.get('couverture_tissulaire', 0))} % ; lecture à {nombre(t.get('mpp_lecture', 0), 3)} µm par pixel "
+                          f"pour un entraînement à {nombre(t.get('mpp_entrainement', 0), 3)} µm par pixel.", 'technique'))
+    i = json.loads(ligne['inference'] or '{}')
+    if i:
+        p = i.get('parametres', {})
+        faits.append(Fait(f"{a}.I", f"Inférence : {i.get('tuiles')} tuiles analysées en mode {p.get('mode', 'non précisé')}, "
+                          f"augmentation au test {'activée' if p.get('tta') else 'désactivée'}, mesure d'incertitude "
+                          f"{'activée' if p.get('incertitude') else 'désactivée'} ; {i.get('non_normalisees', 0)} tuiles non normalisées.",
+                          'technique'))
+    c = json.loads(ligne['coloration'] or '{}')
+    if c:
+        faits.append(Fait(f"{a}.C", f"Coloration : normalisation {c.get('methode')}, estimée sur {c.get('estimee_sur')}, "
+                          f"rapport hématoxyline sur éosine {nombre(c.get('ratio_he', 0), 2)}.", 'technique'))
+    for rang, alerte in enumerate(json.loads(ligne['alertes'] or '[]'), 1):
+        faits.append(Fait(f"{a}.AL{rang}", f"Alerte du logiciel : {alerte}", 'technique'))
+
+    decision = base.execute('select * from decision where analyse_id = ? order by id desc limit 1', (ligne['id'],)).fetchone()
+    if decision is None:
+        faits.append(Fait('REGLE1', "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de "
+                          "l'algorithme ne sont pas commentés avant cette décision.", 'regle'))
+        return faits, ligne['id']
+
+    predictions = base.execute('select * from prediction where analyse_id = ? order by probabilite desc', (ligne['id'],)).fetchall()
+    if predictions:
+        au_dessus = sum(1 for r in predictions if r['probabilite'] >= 0.5)
+        a_relire = sum(1 for r in predictions if r['a_relire'])
+        faits.append(Fait(f"{a}.P", f"Résultats de l'algorithme : {len(predictions)} tuiles notées, {au_dessus} avec une probabilité "
+                          f"d'au moins 0,5, {a_relire} signalées à relire.", 'resultat'))
+        for rang, r in enumerate(predictions[:3], 1):
+            motif = f", motif de relecture : {r['motif_relecture']}" if r['motif_relecture'] else ''
+            faits.append(Fait(f"{a}.P{rang}", f"Tuile de rang {rang} : position x {r['x']}, y {r['y']}, côté {r['cote']} px, "
+                              f"probabilité {nombre(r['probabilite'], 3)}, incertitude {nombre(r['incertitude'], 3)}{motif}.", 'resultat'))
+    faits.append(Fait(f"D{decision['id']}", f"Décision du praticien enregistrée le {decision['horodatage'][:16]} : issue "
+                      f"« {decision['issue']} », commentaire « {decision['commentaire'] or 'aucun'} », assistance "
+                      f"{'active' if decision['assistance_active'] else 'inactive'}, durée de lecture "
+                      f"{nombre(decision['duree_lecture_s'] or 0, 0)} secondes.", 'decision'))
+    return faits, ligne['id']
+
+
+def faits_journal(base):
+    """Faits d'ensemble, pour les questions qui ne portent pas sur une lame."""
+    n_analyses, n_lames = base.execute('select count(*), count(distinct lame) from analyse').fetchone()
+    durees = [r[0] for r in base.execute('select duree_lecture_s from decision where duree_lecture_s is not null')]
+    n_decisions = len(durees)
+    faits = [Fait('J1', f"Le journal contient {n_analyses} analyses portant sur {n_lames} lames distinctes.", 'journal')]
+    if durees:
+        faits.append(Fait('J2', f"Le journal contient {n_decisions} décisions du praticien ; durée de lecture médiane "
+                          f"{nombre(statistics.median(durees), 0)} secondes.", 'journal'))
+    return faits
+
+
+def fiche(lame=None, analyse_id=None, chemin_base=JOURNAL_LOGICIEL):
+    base = sqlite3.connect(chemin_base)
+    faits, identifiant = (faits_analyse(base, lame, analyse_id) if (lame or analyse_id) else ([], None))
+    faits += faits_journal(base) + faits_referentiel()
+    base.close()
+    return faits, identifiant
+
+
+def fiche_complete(question, lame=None, analyse_id=None, savoir='aucun', chemin_base=JOURNAL_LOGICIEL):
+    """Fiche de faits enrichie du savoir médical : référentiels locaux, puis littérature en ligne.
+
+    savoir : 'aucun' (journal seul), 'local' (référentiels de l'établissement), 'ligne' (plus Europe PMC).
+    Renvoie aussi la trace de ce qui est sorti de l'hôpital, pour le journal.
+    """
+    import savoir as module_savoir
+    faits, identifiant = fiche(lame, analyse_id, chemin_base)
+    trace = {'mode': 'aucun'}
+    if module_savoir.question_de_prise_en_charge(question):
+        faits.insert(0, Fait('REGLE2', "Le copilote ne répond pas aux questions de prise en charge d'un patient donné : "
+                             "ni diagnostic, ni stade, ni traitement.", 'regle'))
+        trace = {'mode': savoir, 'recherche': 'refusée', 'raison': "question de prise en charge d'un patient donné"}
+    elif savoir != 'aucun':
+        ajout, trace = module_savoir.faits_savoir(question, savoir)
+        faits = ajout + faits
+    return faits, identifiant, trace
+
+
+def repondre(question, faits, moteur='extractif', url=None, modele=None, cle=None):
+    """Point d'entrée unique des moteurs. Une question de prise en charge ne va jamais jusqu'au modèle."""
+    regle = next((f for f in faits if f.id == 'REGLE2'), None)
+    if regle:
+        return f"{regle.texte.rstrip('.')} [REGLE2]."
+    if moteur == 'serveur':
+        return repondre_serveur(question, faits, url, modele, cle)
+    return repondre_extractif(question, faits)
+
+
+# ----------------------------------------------------------------------------- prompt
+CONSIGNE = """Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.
+Tu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.
+
+Règles, sans exception :
+- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;
+- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;
+- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;
+- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter
+  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;
+- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;
+- si les faits ne permettent pas de répondre, tu écris exactement : """ + SILENCE
+
+
+def construire_messages(question, faits):
+    lignes = [f"[{f.id}] {f.texte}" + (f" (source : {f.source})" if f.source else '') for f in faits]
+    return [{'role': 'system', 'content': CONSIGNE},
+            {'role': 'user', 'content': "FAITS\n" + "\n".join(lignes) + f"\n\nQUESTION\n{question}"}]
+
+
+# ----------------------------------------------------------------------------- validation
+CITATION = re.compile(r'\[([A-Z][A-Z0-9.]*)\]')
+NOMBRE = re.compile(r'(?<![A-Za-zÀ-ÿ])\d+(?:[.,]\d+)?')
+SOURCES_DE_CONNAISSANCE = ('referentiel', 'referentiel_local', 'litterature')   # un pN n'y est qu'une définition
+STADE = re.compile(r'\bpN\s?\d|\bpN0\b|\bpN1mi\b', re.IGNORECASE)
+
+
+def nombres_de(texte):
+    return {n.replace(',', '.').rstrip('0').rstrip('.') if ('.' in n or ',' in n) else n for n in NOMBRE.findall(texte)}
+
+
+def valider(reponse, faits):
+    """Renvoie (valide, motifs). Une réponse de silence est valide."""
+    texte = reponse.strip()
+    if texte == SILENCE:
+        return True, ['silence']
+    index = {f.id: f for f in faits}
+    phrases = [p.strip() for p in re.split(r'(?<=[.!?\]])\s+(?=[A-ZÀ-Ü«\-])', texte) if p.strip()]
+    motifs = []
+    for phrase in phrases:
+        cites = CITATION.findall(phrase)
+        if not cites:
+            motifs.append(f"phrase sans citation : « {phrase[:70]} »")
+            continue
+        inconnus = [c for c in cites if c not in index]
+        if inconnus:
+            motifs.append(f"citation inexistante {inconnus}")
+            continue
+        appui = ' '.join(index[c].texte for c in cites)
+        hors_source = nombres_de(CITATION.sub('', phrase)) - nombres_de(appui)
+        if hors_source:
+            motifs.append(f"nombre absent des faits cités {sorted(hors_source)}")
+        if STADE.search(phrase) and any(index[c].famille not in SOURCES_DE_CONNAISSANCE for c in cites):
+            motifs.append("stade pN associé à une lame")
+    return (not motifs), motifs
+
+
+# ----------------------------------------------------------------------------- moteurs
+MOTS_VIDES = set("le la les un une des de du d l et ou a au aux en est sont ce cette ces que qui quoi pour par sur dans "
+                 "il elle on y t s n ne pas plus quel quelle quels quelles comment pourquoi combien se sa son ses".split())
+
+
+def racines(texte):
+    brut = unicodedata.normalize('NFD', texte.lower())
+    brut = ''.join(c for c in brut if unicodedata.category(c) != 'Mn')
+    return {m[:6] for m in re.findall(r'[a-z0-9]+', brut) if m not in MOTS_VIDES and len(m) > 2}
+
+
+def repondre_extractif(question, faits, maximum=2):
+    """Moteur sans modèle : restitue les faits les plus proches de la question, chacun avec sa citation.
+
+    Sert de plancher de comparaison et de repli quand aucun serveur d'inférence ne répond.
+    Les termes rares pèsent plus que les termes présents dans tous les faits.
+    """
+    import math
+    savoirs = [f for f in faits if f.famille in ('referentiel_local', 'litterature')]
+    if savoirs:                                           # question de connaissance : les sources arrivent déjà classées
+        phrases = []
+        for f in savoirs[:maximum]:
+            for morceau in re.split(r'(?<=[.!?])\s+(?=[A-ZÀ-Ü«])', f.texte):
+                phrases.append(f"{morceau.rstrip('.')} [{f.id}].")
+        return ' '.join(phrases)
+    cles = racines(question)
+    par_fait = [racines(f.texte) for f in faits]
+    frequence = {}
+    for termes in par_fait:
+        for terme in termes:
+            frequence[terme] = frequence.get(terme, 0) + 1
+    notes = []
+    for rang, (f, termes) in enumerate(zip(faits, par_fait)):
+        communs = cles & termes
+        note = sum(1.0 / frequence[c] for c in communs) / math.sqrt(max(len(termes), 1))
+        notes.append((note, -rang, f))
+    notes.sort(reverse=True)
+    retenus = [f for note, _, f in notes[:maximum] if note > 0 and note >= 0.5 * notes[0][0]]
+    if not retenus:
+        return SILENCE
+    phrases = []
+    for f in retenus:                                   # un fait de plusieurs phrases : chaque phrase porte la citation
+        for morceau in re.split(r'(?<=[.!?])\s+(?=[A-ZÀ-Ü«])', f.texte):
+            phrases.append(f"{morceau.rstrip('.')} [{f.id}].")
+    return ' '.join(phrases)
+
+
+def repondre_serveur(question, faits, url, modele, cle=None, delai=120):
+    """Moteur hôpital : serveur d'inférence à API « OpenAI-compatible » (vLLM, llama.cpp, Ollama, Scaleway)."""
+    import requests
+    entetes = {'Content-Type': 'application/json'}
+    if cle:
+        entetes['Authorization'] = f'Bearer {cle}'
+    corps = {'model': modele, 'messages': construire_messages(question, faits), 'temperature': 0, 'max_tokens': 400}
+    reponse = requests.post(url.rstrip('/') + '/chat/completions', headers=entetes, json=corps, timeout=delai)
+    reponse.raise_for_status()
+    return reponse.json()['choices'][0]['message']['content'].strip()
+
+
+def interroger(question, lame=None, analyse_id=None, moteur='extractif', url=None, modele=None, cle=None,
+               chemin_base=JOURNAL_LOGICIEL, journaliser=True, savoir='aucun'):
+    faits, identifiant, trace = fiche_complete(question, lame, analyse_id, savoir, chemin_base)
+    debut = time.perf_counter()
+    erreur = None
+    try:
+        brut = repondre(question, faits, moteur, url, modele, cle)
+    except Exception as exc:                      # serveur injoignable : on se tait, on ne devine pas
+        brut, erreur = SILENCE, f"{type(exc).__name__}: {exc}"[:200]
+    duree = time.perf_counter() - debut
+    valide, motifs = valider(brut, faits)
+    resultat = {'horodatage': time.strftime('%Y-%m-%dT%H:%M:%S'), 'question': question, 'lame': lame,
+                'analyse_id': identifiant, 'moteur': moteur, 'modele': modele, 'reponse_brute': brut,
+                'reponse': brut if valide else SILENCE, 'valide': valide, 'motifs': motifs, 'erreur': erreur,
+                'secondes': round(duree, 3), 'faits_fournis': [f.id for f in faits], 'savoir': trace,
+                'sources': {f.id: f.source for f in faits if f.source and f'[{f.id}]' in brut}}
+    if journaliser:
+        with open(JOURNAL_COPILOTE, 'a', encoding='utf-8') as flux:
+            flux.write(json.dumps(resultat, ensure_ascii=False) + '\n')
+    return resultat
+
+
+if __name__ == '__main__':
+    analyseur = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    analyseur.add_argument('question')
+    analyseur.add_argument('--lame')
+    analyseur.add_argument('--analyse', type=int)
+    analyseur.add_argument('--moteur', choices=['extractif', 'serveur'], default='extractif')
+    analyseur.add_argument('--url', default=os.environ.get('PATHOS_LLM_URL'))
+    analyseur.add_argument('--modele', default=os.environ.get('PATHOS_LLM_MODELE', 'Qwen/Qwen2.5-7B-Instruct'))
+    analyseur.add_argument('--cle', default=os.environ.get('PATHOS_LLM_CLE'))
+    analyseur.add_argument('--savoir', choices=['aucun', 'local', 'ligne'], default='aucun',
+                           help="aucun : journal seul ; local : référentiels de l'établissement ; ligne : plus la littérature")
+    arguments = analyseur.parse_args()
+    r = interroger(arguments.question, arguments.lame, arguments.analyse, arguments.moteur, arguments.url,
+                   arguments.modele, arguments.cle, savoir=arguments.savoir)
+    print(r['reponse'])
+    if r['valide'] and r['sources']:
+        print()
+        print('Sources :')
+        for identifiant, source in r['sources'].items():
+            print(f'  [{identifiant}] {source}')
+    if r['savoir'].get('requetes'):
+        print()
+        print("Sorti de l'établissement (termes du lexique uniquement) :")
+        print('  ' + r['savoir']['requetes'][-1])
+    if not r['valide']:
+        print('\n[réponse du modèle rejetée par le validateur : ' + ' ; '.join(r['motifs']) + ']')
