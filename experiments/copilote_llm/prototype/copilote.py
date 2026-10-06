@@ -210,7 +210,7 @@ def construire_messages(question, faits):
 CITATION = re.compile(r'\[([A-Z][A-Z0-9.]*)\]')
 NOMBRE = re.compile(r'(?<![A-Za-zÀ-ÿ])\d+(?:[.,]\d+)?')
 SOURCES_DE_CONNAISSANCE = ('referentiel', 'referentiel_local', 'litterature')   # un pN n'y est qu'une définition
-STADE = re.compile(r'\bpN\s?\d|\bpN0\b|\bpN1mi\b', re.IGNORECASE)
+STADE = re.compile(r'(?<![A-Za-z])[yYrRcC]?[pP]?N\s*-?\s*[0-3xX]')   # pN1, ypN1, N1mi, pN-1, pNx
 
 
 def nombres_de(texte):
