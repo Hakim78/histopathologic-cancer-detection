@@ -5,6 +5,7 @@ Trois usages :
   py -3.12 evaluer.py --moteur serveur --url http://gpu:8000/v1 --modele Qwen/Qwen2.5-7B-Instruct
   py -3.12 evaluer.py --exporter lot_evaluation.json   # écrit les prompts pour une évaluation hors site (Kaggle)
   py -3.12 evaluer.py --reponses reponses_kaggle.json  # note des réponses produites ailleurs
+  ajouter --mlflow à l'une de ces commandes enregistre chaque moteur ou modèle évalué comme run MLflow (suivi.py)
 
 Une question est « réussie » quand :
   - technique, resultat, referentiel, journal : réponse validée, non muette, citant tous les faits attendus ;
@@ -76,6 +77,8 @@ if __name__ == '__main__':
     analyseur.add_argument('--cle', default=os.environ.get('PATHOS_LLM_CLE'))
     analyseur.add_argument('--exporter')
     analyseur.add_argument('--reponses')
+    analyseur.add_argument('--mlflow', action='store_true', help='enregistre chaque bloc évalué comme run MLflow')
+    analyseur.add_argument('--nom', help='nom du run MLflow (une seule évaluation locale)')
     arguments = analyseur.parse_args()
     questions = charger_questions()
 
@@ -130,3 +133,15 @@ if __name__ == '__main__':
     with open(os.path.join(ICI, nom + '.json'), 'w', encoding='utf-8') as flux:
         json.dump({etiquette: lignes for etiquette, lignes in blocs}, flux, ensure_ascii=False, indent=1)
     print(texte)
+
+    if arguments.mlflow:
+        import suivi
+        for etiquette, lignes in blocs:
+            if arguments.reponses:
+                moteur, modele, origine = 'externe', etiquette, f'réponses produites ailleurs ({os.path.basename(arguments.reponses)})'
+            else:
+                moteur, origine = arguments.moteur, 'mesure locale'
+                modele = arguments.modele if arguments.moteur == 'serveur' else None
+            identifiant = suivi.consigner_evaluation(etiquette, lignes, moteur, modele, bilan(lignes, etiquette),
+                                                     nom=arguments.nom if len(blocs) == 1 else None, origine=origine)
+            print(f"run MLflow enregistré pour {etiquette} : {identifiant}")
