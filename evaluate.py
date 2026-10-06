@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Evaluation Script
+Histopathologic Cancer Detection: Evaluation Script
 Author: Hakim DJAALAL
 
 Usage:

@@ -305,7 +305,7 @@ def main():
         notes = [(n, NOTES[n]) for _, n, _, _, _, _ in figs if n in NOTES]
         if notes:
             for n, txt in notes:
-                L.append(f'> **{n}** — {txt}')
+                L.append(f'> **{n}** : {txt}')
                 L.append('')
 
     # ---- ce qui sera reecrit au prochain passage Kaggle ----
@@ -315,12 +315,12 @@ def main():
     L.append("Le dernier passage Kaggle a eu lieu le **1er août 2026**. Il a appliqué "
              "trois corrections purement textuelles, vérifiées à l'écran :")
     L.append('')
-    L.append("- `A1.4` — libellé d'axe : « les plus attendus » (mauvaise traduction de "
+    L.append("- `A1.4`, libellé d'axe : « les plus attendus » (mauvaise traduction de "
              "*most attended*) devient « de plus forte attention »")
-    L.append("- `A1.6` — titre : la mention « les mêmes patches servent d'exemples FAISS » "
+    L.append("- `A1.6`, titre : la mention « les mêmes patches servent d'exemples FAISS » "
              "était fausse ; la figure FAISS tire ses requêtes d'un échantillon équilibré "
              "distinct (500 par classe)")
-    L.append("- `A7.2` — titre : l'ancien affirmait que l'incertitude est maximale près du "
+    L.append("- `A7.2`, titre : l'ancien affirmait que l'incertitude est maximale près du "
              "seuil, ce que la courbe contredit (double pic vers 0,2 et 0,85, creux à 0,5)")
     L.append('')
     L.append("**Aucun chiffre n'a bougé** : le JSON de traçabilité du dernier run est "

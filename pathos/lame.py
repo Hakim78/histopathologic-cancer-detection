@@ -363,7 +363,7 @@ class LameNative(SourceLame):
 
         Un fichier de lame ne contient pas que le tissu : il embarque aussi la photo
         de l'ETIQUETTE physique et une vue MACRO de la lame entiere. Les visionneuses
-        professionnelles les affichent, et pour une bonne raison — l'etiquette est ce
+        professionnelles les affichent, et pour une bonne raison : l'etiquette est ce
         qui rattache l'image a la lame de verre restee au laboratoire, seule piece
         legalement primaire dans beaucoup de juridictions.
 

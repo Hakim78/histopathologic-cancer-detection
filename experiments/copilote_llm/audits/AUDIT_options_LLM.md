@@ -1,4 +1,4 @@
-# Audit des options LLM pour le copilote Pathos Pro — 4 octobre 2026
+# Audit des options LLM pour le copilote Pathos Pro : 4 octobre 2026
 
 Trois voies examinées : (A) un modèle spécialisé déjà entraîné, (B) entraîner le nôtre sur des
 jeux publics, (C) un modèle généraliste hébergé (Claude, Mistral) derrière un RAG et une

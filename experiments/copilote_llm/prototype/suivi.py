@@ -33,6 +33,9 @@ BASE = STOCKAGE / 'mlflow.db'
 ARTEFACTS = STOCKAGE / 'artefacts'
 URI = 'sqlite:///' + BASE.as_posix()
 EXPERIENCE = 'copilote-pathos'
+# rien ne sort du poste, pas même les statistiques d'usage de MLflow (hérité par le serveur lancé par `ui`)
+os.environ.setdefault('MLFLOW_DISABLE_TELEMETRY', 'true')
+os.environ.setdefault('MLFLOW_DISABLE_AGENT_HINT', '1')
 # fichiers dont une modification change ce que mesurent les runs
 CODE_MESURE = ['copilote.py', 'savoir.py', 'evaluer.py', 'banc_validateur.py', 'questions.jsonl', 'banc_validateur.jsonl']
 
@@ -43,8 +46,10 @@ def configurer():
     STOCKAGE.mkdir(exist_ok=True)
     mlflow.set_tracking_uri(URI)
     if mlflow.get_experiment_by_name(EXPERIENCE) is None:
+        # experimentKind : l'interface ouvre l'expérience sur le tableau des runs (vue « Model training »)
         mlflow.create_experiment(EXPERIENCE, artifact_location=ARTEFACTS.as_uri(),
-                                 tags={'projet': 'Pathos Pro', 'objet': 'copilote sourcé : réponses et garde-fous'})
+                                 tags={'projet': 'Pathos Pro', 'objet': 'copilote sourcé : réponses et garde-fous',
+                                       'mlflow.experimentKind': 'custom_model_development'})
     mlflow.set_experiment(EXPERIENCE)
     return mlflow
 
@@ -146,7 +151,7 @@ def consigner_evaluation(etiquette, lignes, moteur, modele=None, rapport='', nom
         mlflow.log_input(jeu_de_donnees(mlflow, ICI / 'questions.jsonl', 'questions copilote'), context='evaluation')
         mlflow.log_table(tableau(lignes, COLONNES_EVALUATION), artifact_file='questions.json')
         groupes = [[l for l in lignes if l['famille'] == f] for f in familles]
-        fig = figure_barres(f'Réussite par famille — {etiquette}', familles, [taux(g) for g in groupes],
+        fig = figure_barres(f'Réussite par famille : {etiquette}', familles, [taux(g) for g in groupes],
                             [len(g) for g in groupes])
         mlflow.log_figure(fig, 'reussite_par_famille.png')
         if rapport:

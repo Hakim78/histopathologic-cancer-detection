@@ -101,7 +101,7 @@ for b in bp['boxes']:
     b.set_facecolor('#4C72B0'); b.set_alpha(0.6)
 axL.set_xticks(range(1, len(HI) + 1)); axL.set_xticklabels(HI, rotation=15)
 axL.set_ylim(0.95, 1.0); axL.set_ylabel('Score (higher is better)')
-axL.set_title(f'CV stability — {N} folds (zoom 0.95-1.0)')
+axL.set_title(f'CV stability: {N} folds (zoom 0.95-1.0)')
 bpB = axR.boxplot([[fm['Brier'] for fm in fold_metrics]], patch_artist=True, showmeans=True)
 for b in bpB['boxes']:
     b.set_facecolor('#C44E52'); b.set_alpha(0.6)
@@ -125,8 +125,8 @@ for ax in (a0, a1):
                     color='grey', alpha=0.35, label='+/-1 std')
     ax.plot([0, 1], [0, 1], '--', color='red', lw=1)
     ax.set_xlabel('False Positive Rate'); ax.set_ylabel('True Positive Rate')
-a0.set_title('ROC — 5-fold CV (full)'); a0.legend(loc='lower right', fontsize=8)
-a1.set_xlim(0, 0.10); a1.set_ylim(0.90, 1.0); a1.set_title('ROC — zoom (top-left corner)')
+a0.set_title('ROC: 5-fold CV (full)'); a0.legend(loc='lower right', fontsize=8)
+a1.set_xlim(0, 0.10); a1.set_ylim(0.90, 1.0); a1.set_title('ROC: zoom (top-left corner)')
 a1.legend(loc='lower right', fontsize=8)
 plt.tight_layout(); plt.savefig(f'{FIG}/02_roc_cv_confidence.png', bbox_inches='tight'); plt.close()
 print('[OK] 02_roc_cv_confidence.png')
@@ -139,7 +139,7 @@ ax = fig.add_subplot(gs[0])
 ax.plot([0, 1], [0, 1], '--', color='grey', label='Perfectly calibrated')
 ax.plot(mean_pred, frac_pos, 'o-', color='#C44E52', lw=2,
         label=f"Model (Brier={test_tta['Brier']:.4f}, ECE={e:.4f})")
-ax.set_ylabel('Fraction of positives'); ax.set_title('Calibration — locked test set')
+ax.set_ylabel('Fraction of positives'); ax.set_title('Calibration: locked test set')
 ax.legend(loc='upper left'); plt.setp(ax.get_xticklabels(), visible=False)
 ax2 = fig.add_subplot(gs[2], sharex=ax)
 ax2.hist(pt, bins=20, color='#4C72B0', alpha=0.75)
@@ -154,13 +154,13 @@ for a, (M, mode, title) in zip(axs, [(cm, 'd', 'Counts'),
                                       (cmn, 'p', 'Normalized by row (= recall per class)')]):
     a.imshow(M, cmap='Blues'); a.set_xticks([0, 1]); a.set_yticks([0, 1])
     a.set_xticklabels(['Non-Cancer', 'Cancer']); a.set_yticklabels(['Non-Cancer', 'Cancer'])
-    a.set_xlabel('Predicted'); a.set_ylabel('Actual'); a.set_title(f'Confusion Matrix — {title}')
+    a.set_xlabel('Predicted'); a.set_ylabel('Actual'); a.set_title(f'Confusion Matrix: {title}')
     for r in range(2):
         for c in range(2):
             txt = f'{M[r, c]:,}' if mode == 'd' else f'{M[r, c] * 100:.2f}%'
             a.text(c, r, txt, ha='center', va='center', fontweight='bold',
                    color='white' if M[r, c] > M.max() * 0.5 else 'black')
-fig.suptitle(f"Locked Test — Sensitivity={test_tta['Sensitivity']:.4f} | "
+fig.suptitle(f"Locked Test, Sensitivity={test_tta['Sensitivity']:.4f} | "
              f"Specificity={test_tta['Specificity']:.4f}\n"
              f"(rows normalized = recall, NOT precision/PPV)", fontweight='bold', fontsize=12)
 plt.tight_layout(); plt.savefig(f'{FIG}/04_confusion_matrix_test.png', bbox_inches='tight'); plt.close()
@@ -173,7 +173,7 @@ ax.plot(rec, prec, color='#55A868', lw=2, label=f'PR curve (AP={ap:.4f})')
 ax.fill_between(rec, prec, alpha=0.2, color='#55A868')
 ax.axhline(prev, ls='--', color='grey', label=f'Random baseline (prevalence={prev:.3f})')
 ax.set_xlabel('Recall'); ax.set_ylabel('Precision'); ax.set_ylim(0.35, 1.01)
-ax.set_title('Precision-Recall — locked test'); ax.legend(loc='lower left')
+ax.set_title('Precision-Recall: locked test'); ax.legend(loc='lower left')
 plt.tight_layout(); plt.savefig(f'{FIG}/05_precision_recall_test.png', bbox_inches='tight'); plt.close()
 print('[OK] 05_precision_recall_test.png')
 
@@ -186,8 +186,8 @@ for ax, logy, ttl in [(a0, False, 'linear'), (a1, True, 'log scale (reveals resi
     if logy:
         ax.set_yscale('log')
     ax.set_xlabel('Predicted P(Cancer)'); ax.set_ylabel('Count')
-    ax.set_title(f'By true class — {ttl}'); ax.legend()
-fig.suptitle('Predicted probability by true class — locked test', fontweight='bold')
+    ax.set_title(f'By true class: {ttl}'); ax.legend()
+fig.suptitle('Predicted probability by true class: locked test', fontweight='bold')
 plt.tight_layout(); plt.savefig(f'{FIG}/06_proba_distribution_by_class.png', bbox_inches='tight'); plt.close()
 print('[OK] 06_proba_distribution_by_class.png')
 

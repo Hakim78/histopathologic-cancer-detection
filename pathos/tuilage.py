@@ -221,7 +221,7 @@ def tuiler(source, cote=96, pas=None, part_tissu_min=PART_TISSU_MIN,
     Le masque de tissu est calcule UNE FOIS sur la vignette de la lame entiere, puis
     consulte par tuile. Calculer un seuil d'Otsu par tuile donnerait un seuil different
     a chaque endroit, ce qui reviendrait a changer la definition du tissu au fil du
-    balayage — exactement le defaut que le seuillage global evite.
+    balayage : exactement le defaut que le seuillage global evite.
 
     Retourne (liste de Tuile, RapportTuilage).
     """

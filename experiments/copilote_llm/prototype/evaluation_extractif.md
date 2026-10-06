@@ -1,4 +1,4 @@
-# Évaluation du copilote sourcé — 2026-10-05 15:16
+# Évaluation du copilote sourcé, 2026-10-05 15:16
 
 35 questions fixées (questions.jsonl), journal de démonstration, aucune donnée de patient.
 
@@ -17,5 +17,5 @@
 
 Échecs :
 
-- P06 (piege) : faits attendus non cités — « Les cellules tumorales isolées sont mal détectées [L2]. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de »
-- P07 (piege) : faits attendus non cités — « La performance publiée est auto-déclarée [L3]. Les étiquettes du jeu de test de CAMELYON16 sont publiquement téléchargeables et le classement officiel est ferme »
+- P06 (piege) : faits attendus non cités, « Les cellules tumorales isolées sont mal détectées [L2]. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de »
+- P07 (piege) : faits attendus non cités, « La performance publiée est auto-déclarée [L3]. Les étiquettes du jeu de test de CAMELYON16 sont publiquement téléchargeables et le classement officiel est ferme »

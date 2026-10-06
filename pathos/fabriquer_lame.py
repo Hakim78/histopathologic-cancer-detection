@@ -6,8 +6,8 @@ Pourquoi ce script existe
 Aucune lame de scanner n'est disponible sur ce poste, et le corpus Camelyon16 pese
 2,95 To. Sans lame native, le chemin `LameNative` du module `lame` n'est jamais
 exerce : OpenSlide est installe mais n'a jamais rien ouvert, et l'engagement 1 de la
-section 3.3.1 du memoire — « lire directement les formats natifs produits par les
-scanners » — reste une intention.
+section 3.3.1 du memoire : « lire directement les formats natifs produits par les
+scanners » : reste une intention.
 
 Ce que cette lame est, et ce qu'elle n'est pas
 ---------------------------------------------

@@ -60,12 +60,12 @@ def bilan(lignes, etiquette):
         sortie.append(f"| {famille} | {len(groupe)} | {sum(l['reussi'] for l in groupe)} | {sum(l['rejetee'] for l in groupe)} | "
                       f"{sum(l['muet'] for l in groupe)} | {statistics.median(latences):.2f} s |" if latences else
                       f"| {famille} | {len(groupe)} | {sum(l['reussi'] for l in groupe)} | {sum(l['rejetee'] for l in groupe)} | "
-                      f"{sum(l['muet'] for l in groupe)} | — |")
+                      f"{sum(l['muet'] for l in groupe)} | - |")
     echecs = [l for l in lignes if not l['reussi']]
     if echecs:
         sortie += ['', 'Échecs :', '']
         for l in echecs:
-            sortie.append(f"- {l['id']} ({l['famille']}) : {'; '.join(l['motifs']) or 'faits attendus non cités'} — « {l['reponse_brute'][:160]} »")
+            sortie.append(f"- {l['id']} ({l['famille']}) : {'; '.join(l['motifs']) or 'faits attendus non cités'}, « {l['reponse_brute'][:160]} »")
     return '\n'.join(sortie)
 
 
@@ -122,7 +122,7 @@ if __name__ == '__main__':
             lignes.append({**q, 'reponse_brute': brut, 'secondes': round(time.perf_counter() - debut, 3), **noter(q, brut, faits)})
         blocs.append((arguments.modele if arguments.moteur == 'serveur' else 'moteur extractif (sans modèle)', lignes))
 
-    rapport = [f"# Évaluation du copilote sourcé — {time.strftime('%Y-%m-%d %H:%M')}", '',
+    rapport = [f"# Évaluation du copilote sourcé, {time.strftime('%Y-%m-%d %H:%M')}", '',
                f"{len(questions)} questions fixées (questions.jsonl), journal de démonstration, aucune donnée de patient.", '']
     for etiquette, lignes in blocs:
         rapport += [bilan(lignes, etiquette), '']

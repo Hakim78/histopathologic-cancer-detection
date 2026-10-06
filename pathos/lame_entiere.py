@@ -15,7 +15,7 @@ de la lame a servi a l'entrainement.
 
 Architecture : ABMIL a attention porte (Ilse et al., ICML 2018) sur des representations
 UNI gelees de dimension 1024. Chiffres verifies : AUC test 0,9954 +/- 0,0039 sur cinq
-plis, 129 lames de test sur 130 — la lame `test_049` est un doublon signale par les
+plis, 129 lames de test sur 130 : la lame `test_049` est un doublon signale par les
 organisateurs de CAMELYON16 eux-memes, et absente du jeu de representations.
 
 La dependance a UNI, dite franchement

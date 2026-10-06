@@ -176,7 +176,7 @@ LIMITES = [
 
 # Un ecart-type de 0,0142 ne dit rien a un praticien. Une phrase, si. Le principe est
 # repris de nuclei.io (etude de lecture de Stanford), qui remplace ses seuils numeriques
-# par un vocabulaire — « I swear », « Very confident », « Likely » — et montre sous
+# par un vocabulaire (« I swear », « Very confident », « Likely ») et montre sous
 # chaque etiquette les objets concernes.
 #
 # Les bornes ne sont pas inventees : 0,05 et 0,95 sont celles hors desquelles ce modele
@@ -449,7 +449,7 @@ def _categorie(cote_px, microns_par_pixel):
     C'est la seule traduction qui interesse un pathologiste : les seuils 0,2 mm et 2 mm
     decident du stade pN et de la conduite a tenir. Un score de probabilite ne dit rien.
 
-    Sans echelle physique connue, on ne peut pas conclure — et on le dit plutot que
+    Sans echelle physique connue, on ne peut pas conclure, et on le dit plutot que
     d'inventer une correspondance.
     """
     if not microns_par_pixel:
@@ -481,7 +481,7 @@ def _regrouper(predictions, tuiles, source, seuil=0.5):
     # Le voisinage se mesure au PAS d'echantillonnage, pas au cote de la tuile. Avec un
     # pas de 192 pour un cote de 96, deux tuiles voisines ne se touchent jamais : tester
     # l'adjacence a `cote` produirait autant de regions que de tuiles, et la liste
-    # deviendrait illisible — ce qui s'est effectivement produit.
+    # deviendrait illisible : ce qui s'est effectivement produit.
     xs = sorted({t.x for t in tuiles})
     ecarts = [b - a for a, b in zip(xs, xs[1:]) if b > a]
     pas = min(ecarts) if ecarts else cote
@@ -1008,7 +1008,7 @@ def lire_qr(nom: str, cle: str = 'label'):
 
     Le but n'est pas cosmetique : il est de detecter qu'on a ouvert la lame d'une AUTRE
     patiente. Le resultat est rendu tel quel, sans jamais conclure a la place de
-    l'operateur — les nomenclatures de laboratoire ne coincident pas toujours avec un
+    l'operateur : les nomenclatures de laboratoire ne coincident pas toujours avec un
     nom de fichier, et une alerte souvent fausse finit par etre ignoree.
 
     OpenCV n'est pas une dependance garantie de ce logiciel : le tuilage reimplemente

@@ -32,11 +32,11 @@ with sync_playwright() as p:
     page.screenshot(path=f'{SORTIE}\\01_accueil.png')
 
     constat(page.is_visible('#accueil'), "L'accueil s'affiche")
-    constat(page.inner_text('#accueil-cas').strip() not in ('', '—'),
+    constat(page.inner_text('#accueil-cas').strip() not in ('', '-'),
             "Le nombre de cas est renseigne", page.inner_text('#accueil-cas'))
     constat('parametres' in page.inner_text('#accueil-modele'),
             "L'empreinte du modele est affichee")
-    constat(page.inner_text('#accueil-usage').strip() != '—',
+    constat(page.inner_text('#accueil-usage').strip() != '-',
             "La destination d'usage est affichee")
 
     print('\n=== 2. OUVERTURE DE SESSION ===')
@@ -103,7 +103,7 @@ with sync_playwright() as p:
 
     print('\n=== 7. RESULTATS ===')
     constat(page.is_visible('#bloc-score'), "Le bloc conclusion apparait")
-    constat(page.inner_text('#conclusion-titre').strip() != '—',
+    constat(page.inner_text('#conclusion-titre').strip() != '-',
             "Une conclusion est formulee", page.inner_text('#conclusion-titre'))
     constat(page.is_visible('#bloc-confiance'), "La galerie de confiance apparait")
     groupes = page.query_selector_all('.groupe-confiance')

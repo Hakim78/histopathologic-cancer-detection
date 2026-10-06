@@ -158,7 +158,7 @@ if __name__ == '__main__':
 
     conditions = ['brut', 'vers_ref', f'vers_centre_{args.cible}']
     print('=' * 68)
-    print("DISPERSION ENTRE CENTRES — c'est la grandeur qui compte")
+    print("DISPERSION ENTRE CENTRES : c'est la grandeur qui compte")
     print('=' * 68)
     print(f"{'condition':22s}{'min':>9s}{'max':>9s}{'etendue':>11s}{'ecart-type':>13s}")
     print('-' * 68)

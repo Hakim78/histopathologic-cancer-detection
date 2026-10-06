@@ -1,5 +1,5 @@
 /*
-  Pathos Pro — logique d'interface.
+  Pathos Pro : logique d'interface.
 
   Trois regles y sont implementees comme des contraintes, pas comme des options :
 
@@ -51,7 +51,7 @@ let minuterieRendu = null;
 /* Un canevas dimensionne en pixels CSS est etire par le navigateur sur un ecran a
    forte densite : le tissu apparait flou, et un noyau de 8 micrometres devient une
    tache. La surface de dessin est donc portee a la densite reelle, et toute
-   coordonnee de souris — exprimee en pixels CSS — y est convertie. */
+   coordonnee de souris (exprimee en pixels CSS) y est convertie. */
 const ratioPixel = () => window.devicePixelRatio || 1;
 
 const $ = (id) => document.getElementById(id);
@@ -70,7 +70,7 @@ async function api(chemin, options) {
 
 /* L'accueil est bloquant : aucune lame ne s'ouvre avant que le praticien se soit
    declare. C'est la seule façon d'avoir un journal qui nomme la bonne personne sur un
-   poste partage — jusqu'ici il enregistrait le compte Windows ouvert. */
+   poste partage : jusqu'ici il enregistrait le compte Windows ouvert. */
 /* Ecran de chargement : un message, ou null pour l'effacer. Le fondu est court,
    c'est un chemin frequent. */
 function splash(message) {
@@ -542,8 +542,8 @@ async function chargerRegion() {
 
   /* La requete porte des entiers, la vue des reels. On MEMORISE la geometrie
      effectivement demandee et on dessine l'image a cette place-la, au lieu de
-     l'etirer sur toute la toile en supposant qu'elle coincide. C'est cet ecart —
-     jusqu'a un demi-pixel de lame, soit quatre pixels ecran au grossissement 8 —
+     l'etirer sur toute la toile en supposant qu'elle coincide. C'est cet ecart :
+     jusqu'a un demi-pixel de lame, soit quatre pixels ecran au grossissement 8 :
      qui decalait les carres de la carte de chaleur au zoom. */
   /* La vue peut deborder de la lame d'une demi-fenetre (pour centrer une tuile de
      bord), mais la REQUETE, elle, reste dans la lame : un dossier de tuiles ne sait
@@ -600,7 +600,7 @@ function dessiner() {
 
   if (imageCourante) {
     /* Le lissage reste actif au-dela du 1:1. Couper net donnait des carres durs
-       qui suggerent un damier absent du tissu — ce n'est pas plus honnete qu'un
+       qui suggerent un damier absent du tissu : ce n'est pas plus honnete qu'un
        flou leger, c'est seulement plus trompeur dans l'autre sens. C'est la mention
        portee par la barre d'echelle qui dit la verite sur le grossissement, pas
        l'aspect de l'image. */
@@ -950,7 +950,7 @@ function peuplerIncertitude(analyse) {
 
   /* On dit ce que le chiffre implique pour le praticien, pas seulement sa valeur.
      Et l'on nomme le cas ou le tri deborde : sur des donnees hors domaine, le seuil
-     calibre sur le test verrouille se declenche partout — c'est une alarme utile,
+     calibre sur le test verrouille se declenche partout : c'est une alarme utile,
      pas une panne, mais il faut le dire. */
   const horsDomaine = part > 0.3;
   $('tri-lecture').innerHTML = horsDomaine
@@ -1165,8 +1165,8 @@ async function chercherSimilaires(xLame, yLame) {
 
 /* La mesure d'incertitude devient un geste : les tuiles signalees defilent, les plus
    incertaines d'abord, chacune centree dans la vue avec son explication et ses cas
-   comparables. C'est le protocole mesure sur le test verrouille — relire les 10 %
-   les plus incertains capte 20,2 % des erreurs — transpose en action d'ecran. */
+   comparables. C'est le protocole mesure sur le test verrouille : relire les 10 %
+   les plus incertains capte 20,2 % des erreurs : transpose en action d'ecran. */
 const relecture = { file: [], position: -1 };
 
 function construireRelecture(analyse) {
@@ -1284,7 +1284,7 @@ $('opacite-couches').oninput = (evenement) => {
    journal restent dans le repere de la lame. Faire tourner les donnees invaliderait
    toute la tracabilite. */
 /* Convertit une position ecran en coordonnees de lame, en defaisant la rotation.
-   Sans cela, un clic sur une lame tournee designerait une tuile decalee — et
+   Sans cela, un clic sur une lame tournee designerait une tuile decalee, et
    l'explication porterait sur le mauvais tissu. */
 function ecranVersLame(px, py) {
   let x = px;
@@ -1345,7 +1345,7 @@ function installerCadran() {
 
 /* Les limites sont servies par l'API, jamais ecrites en dur ici : une limite qui vit
    dans le code de rendu finit par diverger du modele qu'elle est censee decrire.
-   Elles sont affichees AVANT toute analyse — une limite lue apres coup n'a rien servi. */
+   Elles sont affichees AVANT toute analyse : une limite lue apres coup n'a rien servi. */
 async function chargerLimites() {
   const { limites } = await api('/api/limites');
   $('liste-limites').innerHTML = limites.map((limite) => `
@@ -1532,7 +1532,7 @@ function peuplerConfiance() {
 
 /* Lecture du code de l'étiquette. Le but n'est pas cosmetique : c'est de detecter
    qu'on a ouvert la lame d'une autre patiente. La concordance est SIGNALEE, jamais
-   tranchee — une alerte souvent fausse finit par etre ignoree. */
+   tranchee : une alerte souvent fausse finit par etre ignoree. */
 async function lireCodeEtiquette() {
   const ligne = $('etiquette-code');
   ligne.hidden = true;

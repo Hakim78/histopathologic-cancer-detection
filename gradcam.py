@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Grad-CAM Analysis
+Histopathologic Cancer Detection: Grad-CAM Analysis
 Author: Hakim DJAALAL
 
 Usage:

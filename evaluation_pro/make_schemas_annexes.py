@@ -180,7 +180,7 @@ def a61_backbone():
                            edgecolor='#BFBFBF', linewidth=1.0, zorder=0))
     ax.text(5, 37.8, "Détail d'un bloc ConvNeXt", ha='left', va='center',
             fontsize=12, fontweight='bold', color=INK)
-    ax.text(30, 37.8, "— les 3 + 3 + 9 + 3 = 18 blocs suivent ce schéma ; "
+    ax.text(30, 37.8, "les 3 + 3 + 9 + 3 = 18 blocs suivent ce schéma ; "
                       "C = nombre de canaux de l'étage",
             ha='left', va='center', fontsize=10, color=GRIS)
 
@@ -239,7 +239,7 @@ def a61_table():
     de ResNet. Ce tableau accompagne le schema et rend l'architecture
     reproductible, critere explicite d'evaluation d'un memoire."""
     fig, ax = canvas((10.5, 5.6))
-    ax.text(50, 95, 'ConvNeXt-Tiny — spécification détaillée', ha='center',
+    ax.text(50, 95, 'ConvNeXt-Tiny : spécification détaillée', ha='center',
             va='center', fontsize=15, fontweight='bold', color=INK)
     ax.text(50, 89, "Entrée 96 × 96 × 3 ; même convention que la table 9 de "
                     "Liu et al. (2022)",
@@ -247,13 +247,13 @@ def a61_table():
 
     cols = ['Étage', 'Opération', 'Sortie  H × L × C', 'Blocs', 'Pas']
     rows = [
-        ['Entrée', '—', '96 × 96 × 3', '—', '—'],
-        ['Patchification', 'convolution 4 × 4', '24 × 24 × 96', '—', '4'],
+        ['Entrée', '-', '96 × 96 × 3', '-', '-'],
+        ['Patchification', 'convolution 4 × 4', '24 × 24 × 96', '-', '4'],
         ['Étage 1', '3 × bloc ConvNeXt', '24 × 24 × 96', '3', '1'],
         ['Étage 2', 'sous-éch. + 3 × bloc', '12 × 12 × 192', '3', '2'],
         ['Étage 3', 'sous-éch. + 9 × bloc', '6 × 6 × 384', '9', '2'],
         ['Étage 4', 'sous-éch. + 3 × bloc', '3 × 3 × 768', '3', '2'],
-        ['Agrégation', 'moyenne spatiale', '768', '—', '—'],
+        ['Agrégation', 'moyenne spatiale', '768', '-', '-'],
     ]
     xs = [4, 24, 49, 74, 86]
     lg = [20, 25, 25, 12, 10]
@@ -374,7 +374,7 @@ def a62_head():
             "sur le logit,\nau moment du calcul de la perte ou de la prédiction.",
             ha='center', va='center', fontsize=10.5, color=INK, linespacing=1.5)
     ax.text(50, 7.2,
-            "460 801 paramètres   —   raccourci 196 864 · linéaire 1 196 864 · "
+            "460 801 paramètres : raccourci 196 864 · linéaire 1 196 864 · "
             "BatchNorm 1 512 · linéaire 2 65 792 · BatchNorm 2 512 · sortie 257",
             ha='center', va='center', fontsize=10.5, color=GRIS)
 
@@ -399,8 +399,8 @@ ORANGE_APP = ORANGE    # chaud : entraine
 VERT_DATA = VERT       # donnees : tissu en entree, decision en sortie
 
 LEG_MIL = [(VERT_DATA, 'donnée (tissu, décision)'),
-           (BLEU_GEL, 'gelé — aucun paramètre appris'),
-           (ORANGE_APP, 'entraîné — 460 k paramètres')]
+           (BLEU_GEL, 'gelé : aucun paramètre appris'),
+           (ORANGE_APP, 'entraîné : 460 k paramètres')]
 
 
 def _image(ax, chemin, x, y, w, grille=None):
@@ -426,7 +426,7 @@ def _image(ax, chemin, x, y, w, grille=None):
 
 def a51_mil():
     fig, ax = canvas()
-    ax.text(50, 97.2, "Pipeline MIL faiblement supervisé  —  ABMIL sur "
+    ax.text(50, 97.2, "Pipeline MIL faiblement supervisé : ABMIL sur "
                       "représentations UNI (Camelyon16)",
             ha='center', va='center', fontsize=14.5, fontweight='bold', color=INK)
     ax.text(50, 93.6, "Un seul label par lame ; le modèle apprend seul quelles tuiles "
@@ -437,7 +437,7 @@ def a51_mil():
     # ---------------- BANDE 1 : pretraitement et encodage ----------------
     ax.add_patch(Rectangle((2, 52.5), 96, 32, facecolor='#F7F7F7',
                            edgecolor='#C9C9C9', linewidth=1.1, zorder=0))
-    ax.text(4, 81.6, "Étape 1 — Prétraitement et encodage", ha='left', va='center',
+    ax.text(4, 81.6, "Étape 1 : Prétraitement et encodage", ha='left', va='center',
             fontsize=12, fontweight='bold', color=INK)
     ax.text(41, 81.6, "aucun paramètre appris", ha='left', va='center',
             fontsize=10.5, color=BLEU_GEL, fontweight='bold')
@@ -469,7 +469,7 @@ def a51_mil():
     # ---------------- BANDE 2 : agregation et decision ----------------
     ax.add_patch(Rectangle((2, 2.5), 96, 45, facecolor='#FBF6F2',
                            edgecolor='#C9C9C9', linewidth=1.1, zorder=0))
-    ax.text(4, 44.5, "Étape 2 — Agrégation ABMIL et décision", ha='left', va='center',
+    ax.text(4, 44.5, "Étape 2 : Agrégation ABMIL et décision", ha='left', va='center',
             fontsize=12, fontweight='bold', color=INK)
     ax.text(45, 44.5, "460 801 paramètres appris sur 129 lames", ha='left',
             va='center', fontsize=10.5, color='#A8551F', fontweight='bold')
@@ -503,7 +503,7 @@ def a51_mil():
                            edgecolor=ORANGE_APP, linewidth=1.5, zorder=1))
     ax.text(5.5, 23.2, "Détail de l'attention gated", ha='left', va='center',
             fontsize=11, fontweight='bold', color=INK, zorder=5)
-    ax.text(29.5, 23.2, "— une valeur aᵢ par tuile, normalisée sur la lame",
+    ax.text(29.5, 23.2, "une valeur aᵢ par tuile, normalisée sur la lame",
             ha='left', va='center', fontsize=10.5, color=GRIS, zorder=5)
 
     # Les deux branches portent leur dimension en sous-titre : aucune etiquette

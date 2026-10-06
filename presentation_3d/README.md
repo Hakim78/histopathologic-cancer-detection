@@ -1,6 +1,6 @@
-# Schémas 3D pédagogiques — présentation mémoire
+# Schémas 3D pédagogiques : présentation mémoire
 
-Style : schéma technique « sous le capot » (référence NN-SVG / PlotNeuralNet) —
+Style : schéma technique « sous le capot » (référence NN-SVG / PlotNeuralNet) :
 fond blanc, dalles empilées, contours Freestyle, caméra orthographique de niveau,
 vraies tuiles H&E en texture, valeurs d'architecture exactes.
 
@@ -22,10 +22,10 @@ vraies tuiles H&E en texture, valeurs d'architecture exactes.
 
 ## Contenu
 
-- `images/` — les 7 rendus 1920×1080 (ce qu'il faut regarder)
-- `scripts/` — code reproductible : `edu_common.py` (module commun) + `e01…e07`
-- `tex/` — tuiles H&E réelles extraites de `figures/eda/02_sample_images.png`
-- `blend/` — projets Blender de chaque scène (ouvrables pour retouche manuelle)
+- `images/` : les 7 rendus 1920×1080 (ce qu'il faut regarder)
+- `scripts/`, code reproductible : `edu_common.py` (module commun) + `e01…e07`
+- `tex/` : tuiles H&E réelles extraites de `figures/eda/02_sample_images.png`
+- `blend/` : projets Blender de chaque scène (ouvrables pour retouche manuelle)
 
 ## Régénérer une image
 
@@ -51,9 +51,9 @@ MIL ABMIL + UNI : AUC 0.9954 ± 0.0039 (5 plis, 129/130 lames).
 Inspiré du slider HistoPLUS d'Owkin : même champ de vision, curseur qui balaie entre
 le **tissu H&E brut** et la **carte d'attention du modèle**, sur la lame réelle `test_064`.
 
-- `slider_test_064.gif` — animation (curseur qui balaie)
-- `slider_test_064.html` — version interactive (glisser à la souris ou au doigt)
-- `make_slider.py` — script de génération
+- `slider_test_064.gif` : animation (curseur qui balaie)
+- `slider_test_064.html` : version interactive (glisser à la souris ou au doigt)
+- `make_slider.py` : script de génération
 
 **Limite constatée, à connaître avant de l'utiliser en soutenance :** l'effet visuel est
 faible, et c'est *scientifiquement* normal. Le slider d'Owkin impressionne parce qu'il classe

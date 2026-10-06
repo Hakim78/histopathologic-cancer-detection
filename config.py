@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Configuration
+Histopathologic Cancer Detection: Configuration
 Author: Hakim DJAALAL
 """
 

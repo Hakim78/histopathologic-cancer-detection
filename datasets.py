@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Datasets & Transforms
+Histopathologic Cancer Detection: Datasets & Transforms
 Author: Hakim DJAALAL
 """
 

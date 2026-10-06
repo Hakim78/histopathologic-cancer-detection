@@ -1,9 +1,9 @@
 /*
-  Pathos Pro — feuille de style.
+  Pathos Pro : feuille de style.
 
   Proportions mesurees sur les visionneuses reelles : la zone image ne descend jamais
   sous 74 % chez QuPath (74,2 %), ASAP (75,0 %) et HistomicsUI (80,9 %). Ici l'image
-  fait 56 %, parce que le panneau droit porte la decision — qui n'existe dans aucun de
+  fait 56 %, parce que le panneau droit porte la decision : qui n'existe dans aucun de
   ces trois outils.
 
   Hierarchie : dans un ecran ou tout est chiffre, la lisibilite ne vient pas de la

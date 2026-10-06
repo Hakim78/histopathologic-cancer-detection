@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Pathos Pro — architecture en trente secondes</title>
+<title>Pathos Pro : architecture en trente secondes</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; background: #06070B; }
@@ -11,7 +11,7 @@
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script>
-/* Pathos Pro — architecture en trente secondes.
+/* Pathos Pro : architecture en trente secondes.
    Toute l'image est une fonction pure du temps : renderAt(t) dessine l'instant t, sans état.
    Ouvert dans un navigateur, le film tourne en boucle ; rendre.py appelle renderAt image par image. */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');

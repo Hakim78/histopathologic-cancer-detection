@@ -1,4 +1,4 @@
-"""Copilote sourcé de Pathos Pro — prototype (usage 1 : expliquer le journal).
+"""Copilote sourcé de Pathos Pro, prototype (usage 1 : expliquer le journal).
 
 Principe : le modèle de langage ne sait rien. Il reçoit une FICHE DE FAITS numérotés, tirés du
 journal d'audit du logiciel et de référentiels sourcés, et il doit répondre en citant ces

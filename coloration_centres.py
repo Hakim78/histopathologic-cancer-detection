@@ -9,7 +9,7 @@ coloration, il apprend a l'ignorer.
 
 Ce que ce module apporte ici. CAMELYON17 provient de cinq centres hospitaliers, chacun
 avec son protocole de coloration. Plutot que d'emprunter les cinquante matrices de MIDOG
-— majoritairement veterinaires, cinq des sept tumeurs y sont canines — on estime les
+(majoritairement veterinaires, cinq des sept tumeurs y sont canines) on estime les
 notres sur le tissu qui nous concerne : du ganglion lymphatique humain.
 
 Contrainte de methode. La coloration est une propriete de la LAME, pas de la tuile :
@@ -97,7 +97,7 @@ def signatures(dossier_tuiles, seulement_negatives=True):
             print(f"  centre {centre} : {len(fichiers):4d} tuiles, "
                   f"{len(lames_par_centre[centre])} lame(s), ratio H:E {ratio:.4f}")
         except (coloration.ReferenceInstable, np.linalg.LinAlgError) as erreur:
-            print(f"  centre {centre} : ECHEC — {erreur}")
+            print(f"  centre {centre} : ECHEC, {erreur}")
             resultats[centre] = {'echec': str(erreur), 'tuiles': len(fichiers)}
     return resultats
 

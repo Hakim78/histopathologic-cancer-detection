@@ -109,7 +109,7 @@ def maquette(d):
         <ul style="color:{d["texte"]}">
           <li style="background:{d["bloc"]}">P1 \u00b7 H&E <span style="color:{d["succes"]}">\u2713</span></li>
           <li style="background:{d["accent"]}1a;box-shadow:inset 2.5px 0 0 {d["accent"]}">P1 \u00b7 HER2</li>
-          <li>P2 \u00b7 ER <span style="color:{d["second"]}">\u2014</span></li>
+          <li>P2 \u00b7 ER <span style="color:{d["second"]}">-</span></li>
           <li>lame_native.tif</li>
         </ul>
         <h4 style="color:{d["second"]};margin-top:12px">LIMITES D\u00c9CLAR\u00c9ES</h4>
@@ -122,7 +122,7 @@ def maquette(d):
       <div class="vue" style="background:#0a0a0c">
         <img alt="lame de d\u00e9monstration" src="data:image/jpeg;base64,{B64}">
         <div class="alerte" style="background:{d["alerte"]}e6;color:#fff">Balayage en deux passes : 11 % des tuiles \u00e9vit\u00e9es, parce que 43 % des tuiles de rep\u00e9rage ont \u00e9t\u00e9 signal\u00e9es.</div>
-        <div class="echelle" style="background:#000a;color:#fff">\u2014\u2014 84 \u00b5m</div>
+        <div class="echelle" style="background:#000a;color:#fff">\u2500\u2500 84 \u00b5m</div>
         <div class="zooms">
           <b style="background:#000a;color:#fff">1\u00d7</b><b style="background:#000a;color:#fff">2\u00d7</b>
           <b style="background:{d["accent"]};color:{d["accent_txt"]}">4\u00d7</b>

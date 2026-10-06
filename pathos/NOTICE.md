@@ -1,4 +1,4 @@
-# Pathos Pro — Notice d'utilisation
+# Pathos Pro : Notice d'utilisation
 
 **Version 0.1.0** · Document du 7 août 2026 · Hakim Djaalal
 
@@ -269,14 +269,14 @@ de lame et les signale à l'opérateur. Il ne les recopie dans aucun export.
 
 Trois registres séparés, dans une base locale.
 
-**La proposition du modèle** — horodatée, avec l'empreinte du modèle, l'empreinte du
+**La proposition du modèle** : horodatée, avec l'empreinte du modèle, l'empreinte du
 profil, la version du logiciel et les paramètres d'analyse.
 
-**La décision du praticien** — dans une table distincte, avec son identité déclarée,
+**La décision du praticien** : dans une table distincte, avec son identité déclarée,
 son issue et son commentaire. La séparation est délibérée : on ne doit jamais pouvoir
 confondre ce que la machine a proposé et ce que le médecin a décidé.
 
-**Les annotations** — chaque marque porte son auteur et son horodatage. Un retrait
+**Les annotations** : chaque marque porte son auteur et son horodatage. Un retrait
 n'efface rien : il est daté et signé. Dans un registre destiné à l'audit, pouvoir
 faire disparaître une trace est précisément ce qu'il ne faut pas pouvoir faire.
 
@@ -286,7 +286,7 @@ faire disparaître une trace est précisément ce qu'il ne faut pas pouvoir fair
 
 Un profil local décrit le site : laboratoire, scanner, coloration de routine.
 
-**Sont calibrables** — ce qui décrit le matériel : seuil de netteté, proportion de
+**Sont calibrables**, ce qui décrit le matériel : seuil de netteté, proportion de
 tissu minimale, couverture minimale d'une lame, seuil de repérage. Chacun porte des
 bornes hors desquelles le comportement du système n'a jamais été observé.
 
@@ -294,7 +294,7 @@ Le seuil de netteté **doit être réétalonné pour chaque scanner**. La litté
 donne des taux de flou de 0 à 30,1 % selon les appareils : un seuil hérité d'un autre
 scanner signale n'importe quoi.
 
-**Ne sont pas modifiables** — le seuil de décision, le seuil d'incertitude, la bande
+**Ne sont pas modifiables** : le seuil de décision, le seuil d'incertitude, la bande
 de mesure et le diamètre garanti. Ce sont les valeurs auxquelles les performances de
 la section 6 ont été mesurées. Un logiciel qui laisserait régler son seuil de
 décision dans un écran de préférences transformerait chaque laboratoire en

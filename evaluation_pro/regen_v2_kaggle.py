@@ -347,7 +347,7 @@ def main():
         axs[1, j].imshow(overlay(img, cam)); axs[1, j].set_title(f'P={pr:.3f}', color=GREEN,
                                                                 fontsize=10, fontweight='bold')
         axs[1, j].axis('off')
-    fig.suptitle('Grad-CAM (poids v2) — cancer (haut) vs sain (bas), test verrouillé',
+    fig.suptitle('Grad-CAM (poids v2) : cancer (haut) vs sain (bas), test verrouillé',
                  fontweight='bold', fontsize=15)
     plt.tight_layout()
     # tight_layout ne tient pas compte des titres sur des axes en axis('off') :
@@ -467,7 +467,7 @@ def main():
         axs[1, j].imshow(overlay(img, cam)); axs[1, j].axis('off')
         axs[1, j].set_title(f'FN : P={pr:.3f}\nratio={center_ratio(cam):.2f}',
                             color=ORANGE, fontsize=10, fontweight='bold')
-    fig.suptitle('Grad-CAM des erreurs (poids v2) — faux positifs (haut), faux négatifs (bas)',
+    fig.suptitle('Grad-CAM des erreurs (poids v2) : faux positifs (haut), faux négatifs (bas)',
                  fontweight='bold', fontsize=15)
     plt.tight_layout()
     fig.subplots_adjust(hspace=0.26)
@@ -491,7 +491,7 @@ def main():
     # NE PAS ecrire que ce sont les memes patches que la figure FAISS : celle-ci
     # tire ses requetes d'un echantillon equilibre distinct (500 par classe), les
     # patches ne coincident pas.
-    fig.suptitle('Trois cas types (poids v2) — cancer sûr, sain sûr, cas ambigu',
+    fig.suptitle('Trois cas types (poids v2) : cancer sûr, sain sûr, cas ambigu',
                  fontweight='bold', fontsize=14)
     plt.tight_layout()
     fig.subplots_adjust(hspace=0.16)
@@ -629,7 +629,7 @@ def main():
     ax.set_xlabel('Part des patches relus par un pathologiste (%)')
     ax.set_ylabel('Part des erreurs du modèle captées (%)')
     n_fmt2 = f'{n_tot:,}'.replace(',', ' ')
-    ax.set_title(f'Tri par incertitude — {n_err} erreurs sur {n_fmt2} patches '
+    ax.set_title(f'Tri par incertitude : {n_err} erreurs sur {n_fmt2} patches '
                  f'({MC_PASSES} passes)')
     ax.set_xlim(0, 100); ax.set_ylim(0, 101); ax.legend(loc='lower right', fontsize=10.5)
     plt.tight_layout()
@@ -678,7 +678,7 @@ def main():
     # Titre volontairement descriptif : la courbe n'a PAS un maximum au seuil, elle
     # forme un double pic (vers 0,2 et 0,85) avec un creux a 0,5. Ce sont les ERREURS
     # qui se concentrent au centre, pas l'incertitude maximale.
-    ax.set_title('Incertitude selon la probabilité prédite — '
+    ax.set_title('Incertitude selon la probabilité prédite : '
                  'les erreurs se concentrent près du seuil')
     ax.legend(loc='upper right', fontsize=10, markerscale=2)
     ax.text(0.5, -0.155,
@@ -712,7 +712,7 @@ def main():
                             fontsize=10, fontweight='bold')
         if j == 0:
             axs[1, j].set_ylabel('Nombre de passes', fontsize=9)
-    fig.suptitle(f'Monte Carlo Dropout — {MC_PASSES} passes sur un même patch '
+    fig.suptitle(f'Monte Carlo Dropout : {MC_PASSES} passes sur un même patch '
                  '(3 cas confiants à gauche, 3 cas ambigus à droite)',
                  fontweight='bold', fontsize=14)
     plt.tight_layout()
@@ -811,12 +811,12 @@ def main():
             for s in a.spines.values():
                 s.set_edgecolor(RED if base_lab[bi] == 1 else GREEN); s.set_linewidth(4)
             a.set_xticks([]); a.set_yticks([])
-            a.set_title(f'voisin {j + 1} — cos {sims[qi, j]:.2f}\n'
+            a.set_title(f'voisin {j + 1}, cos {sims[qi, j]:.2f}\n'
                         f'{"cancer" if base_lab[bi] == 1 else "sain"}'
                         f'{"" if juste else "  (≠ requête)"}',
                         fontsize=10, fontweight='bold',
                         color=(RED if base_lab[bi] == 1 else GREEN))
-    fig.suptitle('Recherche par similarité — requête (à gauche) et ses 5 plus proches '
+    fig.suptitle('Recherche par similarité : requête (à gauche) et ses 5 plus proches '
                  'voisins (cosinus, embeddings ConvNeXt 768-d)',
                  fontweight='bold', fontsize=15)
     plt.tight_layout()

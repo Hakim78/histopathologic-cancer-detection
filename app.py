@@ -1,5 +1,5 @@
 """
-Pathos Pro — Module 1 : Analyse d'image (aide au diagnostic)
+Pathos Pro, Module 1 : Analyse d'image (aide au diagnostic)
 ============================================================
 Application d'inference REELLE branchee sur le modele ConvNeXt-Tiny
 (repo HuggingFace : hakim78/Cancer_pathos).
@@ -211,7 +211,7 @@ def analyse(image, use_tta):
 
     # Panneau d'aide a la decision
     md = []
-    md.append(f"## {'🔴' if prob >= 0.5 else '🟢'} {label} — {confidence*100:.1f} % de confiance")
+    md.append(f"## {'🔴' if prob >= 0.5 else '🟢'} {label}, {confidence*100:.1f} % de confiance")
     md.append("")
     md.append(f"| Indicateur | Valeur |")
     md.append(f"|---|---|")
@@ -222,7 +222,7 @@ def analyse(image, use_tta):
     md.append(f"| Calibration du modele (Brier, test verrouille) | 0.0172 |")
     md.append("")
     if uncertain:
-        md.append("> ⚠️ **Cas incertain — relecture humaine requise.** "
+        md.append("> ⚠️ **Cas incertain : relecture humaine requise.** "
                   "Conformement au principe de responsabilite clinique, ce cas est **route vers le pathologiste** "
                   "(confiance moderee ou incertitude elevee). L'IA ne tranche pas seule.")
     else:
@@ -245,24 +245,24 @@ CSS = """
 footer{visibility:hidden}
 """
 
-with gr.Blocks(css=CSS, title="Pathos Pro — Module 1", theme=gr.themes.Soft()) as demo:
+with gr.Blocks(css=CSS, title="Pathos Pro, Module 1", theme=gr.themes.Soft()) as demo:
     gr.Markdown("# Pathos Pro <span style='font-size:14px;background:#111;color:#fff;padding:2px 7px;border-radius:5px;'>PRO</span>", elem_id="title")
     gr.HTML("<div id='bar'></div>")
     gr.Markdown(
-        "**Module 1 — Analyse d'image · aide au diagnostic histopathologique du cancer du sein.** "
+        "**Module 1 : Analyse d'image · aide au diagnostic histopathologique du cancer du sein.** "
         "Detection de metastase ganglionnaire (ConvNeXt-Tiny, AUC 0.9979 sur test verrouille, "
         "IC 95 % 0.9975-0.9982, n = 33 004) avec Grad-CAM, TTA et incertitude MC Dropout. "
-        "_Outil d'aide a la decision, non autonome — le pathologiste valide et signe._"
+        "_Outil d'aide a la decision, non autonome : le pathologiste valide et signe._"
     )
 
     with gr.Row():
         with gr.Column(scale=1):
             inp = gr.Image(label="Patch histologique (96×96, PatchCamelyon)", type="numpy", height=260)
-            tta = gr.Checkbox(label="Test-Time Augmentation (×5) — plus stable, plus lent", value=True)
+            tta = gr.Checkbox(label="Test-Time Augmentation (×5) : plus stable, plus lent", value=True)
             btn = gr.Button("Analyser", variant="primary")
             gr.Markdown("<small>Le modele est telecharge depuis HuggingFace au premier lancement.</small>")
         with gr.Column(scale=1):
-            out_img = gr.Image(label="Grad-CAM — zones d'attention (centre 32×32 en jaune)", height=260)
+            out_img = gr.Image(label="Grad-CAM : zones d'attention (centre 32×32 en jaune)", height=260)
             out_label = gr.Label(label="Prediction", num_top_classes=2)
 
     out_md = gr.Markdown()
@@ -274,7 +274,7 @@ with gr.Blocks(css=CSS, title="Pathos Pro — Module 1", theme=gr.themes.Soft())
         "---\n"
         "**Limites** : entraine/valide sur PatchCamelyon (2 CHU neerlandais). Une validation externe multicentrique "
         "et une normalisation de coloration inter-laboratoires sont requises avant tout usage clinique. "
-        "Prototype de recherche — non certifie MDR 2017/745."
+        "Prototype de recherche : non certifie MDR 2017/745."
     )
 
 if __name__ == "__main__":

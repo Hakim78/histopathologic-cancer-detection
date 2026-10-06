@@ -1,6 +1,6 @@
 """
 Test de significativite du gain TTA x5 vs forward simple, sur le TEST VERROUILLE.
-Reutilise results/test_predictions.npz (y, p_tta, p_plain) — pas de GPU, pas de donnees.
+Reutilise results/test_predictions.npz (y, p_tta, p_plain) : pas de GPU, pas de donnees.
 
 - Bootstrap APPARIE (meme reechantillon pour les 2 modeles) sur la DIFFERENCE de chaque
   metrique -> IC 95% de la difference + p-value bootstrap bilaterale.

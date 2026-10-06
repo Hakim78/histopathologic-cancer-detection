@@ -13,13 +13,13 @@ tags:
 pipeline_tag: image-classification
 ---
 
-# Cancer_pathos — Histopathologic Cancer Detection (ConvNeXt-Tiny)
+# Cancer_pathos: Histopathologic Cancer Detection (ConvNeXt-Tiny)
 
 Binary classification of **metastatic cancer in 96×96 histopathologic tissue patches**
 (PatchCamelyon / Kaggle *Histopathologic Cancer Detection*). Backbone **ConvNeXt-Tiny**
 + a custom **residual classification head** (1 logit, sigmoid).
 
-> ⚠️ **Research Use Only (RUO)** — this is **not** a certified medical device and must **not** be used for clinical diagnosis.
+> ⚠️ **Research Use Only (RUO)**: this is **not** a certified medical device and must **not** be used for clinical diagnosis.
 
 🔗 **Code & full report:** https://github.com/Hakim78/histopathologic-cancer-detection
 🤗 **Interactive demo:** https://huggingface.co/spaces/hakim78/Cancer_pathos_demo
@@ -30,18 +30,18 @@ Binary classification of **metastatic cancer in 96×96 histopathologic tissue pa
 
 | File | Training data | Role | Headline metric |
 |------|---------------|------|-----------------|
-| `models/best_model_epoch50_auc0.9980.pth` | ~95 % of labels, 50 epochs | **v1 — deployed in the demo** | Validation AUC **0.9983** (TTA ×5) |
-| `models/final_model_v2_locked.pth` | 70 % train, early-stopped on val | **v2 — rigorous evaluation** | Locked-test AUC **0.9979** (TTA ×5) |
+| `models/best_model_epoch50_auc0.9980.pth` | ~95 % of labels, 50 epochs | **v1, deployed in the demo** | Validation AUC **0.9983** (TTA ×5) |
+| `models/final_model_v2_locked.pth` | 70 % train, early-stopped on val | **v2, rigorous evaluation** | Locked-test AUC **0.9979** (TTA ×5) |
 
 - **v1** maximizes performance (more data, longer training) and powers the live demo.
-- **v2** was trained under a stricter protocol — a 3-way split with a **strictly locked test set** + 5-fold cross-validation — to report a **defensible, independent** test metric.
+- **v2** was trained under a stricter protocol (a 3-way split with a **strictly locked test set** + 5-fold cross-validation) to report a **defensible, independent** test metric.
 
 ---
 
-## 📊 Results (v2 — rigorous protocol)
+## 📊 Results (v2: rigorous protocol)
 
 70 / 15 / 15 stratified split (seed 42). The 15 % **test set (33,004 patches) is locked**:
-never used for training, model selection or hyperparameters — opened once for the final metrics.
+never used for training, model selection or hyperparameters: opened once for the final metrics.
 Robustness first estimated by 5-fold cross-validation on train+val.
 
 | Metric | 5-fold CV (mean ± σ) | Locked test (TTA ×5) |
@@ -63,7 +63,7 @@ Full metrics in [`results_v2/`](results_v2).
 ## 🏗 Architecture & training
 
 - **Backbone:** `timm` `convnext_tiny` (ImageNet-pretrained, `num_classes=0`, `drop_rate=0.3`) → 768-d features.
-- **Head:** Residual MLP — `Linear(768→256) → BN → GELU → Dropout → Linear(256→256) → BN → (+ shortcut) → GELU → Dropout → Linear(256→1)`.
+- **Head:** Residual MLP, `Linear(768→256) → BN → GELU → Dropout → Linear(256→256) → BN → (+ shortcut) → GELU → Dropout → Linear(256→1)`.
 - **Loss:** Focal Loss (α = 0.25, γ = 2.0). **Optimizer:** AdamW (lr 1e-4, wd 1e-5). **Scheduler:** CosineAnnealingLR. **AMP** enabled. **Seed:** 42.
 - **Input:** RGB 96×96, ImageNet normalization (mean `[0.485, 0.456, 0.406]`, std `[0.229, 0.224, 0.225]`).
 
@@ -99,11 +99,11 @@ class CancerClassifier(nn.Module):
 
 model = CancerClassifier()
 
-# v2 (rigorous) — raw state_dict:
+# v2 (rigorous), raw state_dict:
 path = hf_hub_download("hakim78/Cancer_pathos", "models/final_model_v2_locked.pth")
 model.load_state_dict(torch.load(path, map_location="cpu"))
 
-# v1 (deployed) — checkpoint dict:
+# v1 (deployed), checkpoint dict:
 # path = hf_hub_download("hakim78/Cancer_pathos", "models/best_model_epoch50_auc0.9980.pth")
 # model.load_state_dict(torch.load(path, map_location="cpu")["model_state_dict"])
 
@@ -124,4 +124,4 @@ Prediction = `torch.sigmoid(model(x))` (probability of cancer; threshold 0.5). F
 
 ## 👤 Author
 
-**Hakim Djaalal** — Master's in Big Data & AI. License: MIT (Research Use Only).
+**Hakim Djaalal**: Master's in Big Data & AI. License: MIT (Research Use Only).

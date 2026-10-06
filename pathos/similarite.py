@@ -8,14 +8,14 @@ humaine exigee par le reglement europeen.
 Pourquoi elle est differente des deux autres
 --------------------------------------------
 Grad-CAM dit OU le modele a regarde. Le Monte Carlo dit S'IL hesite. La similarite dit
-A QUOI le cas ressemble — et c'est le seul des trois qui parle le langage du praticien,
+A QUOI le cas ressemble, et c'est le seul des trois qui parle le langage du praticien,
 qui raisonne par comparaison a des cas connus. Un pathologiste ne demande pas « quelle
 est la probabilite », il demande « qu'est-ce que ca me rappelle ».
 
 Ce que les voisins portent, et ce qu'ils ne portent pas
 ------------------------------------------------------
 Un voisin peut porter deux choses tres differentes : une PREDICTION du modele, ou un
-VERDICT humain issu du journal. La confondre serait grave — une prediction voisine ne
+VERDICT humain issu du journal. La confondre serait grave : une prediction voisine ne
 valide rien, elle ne fait que montrer que le modele traite les deux cas pareil. Chaque
 voisin declare donc sa provenance, et l'interface doit la rendre visible.
 
@@ -171,8 +171,8 @@ def construire_depuis_lame(modele, source, tuiles, predictions, lame_nom,
     """Construit une base de reference a partir d'une lame deja analysee.
 
     Les etiquettes portees sont des PREDICTIONS, pas des verdicts : la base dit ce que
-    le modele a conclu ailleurs, pas ce qu'un pathologiste a valide. C'est utile — cela
-    montre la coherence interne du modele — mais cela ne constitue pas une preuve.
+    le modele a conclu ailleurs, pas ce qu'un pathologiste a valide. C'est utile : cela
+    montre la coherence interne du modele, mais cela ne constitue pas une preuve.
     """
     generateur = np.random.default_rng(graine)
     choix = generateur.choice(len(tuiles), size=min(maximum, len(tuiles)), replace=False)
@@ -199,7 +199,7 @@ def resumer_voisins(voisins):
 
     `concordance` est la proportion de voisins portant la meme etiquette que la
     majorite. Elle ne dit pas que la prediction est juste : elle dit si le modele
-    traite ce cas comme il traite ses semblables. Un cas isole — concordance faible —
+    traite ce cas comme il traite ses semblables. Un cas isole (concordance faible)
     merite un regard, meme si le score est confiant.
     """
     if not voisins:

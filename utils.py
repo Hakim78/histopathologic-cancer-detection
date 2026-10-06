@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Utilities
+Histopathologic Cancer Detection: Utilities
 Author: Hakim DJAALAL
 """
 

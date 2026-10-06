@@ -162,7 +162,7 @@ ax.set_xlabel('Époque'); ax.set_ylabel('Perte (focal loss)')
 ax.set_title('Perte par époque')
 ax.set_xticks(np.arange(2, 21, 2)); ax.legend(loc='upper right', fontsize=9.5)
 
-fig.suptitle('Modèle final v2 (test verrouillé) — 20 époques, arrêt sur AUC de validation',
+fig.suptitle('Modèle final v2 (test verrouillé) : 20 époques, arrêt sur AUC de validation',
              fontweight='bold', fontsize=13.5)
 plt.tight_layout()
 plt.savefig(os.path.join(FIG, '09_learning_curves_final.png'), bbox_inches='tight')
@@ -177,7 +177,7 @@ ax.plot(ep, gap, color=TEAL, lw=2.2, marker='o', ms=4.5)
 ax.fill_between(ep, 0, gap, color=TEAL, alpha=0.18)
 ax.set_xlabel('Époque'); ax.set_ylabel('AUC validation − AUC entraînement')
 ax.set_xticks(np.arange(2, 21, 2))
-ax.set_title('Écart de généralisation — modèle final v2')
+ax.set_title('Écart de généralisation : modèle final v2')
 ax.annotate(f'époque 1 : +{gap[0]:.4f}', xy=(ep[0], gap[0]), xytext=(14, 4),
             textcoords='offset points', fontsize=9.5)
 ax.annotate(f'époque 20 : +{gap[-1]:.4f}', xy=(ep[-1], gap[-1]), xytext=(-8, 14),
@@ -238,7 +238,7 @@ ax2.set_title('Stratification préservée dans les trois sous-ensembles')
 ax2.legend(loc='lower right')
 ax2.grid(axis='x', alpha=0)
 
-fig.suptitle('Protocole v2 — le test est verrouillé et ouvert une seule fois',
+fig.suptitle('Protocole v2 : le test est verrouillé et ouvert une seule fois',
              fontweight='bold', fontsize=13.5)
 plt.tight_layout()
 plt.savefig(os.path.join(FIG, '11_data_split_70_15_15.png'), bbox_inches='tight')

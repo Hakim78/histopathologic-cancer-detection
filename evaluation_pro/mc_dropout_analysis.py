@@ -1,5 +1,5 @@
 """
-Monte Carlo Dropout — quantification d'incertitude sur le modele FINAL v2
+Monte Carlo Dropout: quantification d'incertitude sur le modele FINAL v2
 (re-split 70/15/15, test verrouille). A lancer sur Kaggle (GPU T4) avec le
 dataset histopathologic-cancer-detection en input.
 
@@ -146,7 +146,7 @@ pred = (mean > 0.5).astype(int); correct = (pred == y)
 print(f"    Accuracy (proba moyenne MC) = {correct.mean():.4f} | erreurs = {(~correct).sum()}")
 
 # --------------------------- ETAPE B ------------------------------
-print("\n========== ETAPE B — ANALYSE ==========")
+print("\n========== ETAPE B: ANALYSE ==========")
 # B1 : incertitude corrects vs erreurs
 sc, se = std[correct], std[~correct]
 U, p_mw = mannwhitneyu(se, sc, alternative='greater')

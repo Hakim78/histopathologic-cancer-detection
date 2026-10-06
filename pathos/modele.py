@@ -69,7 +69,7 @@ def charger(chemin=None, appareil='cpu', dropout=0.3, verifier=True):
     """Construit le modele et y charge les poids v2.
 
     Le backbone est cree SANS poids ImageNet : ils seraient integralement ecrases par le
-    checkpoint, et leur telechargement ferait echouer un demarrage hors ligne — ce que la
+    checkpoint, et leur telechargement ferait echouer un demarrage hors ligne : ce que la
     demonstration devant jury ne peut pas se permettre.
 
     Retourne (modele en mode eval, informations).

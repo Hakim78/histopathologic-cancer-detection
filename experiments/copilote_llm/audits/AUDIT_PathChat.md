@@ -1,4 +1,4 @@
-# Audit PathChat (Mahmood Lab) — architecture et conception, pour ne pas réinventer la roue
+# Audit PathChat (Mahmood Lab) : architecture et conception, pour ne pas réinventer la roue
 
 Rédigé le 4 octobre 2026. Sources : Lu et al., « A multimodal generative AI copilot for human
 pathology », arXiv 2312.07814 (texte intégral lu, 47 pages, version préprint) et Nature 634

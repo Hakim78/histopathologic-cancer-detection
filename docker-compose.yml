@@ -1,4 +1,4 @@
-# Pathos Pro — deploiement sur un poste de laboratoire.
+# Pathos Pro : deploiement sur un poste de laboratoire.
 #
 #   docker compose up -d
 #   http://127.0.0.1:8000

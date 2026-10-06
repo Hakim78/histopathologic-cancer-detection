@@ -1,8 +1,8 @@
-# Veille technique — Intégration Pathos Pro aux écosystèmes Hamamatsu, Roche Ventana, Philips
-## 14 septembre 2026 — Requête distincte, hors cycle de veille concurrentielle habituel
+# Veille technique : Intégration Pathos Pro aux écosystèmes Hamamatsu, Roche Ventana, Philips
+## 14 septembre 2026 : Requête distincte, hors cycle de veille concurrentielle habituel
 
 Cette note répond à une question technique posée par Hakim Djaalal, distincte du suivi concurrentiel
-périodique (dernière note générale : `veille/2026-08-26.md`, qui traite d'un sujet différent —
+périodique (dernière note générale : `veille/2026-08-26.md`, qui traite d'un sujet différent :
 faisabilité d'évaluation CTI sur CAMELYON17). Aucune note antérieure dans `veille/` ne traite
 l'intégration aux scanners de laboratoire ; c'est un premier état des lieux, pas un suivi.
 
@@ -13,19 +13,19 @@ GitHub/GitLab officiels des bibliothèques citées. Chaque affirmation porte sa 
 
 ## Conclusion en trois lignes
 
-**Hamamatsu** : la voie la plus simple et gratuite existe déjà dans Pathos Pro — OpenSlide lit le
+**Hamamatsu** : la voie la plus simple et gratuite existe déjà dans Pathos Pro, OpenSlide lit le
 NDPI nativement (bibliothèque libre, `pip install openslide-bin openslide-python`, déjà en place
 dans `pathos/lame.py`). Ce qui exige un accord commercial : NDP.serve3 (serveur web propriétaire,
 vendu par niveaux) et NDP.toolkit (accès développeur non documenté publiquement, sur contact
 commercial).
 
-**Roche Ventana** : voie la plus simple — OpenSlide lit BIF/TIF nativement (backend `ventana`), et
+**Roche Ventana** : voie la plus simple, OpenSlide lit BIF/TIF nativement (backend `ventana`), et
 les scanners DP 200 / DP 600 exportent aussi en DICOM en sortie standard, lisible par `wsidicom`
 sans dépendre d'OpenSlide. Ce qui exige un accord commercial : toute intégration algorithmique
 *dans* navify Digital Pathology / uPath passe par le programme de partenariat « Open Environment »
 (formulaire de candidature, conditions commerciales non publiées).
 
-**Philips** : voie la plus simple — demander au laboratoire l'export DICOM depuis IntelliSite
+**Philips** : voie la plus simple, demander au laboratoire l'export DICOM depuis IntelliSite
 (IMS), qui convertit l'iSyntax natif en DICOM JPEG2000 sans perte ; lecture ensuite via `wsidicom`.
 Le format Philips TIFF est lu nativement par OpenSlide mais n'est probablement pas le format de
 sortie clinique par défaut du scanner Ultra Fast Scanner. Ce qui exige un accord commercial ou au
@@ -37,10 +37,10 @@ section « non vérifié »).
 
 ## 1. Hamamatsu NanoZoomer
 
-**Format natif : NDPI.** OpenSlide le lit nativement — backend `hamamatsu`, décrit comme
+**Format natif : NDPI.** OpenSlide le lit nativement, backend `hamamatsu`, décrit comme
 « Multi-file JPEG/NGR with proprietary metadata and index file formats », confirmé sur
 [openslide.org/formats/](https://openslide.org/formats/) (consulté le 14/09/2026). La page précise
-explicitement que ce support « is not endorsed by their respective vendors and may be incomplete » —
+explicitement que ce support « is not endorsed by their respective vendors and may be incomplete » :
 Hamamatsu ne garantit pas la lecture par OpenSlide.
 
 **API/SDK officiel.** Pas de « NDP.serve API » gratuite trouvée. Ce qui existe, confirmé sur la page
@@ -50,7 +50,7 @@ la distribution des lames, et « NDP.toolkit », décrit comme « image processi
 split an image file with a lot of information into general format images ». Le PDF officiel
 [SBIS0109E_NDPserve3.pdf](https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/sys/SBIS0109E_NDPserve3.pdf)
 existe et est public, mais son contenu n'a pas pu être extrait aujourd'hui (PDF rendu comme flux
-d'objets non décodable par l'outil disponible) — sa page produit confirme cependant que
+d'objets non décodable par l'outil disponible) : sa page produit confirme cependant que
 « NDP.serve3 » se choisit « from 3 levels to fit your application and budget », ce qui indique un
 produit **payant et à plusieurs niveaux**, pas une API ouverte gratuite. Aucune documentation
 publique de licence ou de tarif pour NDP.toolkit n'a été trouvée : **non documenté publiquement**,
@@ -59,7 +59,7 @@ contact commercial requis d'après le texte de la page.
 **Export DICOM.** La même page officielle indique : « Image file output from NanoZoomer is
 transformed to DICOM format dcm and stored in picture archiving and communication system (PACS) ».
 Confirmé comme capacité, mais les modalités exactes (conversion native embarquée ou logiciel tiers)
-n'ont pas été détaillées dans ce que j'ai pu lire — **à vérifier**.
+n'ont pas été détaillées dans ce que j'ai pu lire : **à vérifier**.
 
 **Implication pour Pathos Pro** : rien à construire. Le NDPI est déjà couvert par
 `EXTENSIONS_LAME` dans `pathos/lame.py` et lu via `openslide.OpenSlide`.
@@ -70,14 +70,14 @@ n'ont pas été détaillées dans ce que j'ai pu lire — **à vérifier**.
 
 **Format natif : BIF (BioImagene Image File), un dialecte BigTIFF.** Confirmé public : Roche publie
 sa spécification, [Roche-Digital-Pathology-BIF-Whitepaper.pdf](https://diagnostics.roche.com/content/dam/diagnostics/Blueprint/en/pdf/rmd/Roche-Digital-Pathology-BIF-Whitepaper.pdf)
-(v1.0, 2020, référencé depuis la page produit). OpenSlide lit BIF/TIF nativement — backend
+(v1.0, 2020, référencé depuis la page produit). OpenSlide lit BIF/TIF nativement : backend
 `ventana`, « Single-file pyramidal tiled BigTIFF, with non-standard metadata and overlaps »
 ([openslide.org/formats/](https://openslide.org/formats/)), avec la même réserve : support non
 garanti par le fabricant.
 
 **Sortie native des scanners, confirmée sur la page produit officielle**
 [diagnostics.roche.com/.../ventana-dp-200-ins-6320.html](https://diagnostics.roche.com/us/en/products/instruments/ventana-dp-200-ins-6320.html)
-(consultée le 14/09/2026) : « Output file formats include BIF, TIF, and DICOM » — « The VENTANA
+(consultée le 14/09/2026) : « Output file formats include BIF, TIF, and DICOM », « The VENTANA
 DP 200 slide scanner is DICOM (Digital Imaging and Communications in Medicine) compatible. The
 scanner provides a standardized output file format for interoperability with PACS servers. » Rien
 n'indique qu'un module supplémentaire soit requis pour cette sortie DICOM ; elle apparaît comme
@@ -94,17 +94,17 @@ commerciales (gratuit ou payant) ne sont **pas publiées** sur cette page.
 **Implication pour Pathos Pro** : lire un export BIF/TIF ou DICOM posé sur un partage réseau est
 réaliste et sans accord commercial. S'intégrer *dans* l'écran de navify/uPath pour y apparaître
 comme un algorithme tiers activable par le pathologiste, en revanche, suppose de devenir partenaire
-« Open Environment » — accord commercial nécessaire.
+« Open Environment » : accord commercial nécessaire.
 
 ---
 
 ## 3. Philips (IntelliSite, iSyntax, IMS)
 
 **Formats natifs : iSyntax (format principal du Philips Ultra Fast Scanner / IntelliSite) et un
-TIFF Philips distinct.** OpenSlide lit le TIFF Philips nativement — backend `philips`, « Single-file
+TIFF Philips distinct.** OpenSlide lit le TIFF Philips nativement : backend `philips`, « Single-file
 pyramidal tiled TIFF or BigTIFF with non-standard metadata »
 ([openslide.org/formats/](https://openslide.org/formats/)). **iSyntax n'apparaît pas dans la liste
-des formats OpenSlide** — confirmé par l'absence de mention sur cette même page, et confirmé
+des formats OpenSlide** : confirmé par l'absence de mention sur cette même page, et confirmé
 indépendamment par l'article évalué par les pairs sur OpenPhi (voir plus bas) : « since iSyntax and
 the SDK are proprietary and closed source, they have thus far not been incorporated into libraries
 such as OpenSlide » ([Bueno & Deniz, *Bioinformatics*, DOI 10.1093/bioinformatics/btab578](https://academic.oup.com/bioinformatics/advance-article/doi/10.1093/bioinformatics/btab578/6343446),
@@ -116,10 +116,10 @@ secondaire/historique.
 - **SDK propriétaire Philips.** Page officielle [philips.co.uk/healthcare/technology/open-platform](https://www.philips.co.uk/healthcare/technology/open-platform)
   (consultée le 14/09/2026) : « PIPS enables iSyntax files and with the Software Development Kit
   (SDK) third-party companies can use this for AI capabilities. » Le SDK est distribué via
-  **openpathology.philips.com** — **portail inaccessible aujourd'hui** (erreur serveur HTTP 522 au
+  **openpathology.philips.com** : **portail inaccessible aujourd'hui** (erreur serveur HTTP 522 au
   moment de la consultation), donc je n'ai pas pu vérifier directement les conditions d'inscription
   ni de tarif. Selon un article de presse spécialisée non primaire ([tissuepathology.com, août 2019](https://tissuepathology.com/2019/08/14/philips-pathology-sdk-now-available-to-software-developers/)),
-  le SDK aurait été rendu disponible aux développeurs tiers dès 2019 — **à confirmer sur la source
+  le SDK aurait été rendu disponible aux développeurs tiers dès 2019 : **à confirmer sur la source
   primaire**, non revérifiable aujourd'hui.
 - **OpenPhi**, bibliothèque Python indépendante, **licence MIT confirmée** sur le dépôt officiel
   [gitlab.com/BioimageInformaticsGroup/openphi](https://gitlab.com/BioimageInformaticsGroup/openphi).
@@ -134,7 +134,7 @@ secondaire/historique.
   (consultée le 14/09/2026) : « Philips enables a DICOM export that converts its iSyntax format to
   a lossless, DICOM-compliant JPEG2000 file » et « Philips contributed to Supplements 145 and 122
   for WSI. » Une restriction est mentionnée ailleurs sur le site : « Only with Pathology Scanner SGi
-  series. For Research Use Only in the United States and some other countries » — **à vérifier**
+  series. For Research Use Only in the United States and some other countries » : **à vérifier**
   lequel des modèles de scanner Philips présents dans les laboratoires français est concerné, la
   restriction ne semble pas s'appliquer sans distinction à toute la gamme IntelliSite.
 
@@ -148,13 +148,13 @@ documenté publiquement pour n'importe quel tiers. **Non documenté publiquement
 annonce de partenariat.
 
 **Implication pour Pathos Pro** : demander au laboratoire un export DICOM depuis l'IMS est la voie
-la plus réaliste sans négociation commerciale — à condition que le modèle de scanner installé
+la plus réaliste sans négociation commerciale : à condition que le modèle de scanner installé
 supporte cet export (à vérifier au cas par cas). Lire l'iSyntax directement exigerait le SDK
 propriétaire, dont l'accès n'a pas pu être vérifié aujourd'hui.
 
 ---
 
-## 4. Le standard neutre — DICOM WSI (Supplement 145)
+## 4. Le standard neutre : DICOM WSI (Supplement 145)
 
 **Supplement 145**, « Whole Slide Microscopic Image IOD and SOP Classes », référencé sur la page
 officielle NEMA [dicom.nema.org/dicom/dicomwsi/](https://dicom.nema.org/dicom/dicomwsi/).
@@ -169,27 +169,27 @@ officielle NEMA [dicom.nema.org/dicom/dicomwsi/](https://dicom.nema.org/dicom/di
   modalités précises non détaillées dans ce qui a pu être lu aujourd'hui.
 
 **Bibliothèques Python libres pour lire le DICOM WSI :**
-- **wsidicom** — « Python package for reading DICOM WSI file sets », licence **Apache-2.0**,
+- **wsidicom** : « Python package for reading DICOM WSI file sets », licence **Apache-2.0**,
   dépôt officiel [github.com/imi-bigpicture/wsidicom](https://github.com/imi-bigpicture/wsidicom),
   disponible sur PyPI (`pip install wsidicom`).
-- **highdicom** — bibliothèque de plus haut niveau pour DICOM en général (pas WSI-only), licence
+- **highdicom** : bibliothèque de plus haut niveau pour DICOM en général (pas WSI-only), licence
   **MIT**, dépôt officiel [github.com/ImagingDataCommons/highdicom](https://github.com/ImagingDataCommons/highdicom),
   disponible sur PyPI (`pip install highdicom`).
-- **wsidicomizer**, du même auteur que wsidicom, convertit les formats OpenSlide *vers* DICOM WSI —
+- **wsidicomizer**, du même auteur que wsidicom, convertit les formats OpenSlide *vers* DICOM WSI :
   pertinent si Pathos Pro voulait un jour produire du DICOM plutôt que le lire ; licence à
   reconfirmer avant usage (non revérifiée en primaire aujourd'hui, cf. section suivante).
 
 **Implication pour Pathos Pro** : si un laboratoire fournit un export DICOM WSI (Ventana confirmé,
 Philips et Hamamatsu probables sous conditions à vérifier), `wsidicom` (Apache-2.0, dépendance
 légère : pydicom, numpy, Pillow) est la bibliothèque la plus directement adaptée à ajouter comme
-une troisième source à côté de `LameNative` (OpenSlide) et `DossierTuiles` dans `pathos/lame.py` —
+une troisième source à côté de `LameNative` (OpenSlide) et `DossierTuiles` dans `pathos/lame.py` :
 mais ceci est une observation technique, pas une recommandation de développement immédiat.
 
 ---
 
 ## 5. Protocoles d'échange avec un SGL/LIS
 
-Confirmé par la documentation IHE (profil **Digital Pathology Image Acquisition — DPIA**), citée sur
+Confirmé par la documentation IHE (profil **Digital Pathology Image Acquisition : DPIA**), citée sur
 [wiki.ihe.net/index.php?title=Digital_Pathology_Workflow_-_Image_Acquisition](https://wiki.ihe.net/index.php?title=Digital_Pathology_Workflow_-_Image_Acquisition) :
 le flux normalisé combine des messages **HL7 V2** (ordre du LIS vers le scanner, métadonnées
 patient/spécimen/lame) et des transactions **DICOM DIMSE C-STORE** pour l'envoi des images vers
@@ -200,7 +200,7 @@ fabricants** : ni l'intégration HL7 (nécessite un moteur d'interface et un acc
 LIS), ni l'intégration DICOM DIMSE en tant que nœud PACS actif (nécessite d'être déclaré comme
 destinataire C-STORE dans la configuration du scanner/PACS, généralement sous accord). La voie
 réaliste, déjà celle implémentée dans `pathos/lame.py` pour les dossiers de tuiles, est la
-**lecture de fichiers déjà exportés sur un partage réseau surveillé** (« watch folder ») — lames
+**lecture de fichiers déjà exportés sur un partage réseau surveillé** (« watch folder ») : lames
 natives (NDPI, BIF/TIF, TIFF Philips) ou export DICOM WSI déposés par le laboratoire lui-même, sans
 que Pathos Pro n'ait besoin d'un rôle actif dans le flux HL7/DICOM. C'est une déduction
 architecturale à partir des standards cités, pas une pratique documentée spécifiquement pour Pathos
@@ -212,7 +212,7 @@ Pro par l'un des trois fabricants.
 
 | Fabricant | Format natif | OpenSlide | SDK/API officiel | Gratuit ? | DICOM WSI |
 |---|---|---|---|---|---|
-| Hamamatsu | NDPI | **Oui**, backend `hamamatsu` (non garanti par le fabricant) | NDP.toolkit (dev), NDP.serve3 (serveur web) | NDP.serve3 confirmé **payant, par niveaux** ; NDP.toolkit non documenté publiquement | Conversion mentionnée, modalités non détaillées — à vérifier |
+| Hamamatsu | NDPI | **Oui**, backend `hamamatsu` (non garanti par le fabricant) | NDP.toolkit (dev), NDP.serve3 (serveur web) | NDP.serve3 confirmé **payant, par niveaux** ; NDP.toolkit non documenté publiquement | Conversion mentionnée, modalités non détaillées, à vérifier |
 | Roche Ventana | BIF (BigTIFF), TIF | **Oui**, backend `ventana` (non garanti par le fabricant) | Roche Digital Pathology Open Environment (intégration dans navify/uPath) | Partenariat sur candidature, conditions commerciales **non publiées** | **Oui**, natif au DP 200/DP 600, confirmé sur page produit |
 | Philips | iSyntax (principal), TIFF Philips (secondaire) | TIFF Philips **oui** (backend `philips`, non garanti) ; **iSyntax non** | Pathology SDK via Open Pathology Portal (propriétaire, fermé) ; OpenPhi (MIT) mais dépend du SDK fermé | Portail inaccessible aujourd'hui, conditions **non vérifiées** ; article secondaire de 2019 évoque une ouverture aux développeurs, non confirmé en primaire | **Oui**, export iSyntax→DICOM JPEG2000 sans perte confirmé, restriction de modèle de scanner à clarifier |
 
@@ -221,7 +221,7 @@ Pro par l'un des trois fabricants.
 ## Chiffres nouveaux
 
 Aucun chiffre de performance, d'effectif ou de protocole clinique n'entre dans le périmètre de
-cette note technique — elle porte sur des formats de fichiers et des conditions d'accès, pas sur
+cette note technique : elle porte sur des formats de fichiers et des conditions d'accès, pas sur
 des résultats mesurés. Rien à consigner dans cette section aujourd'hui.
 
 ---
@@ -246,7 +246,7 @@ des résultats mesurés. Rien à consigner dans cette section aujourd'hui.
 - L'état d'activité du dépôt OpenPhi (dernier commit non retrouvé) et donc sa fiabilité comme
   dépendance à long terme.
 - Si Roche facture l'accès au programme « Open Environment » ou si le partenariat est gratuit une
-  fois accepté — la page officielle ne le précise pas.
+  fois accepté : la page officielle ne le précise pas.
 - La licence exacte de `wsidicomizer` (non revérifiée en primaire aujourd'hui, seulement mentionnée
   par association avec `wsidicom`).
 
@@ -263,7 +263,7 @@ réelle d'une lecture Philips sans accord commercial.
 
 ---
 
-## 15 septembre 2026 — Suite donnée : les cinq points corrigés dans le logiciel
+## 15 septembre 2026, Suite donnée : les cinq points corrigés dans le logiciel
 
 Audit technologique complémentaire dans `veille/2026-09-14-lecture-lames-technos.md`
 (OpenSlide 4.0.1 du 8 juin 2026, pyisyntax 0.1.7 du 13 septembre 2026, wsidicom 0.35.0,

@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Model Architecture
+Histopathologic Cancer Detection: Model Architecture
 Author: Hakim DJAALAL
 
 Architecture: ConvNeXt-Tiny + Residual Head (AUC 0.9983)

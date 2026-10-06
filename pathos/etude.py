@@ -2,7 +2,7 @@
 Mode etude : protocole croise randomise.
 
 Repris du schema de Huang et al., Nature Biomedical Engineering 2024 (nuclei.io), dont
-l'une des deux etudes porte sur la detection de metastases ganglionnaires — la meme
+l'une des deux etudes porte sur la detection de metastases ganglionnaires : la meme
 tache, a l'organe pres. Leur protocole est un croisement randomise avec periode de
 sevrage superieure a huit semaines.
 
@@ -18,7 +18,7 @@ Ce que ce module permet de mesurer, et ce qu'il ne permet pas
 Il mesure le TEMPS de lecture et la CONCORDANCE entre lecteurs ou entre conditions.
 
 Il ne mesure PAS l'exactitude : sans verite terrain, on ne sait pas qui a raison. Et sur
-le ganglion sentinelle, cette verite est elle-meme fragile — la reproductibilite entre
+le ganglion sentinelle, cette verite est elle-meme fragile : la reproductibilite entre
 experts europeens pour distinguer cellules tumorales isolees et micrometastase donne un
 kappa de 0,39 a 0,62 (Cserni, EWGBSP). Toute etude qui pretendrait mesurer une
 exactitude sur cette tache devrait d'abord dire comment elle a construit sa reference.

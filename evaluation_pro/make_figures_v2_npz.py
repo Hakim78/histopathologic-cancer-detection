@@ -104,8 +104,8 @@ a1.legend(fontsize=9.5)
 
 fpr, tpr, _ = roc_curve(y, p)
 fpr0, tpr0, _ = roc_curve(y, pp)
-a2.plot(fpr, tpr, color=RED, lw=2.2, label=f'TTA ×5 — AUC {auc:.4f}')
-a2.plot(fpr0, tpr0, color=BLUE, lw=1.7, ls='--', label=f'sans TTA — AUC {auc_plain:.4f}')
+a2.plot(fpr, tpr, color=RED, lw=2.2, label=f'TTA ×5, AUC {auc:.4f}')
+a2.plot(fpr0, tpr0, color=BLUE, lw=1.7, ls='--', label=f'sans TTA, AUC {auc_plain:.4f}')
 a2.plot([0, 1], [0, 1], color='grey', lw=1, ls=':')
 a2.set_xlim(0, 0.12); a2.set_ylim(0.88, 1.001)
 a2.set_xlabel('Taux de faux positifs'); a2.set_ylabel('Sensibilité')
@@ -159,7 +159,7 @@ a2.axvline(0.5, color='grey', lw=1.3, ls=':')
 a2.set_xlabel('Seuil de décision'); a2.set_ylabel('Valeur')
 a2.set_title(f'Valeurs prédictives (prévalence {y.mean() * 100:.1f} % dans ce jeu)')
 a2.set_ylim(0.90, 1.002); a2.legend(loc='lower center', fontsize=9.5)
-fig.suptitle('Choix du seuil d\'exploitation — test verrouillé, TTA ×5',
+fig.suptitle('Choix du seuil d\'exploitation : test verrouillé, TTA ×5',
              fontweight='bold', fontsize=14)
 fig.text(0.5, -0.02,
          "La prévalence du test (40,5 %) est celle du jeu PatchCamelyon, pas celle du dépistage réel : "
@@ -205,7 +205,7 @@ a3.text(0.03, 0.93, f'{(p[fn_m] < 0.1).sum()} en dessous de 0,1\n'
         bbox=dict(boxstyle='round,pad=0.4', fc='white', ec='grey'))
 
 n_fmt = f'{N:,}'.replace(',', ' ')
-fig.suptitle(f'Analyse des erreurs au seuil 0,5 — {int(err.sum())} erreurs sur '
+fig.suptitle(f'Analyse des erreurs au seuil 0,5 : {int(err.sum())} erreurs sur '
              f'{n_fmt} images ({err.mean() * 100:.2f} %)',
              fontweight='bold', fontsize=14)
 plt.tight_layout()

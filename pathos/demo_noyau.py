@@ -80,7 +80,7 @@ def main(chemin=None):
           f"tete {infos_modele['parametres_tete']:,}")
     coherence = infos_modele['coherence']
     print(f"  conformite aux chiffres du memoire : "
-          f"{'OUI' if coherence['conforme'] else 'NON — ' + '; '.join(coherence['ecarts'])}")
+          f"{'OUI' if coherence['conforme'] else 'NON : ' + '; '.join(coherence['ecarts'])}")
 
     separateur("5. Inference : TTA x5 + Monte Carlo Dropout x30")
     moteur = inference.MoteurLocal(reseau, lot=16)

@@ -113,7 +113,7 @@ def ratio_centre(carte, centre=CENTRE):
     """Attention moyenne au centre rapportee a celle de la peripherie.
 
     Au-dessus de 1, le modele regarde la region diagnostique. En dessous, il s'appuie
-    sur du contexte hors de la zone qui definit l'etiquette — ce qui n'est pas une
+    sur du contexte hors de la zone qui definit l'etiquette : ce qui n'est pas une
     faute en soi, mais doit etre visible.
     """
     hauteur, largeur = carte.shape
@@ -157,7 +157,7 @@ def colorer(carte, image_rgb, opacite=0.45, seuil_bas=0.35):
     puis jaune pour les fortes. Elle est choisie pour trois raisons.
 
     D'abord, elle est monotone en luminosite, donc elle reste lisible en niveaux de gris
-    et pour un daltonisme rouge-vert — ce qu'une palette arc-en-ciel ne permet pas.
+    et pour un daltonisme rouge-vert : ce qu'une palette arc-en-ciel ne permet pas.
 
     Ensuite, elle ne reutilise pas le rouge des couches de probabilite : deux echelles de
     couleur differentes ne doivent jamais se ressembler dans la meme interface, sous

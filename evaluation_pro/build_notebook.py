@@ -11,7 +11,7 @@ def md(t):   CELLS.append(("markdown", t))
 def code(t): CELLS.append(("code", t))
 
 # ----------------------------------------------------------------------------
-md(r"""# Evaluation rigoureuse — PatchCamelyon / ConvNeXt-Tiny
+md(r"""# Evaluation rigoureuse: PatchCamelyon / ConvNeXt-Tiny
 
 **Protocole pro** : split **70/15/15 stratifie** (test **VERROUILLE**), **5-fold CV** (mean ± std),
 **modele final** + ouverture unique du test, puis **8 figures** niveau publication.
@@ -88,7 +88,7 @@ if torch.cuda.is_available():
     print('GPU:', torch.cuda.get_device_name(0))""")
 
 # ----------------------------------------------------------------------------
-md(r"""## ETAPE 1 — Split 70 / 15 / 15 stratifie, TEST VERROUILLE
+md(r"""## ETAPE 1: Split 70 / 15 / 15 stratifie, TEST VERROUILLE
 Le test set ne sert **jamais** a l'entrainement, a la selection d'epoch ou au choix d'hyperparametres.
 Il est ouvert **une seule fois** a l'ETAPE 3.""")
 
@@ -127,7 +127,7 @@ assert len(train_df) + len(val_df) + len(test_df) == len(df)
 print('\n[OK] Splits sauvegardes dans', f'{OUT}/splits/')""")
 
 # ----------------------------------------------------------------------------
-md(r"""## Composants partagis — copie FIDELE du repo (datasets.py / model.py / engine.py)
+md(r"""## Composants partagis: copie FIDELE du repo (datasets.py / model.py / engine.py)
 Aucune modification d'architecture ni d'hyperparametres.""")
 
 code(r"""IMAGENET_MEAN = [0.485, 0.456, 0.406]
@@ -328,7 +328,7 @@ KEYS=['AUC','Accuracy','F1','Brier','Sensitivity','Specificity']
 print('[OK] Composants definis (archi/hyperparametres identiques au repo).')""")
 
 # ----------------------------------------------------------------------------
-md(r"""## ETAPE 2 — Stratified 5-fold Cross-Validation (sur train+val, hors test)
+md(r"""## ETAPE 2: Stratified 5-fold Cross-Validation (sur train+val, hors test)
 Memes hyperparametres. Early stopping sur la val du pli. Metriques **avec TTA x5**.
 Sauvegarde **par pli** -> reprise possible si la session coupe.""")
 
@@ -370,8 +370,8 @@ json.dump({'folds':fold_metrics, 'summary':cv_summary},
 print('[OK] CV sauvegardee.')""")
 
 # ----------------------------------------------------------------------------
-md(r"""## ETAPE 3 — Modele final + ouverture du TEST VERROUILLE (une seule fois)
-Train sur **train (70%)**, early stopping sur **val (15%)**, puis test sur le **test (15%)** — avec et sans TTA.""")
+md(r"""## ETAPE 3: Modele final + ouverture du TEST VERROUILLE (une seule fois)
+Train sur **train (70%)**, early stopping sur **val (15%)**, puis test sur le **test (15%)**: avec et sans TTA.""")
 
 code(r"""# ============================================================
 # ETAPE 3 : modele final + test verrouille
@@ -381,7 +381,7 @@ final_model = CancerClassifier(pretrained=True, dropout=0.3).to(DEVICE)
 final_model, best_val, final_hist = fit(final_model, train_df, val_df, EPOCHS_FINAL, PATIENCE)
 print('  best val AUC =', round(best_val, 4))
 
-print('\n>>> OUVERTURE DU TEST VERROUILLE (', len(test_df), 'images ) — une seule fois')
+print('\n>>> OUVERTURE DU TEST VERROUILLE (', len(test_df), 'images ): une seule fois')
 yt, pt_tta = predict_tta(final_model, test_df)
 _,  pt_pl  = predict_plain(final_model, test_df)
 test_tta = metrics_from(yt, pt_tta)
@@ -406,7 +406,7 @@ pd.DataFrame(rows, columns=['metric','CV_mean_std','Test_TTA','Test_noTTA']).to_
 print('[OK] Recap + modele final sauvegardes.')""")
 
 # ----------------------------------------------------------------------------
-md(r"""## ETAPE 4 — Figures niveau publication (DPI 300)
+md(r"""## ETAPE 4: Figures niveau publication (DPI 300)
 Sauvees dans `evaluation_pro/figures/`.""")
 
 code(r"""# Style epure + rechargement des resultats (rend les figures rejouables seules)
@@ -447,7 +447,7 @@ ax.fill_between(mean_fpr, np.maximum(mean_tpr-std_tpr,0), np.minimum(mean_tpr+st
                 color='grey', alpha=0.3, label='+/-1 std')
 ax.plot([0,1],[0,1],'--',color='red',lw=1,label='Random')
 ax.set_xlabel('False Positive Rate'); ax.set_ylabel('True Positive Rate')
-ax.set_title('ROC — 5-fold CV with confidence band'); ax.legend(loc='lower right', fontsize=8)
+ax.set_title('ROC: 5-fold CV with confidence band'); ax.legend(loc='lower right', fontsize=8)
 plt.tight_layout(); plt.savefig(f'{FIG}/02_roc_cv_confidence.png', bbox_inches='tight'); plt.close()
 print('[OK] 02_roc_cv_confidence.png')""")
 
@@ -458,7 +458,7 @@ fig=plt.figure(figsize=(7,8)); gs=GridSpec(3,1,height_ratios=[3,0.12,1.1],hspace
 ax=fig.add_subplot(gs[0])
 ax.plot([0,1],[0,1],'--',color='grey',label='Perfectly calibrated')
 ax.plot(mean_pred,frac_pos,'o-',color='#C44E52',lw=2,label=f"Model (Brier={test_tta['Brier']:.4f})")
-ax.set_ylabel('Fraction of positives'); ax.set_title('Calibration — locked test set'); ax.legend(loc='upper left')
+ax.set_ylabel('Fraction of positives'); ax.set_title('Calibration: locked test set'); ax.legend(loc='upper left')
 plt.setp(ax.get_xticklabels(), visible=False)
 ax2=fig.add_subplot(gs[2], sharex=ax)
 ax2.hist(pt_tta, bins=20, color='#4C72B0', alpha=0.75)
@@ -478,7 +478,7 @@ for a,(M,mode,title) in zip(axs,[(cm,'d','Counts'),(cmn,'p','Normalized')]):
             txt=f'{M[r,c]:,}' if mode=='d' else f'{M[r,c]*100:.2f}%'
             a.text(c,r,txt,ha='center',va='center',fontweight='bold',
                    color='white' if M[r,c]>M.max()*0.5 else 'black')
-fig.suptitle(f"Locked Test — Sensitivity={test_tta['Sensitivity']:.4f} | Specificity={test_tta['Specificity']:.4f}",
+fig.suptitle(f"Locked Test, Sensitivity={test_tta['Sensitivity']:.4f} | Specificity={test_tta['Specificity']:.4f}",
              fontweight='bold')
 plt.tight_layout(); plt.savefig(f'{FIG}/04_confusion_matrix_test.png', bbox_inches='tight'); plt.close()
 print('[OK] 04_confusion_matrix_test.png')""")
@@ -488,7 +488,7 @@ prec,rec,_=precision_recall_curve(yt,pt_tta); ap=average_precision_score(yt,pt_t
 fig,ax=plt.subplots(figsize=(7,6))
 ax.plot(rec,prec,color='#55A868',lw=2,label=f'PR curve (AP={ap:.4f})')
 ax.fill_between(rec,prec,alpha=0.2,color='#55A868')
-ax.set_xlabel('Recall'); ax.set_ylabel('Precision'); ax.set_title('Precision-Recall — locked test')
+ax.set_xlabel('Recall'); ax.set_ylabel('Precision'); ax.set_title('Precision-Recall: locked test')
 ax.legend(loc='lower left')
 plt.tight_layout(); plt.savefig(f'{FIG}/05_precision_recall_test.png', bbox_inches='tight'); plt.close()
 print('[OK] 05_precision_recall_test.png')
@@ -499,7 +499,7 @@ ax.hist(pt_tta[yt==0], bins=50, alpha=0.6, color='#2ecc71', label='True Non-Canc
 ax.hist(pt_tta[yt==1], bins=50, alpha=0.6, color='#e74c3c', label='True Cancer')
 ax.axvline(0.5, color='black', ls='--', lw=2, label='Threshold 0.5')
 ax.set_xlabel('Predicted P(Cancer)'); ax.set_ylabel('Count')
-ax.set_title('Predicted probability by true class — locked test'); ax.legend()
+ax.set_title('Predicted probability by true class: locked test'); ax.legend()
 plt.tight_layout(); plt.savefig(f'{FIG}/06_proba_distribution_by_class.png', bbox_inches='tight'); plt.close()
 print('[OK] 06_proba_distribution_by_class.png')
 
@@ -534,7 +534,7 @@ print('[OK] 08_learning_curves_cv.png')
 print('\nFigures generees :', sorted(os.listdir(FIG)))""")
 
 # ----------------------------------------------------------------------------
-md(r"""## ETAPE 5 — Recap
+md(r"""## ETAPE 5: Recap
 - Tableau : `evaluation_pro/results/recap_table.csv`
 - Metriques : `cv_results.json`, `test_results.json`
 - 8 figures : `evaluation_pro/figures/01..08_*.png`

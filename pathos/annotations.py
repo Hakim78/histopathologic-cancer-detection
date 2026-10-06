@@ -5,7 +5,7 @@ Pourquoi elles sont journalisees et non stockees dans le navigateur
 -------------------------------------------------------------------
 Une annotation n'est pas un ornement. C'est la trace d'un acte de lecture : quelqu'un
 a regarde cet endroit precis, a un moment precis, et a juge qu'il fallait le signaler.
-Chez FullFocus, survoler un point affiche son auteur et son horodatage — l'annotation
+Chez FullFocus, survoler un point affiche son auteur et son horodatage : l'annotation
 porte sa signature.
 
 Le journal de Pathos Pro separe deja la prediction du modele de la decision du

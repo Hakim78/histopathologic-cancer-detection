@@ -17,7 +17,7 @@ au tissu qu'on lui presente. Le commentaire de `tuilage.VARIANCE_FLOU_MIN` le di
 deja : « il doit etre reetalonne par scanner avant tout usage reel ».
 
 VERROUILLE : ce qui porte les performances publiees. Le seuil de decision de 0,50, le
-seuil d'incertitude de 0,017 — 90e percentile mesure sur le test verrouille —, la bande
+seuil d'incertitude de 0,017 (90e percentile mesure sur le test verrouille), la bande
 [0,05 ; 0,95], l'architecture. Sous le reglement IVDR, modifier un seuil de decision
 est une modification du dispositif : les performances annoncees ne s'appliqueraient
 plus, et plus personne ne saurait lesquelles s'appliquent.

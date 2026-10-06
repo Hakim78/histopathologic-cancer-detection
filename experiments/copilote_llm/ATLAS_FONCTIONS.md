@@ -35,7 +35,7 @@ Chaque ligne porte une URL réellement ouverte, ou signale « résumé de moteur
 
 **0.4 Licence affichée contre usage autorisé.** Une étiquette Apache-2.0 sur une fiche ne suffit pas.
 
-- **Prov-GigaPath** : étiquette « Apache-2.0 », mais la fiche écrit « Any deployed use case of the model — commercial or otherwise — is out of scope ». **Classé non utilisable en produit.** https://huggingface.co/prov-gigapath/prov-gigapath
+- **Prov-GigaPath** : étiquette « Apache-2.0 », mais la fiche écrit « Any deployed use case of the model - commercial or otherwise - is out of scope ». **Classé non utilisable en produit.** https://huggingface.co/prov-gigapath/prov-gigapath
 - **Virchow v1, H-optimus-0 et Hibou-L** : Apache-2.0, avec une mention « non destiné au diagnostic » ou « non approuvé par un régulateur ». L'usage commercial est permis par la licence, la validation et le marquage CE restent à la charge de l'éditeur du produit.
 
 ## 1. Tableau des fonctions
@@ -57,7 +57,7 @@ Le rachat de Paige par Tempus (août 2025, 81,25 M$ en actions) ne figure que da
 | F07 | **PRISM** : embeddings de lame, génération de rapport, classification zéro-coup | Zéro-coup « approchant et dépassant » un agrégateur supervisé (résumé) | Perceiver sur embeddings de tuiles **Virchow** + décodeur **BioGPT** ; préentraînement avec le texte des comptes rendus | Perceiver + embeddings permissifs + LLM permissif. Les comptes rendus appariés manquent | **CC-BY-NC-ND 4.0** (poids). Clinique exclu | 40 j GPU pour une version réduite, si paires lame-compte rendu | RUO | https://arxiv.org/abs/2405.10254 ; https://huggingface.co/paige-ai/PRISM |
 | F08 | **Virchow** (fondation de tuiles) | AUC 0,949 sur 17 cancers, 0,937 sur 7 cancers rares (résumé d'article) | ViT, DINOv2, 632 M, 1,5 M de lames. **Virchow2** : 3,1 M de lames, 2560-d | **Virchow v1 : fiche HF « Apache 2.0 »**, gated. **Fichier brut non lu : à confirmer** | Virchow v1 Apache-2.0 (fiche). **Virchow2 CC-BY-NC-ND** | 0 (tel quel). 3 j d'extraction CAMELYON16 | « Not intended for diagnosis » | https://arxiv.org/abs/2309.07778 ; https://huggingface.co/paige-ai/Virchow ; https://huggingface.co/paige-ai/Virchow2 |
 | F09 | **FullFocus** (visionneuse) | Non trouvé | Non trouvé | Visionneuse DICOM maison déjà en place | Propriétaire | Déjà couvert | FDA : diagnostic primaire (NS Medical Devices) | voir F03 |
-| F10 | **Priorisation de lames par ML** (brevet US11776681B2) | Brevet, pas de produit identifié | Valeur de priorité calculée par un modèle ; ordonne les lames | Possible techniquement | **Recette brevetée. Voir 0.3** | À ne pas démarrer sans avis juridique | — | https://patents.google.com/patent/US11776681 |
+| F10 | **Priorisation de lames par ML** (brevet US11776681B2) | Brevet, pas de produit identifié | Valeur de priorité calculée par un modèle ; ordonne les lames | Possible techniquement | **Recette brevetée. Voir 0.3** | À ne pas démarrer sans avis juridique | - | https://patents.google.com/patent/US11776681 |
 
 ### 1.2 Ibex Medical Analytics
 
@@ -67,9 +67,9 @@ Le rachat de Paige par Tempus (août 2025, 81,25 M$ en actions) ne figure que da
 | F13 | **Seconde lecture** : tourne en parallèle et alerte si l'IA diffère du diagnostic signé | Résumés non ouverts : alertes sur 583 lames (10,1 %) de 232 cas bénins, **non vérifié** | Moteur de concordance diagnostic signé / sortie IA | Moteur de règles + n'importe quel détecteur | Propriétaire | 8-12 j, pas de GPU | CE-IVD ; FDA pour la prostate | https://ibex-ai.com/fda-510k-clearance/ |
 | F14 | **Ibex Breast H&E** : plus de 50 morphologies | *Clinical Breast Cancer* 2025, Ohio State : **104 biopsies, 3 pathologistes**, exactitude 97,1 % → 100 %, IHC -33 %. **Gain de temps incohérent selon les sources** : 23 %, 16,5 %, « jusqu'à 43 % » | Non trouvé | Voir F03, F04 | Propriétaire | Hors périmètre | CE-IVD ; FDA : prostate seulement | https://ibex-ai.com/breast/ ; https://clpmag.com/disease-states/cancer/breast/ibex-breast-demonstrates-high-accuracy-efficiency-in-study/ |
 | F15 | **Ibex Breast IHC** : HER2 « zero-click », ER/PR, Ki67 | Non trouvé | Non trouvé | StarDist + règles de score | Propriétaire | 15 j GPU | CE-IVD (annoncé) | https://ibex-ai.com/breast/ |
-| F16 | **Ibex Lymph Node** | **« currently under development »** : Ibex n'a pas de module ganglion commercialisé | — | — | — | — | Aucun | https://ibex-ai.com/breast/ |
-| F17 | **Ibex Gastric** | Étude à l'aveugle Medipath et Maccabi, chiffres non lus | Plus d'un million d'images (résumé) | — | Propriétaire | Hors périmètre | CE juin 2022 (presse) | https://ibex-ai.com/galen-gastric-ce/ (non ouvert) |
-| F18 | **Personnalisation/priorisation/affectation des cas** | Demande abandonnée | Six types de suggestions | — | Demande **abandonnée** | Voir F10 | — | https://patents.google.com/patent/US20220005582A1/en |
+| F16 | **Ibex Lymph Node** | **« currently under development »** : Ibex n'a pas de module ganglion commercialisé | - | - | - | - | Aucun | https://ibex-ai.com/breast/ |
+| F17 | **Ibex Gastric** | Étude à l'aveugle Medipath et Maccabi, chiffres non lus | Plus d'un million d'images (résumé) | - | Propriétaire | Hors périmètre | CE juin 2022 (presse) | https://ibex-ai.com/galen-gastric-ce/ (non ouvert) |
+| F18 | **Personnalisation/priorisation/affectation des cas** | Demande abandonnée | Six types de suggestions | - | Demande **abandonnée** | Voir F10 | - | https://patents.google.com/patent/US20220005582A1/en |
 
 ### 1.3 PathAI
 
@@ -83,7 +83,7 @@ Le rachat de Paige par Tempus (août 2025, 81,25 M$ en actions) ne figure que da
 
 | N° | Fonction | Apport | Technique | Briques ouvertes | Licence | Effort | Statut | URL |
 |---|---|---|---|---|---|---|---|---|
-| F23 | **Concentriq AP-Dx** : plateforme de diagnostic (45 scanners, DICOM/SVS/NDPI/iSyntax, API ouverte) | Non trouvé | — | Déjà couvert (formats) | Propriétaire | Déjà couvert | **FDA 510(k) et CE-IVDR** (éditeur) | https://proscia.com/concentriq-digital-pathology-platform |
+| F23 | **Concentriq AP-Dx** : plateforme de diagnostic (45 scanners, DICOM/SVS/NDPI/iSyntax, API ouverte) | Non trouvé | - | Déjà couvert (formats) | Propriétaire | Déjà couvert | **FDA 510(k) et CE-IVDR** (éditeur) | https://proscia.com/concentriq-digital-pathology-platform |
 | F24 | **Concentriq Embeddings** : modèles de fondation à la demande | (éditeur) modèles construits 13 fois plus vite ; 80 modèles en moins de 24 h | DINOv2, PLIP, ConvNeXt, CTransPath (résumé) | H-optimus-0, Virchow v1 + store Zarr déjà en place | Propriétaire | 5 j (déjà l'architecture de `src/pathos`) | RUO (à vérifier) | idem |
 | F25 | **Routage multi-sites, cas similaires, QC** | Non trouvé | Listés sans détail | Voir T4, T7, T10 | Propriétaire | Voir T4, T7, T10 | CE-IVDR plateforme | idem |
 
@@ -94,10 +94,10 @@ Modella AI a été rachetée par AstraZeneca en janvier 2026 (https://modella.ai
 | N° | Fonction | Apport | Technique | Briques ouvertes | Licence | Effort | Statut | URL |
 |---|---|---|---|---|---|---|---|---|
 | F26 | **PathChat / PathChat 2** : assistant conversationnel sur images, comptes rendus | QCM 87 % sur 23 cas publics TCGA (préprint). ROI choisie par l'humain | UNI + préentraînement vision-langage type CONCH (1,18 M de paires), MLP LLaVA 1.5, Llama 2 13B, 448 px, 8 A100 | H-optimus-0 + MLP + Qwen2.5-7B-Instruct (**Apache-2.0**). Instruction-data à produire | Aucun poids ni code publié | 25-40 j GPU loué. La donnée d'instruction est le goulot | RUO | https://modella.ai ; audit local |
-| F27 | **PathChat DX** | Non trouvé | Non trouvé | Voir F26 | Propriétaire | — | **FDA Breakthrough, 28 janvier 2025**. Non commercialisé | https://modella.ai |
+| F27 | **PathChat DX** | Non trouvé | Non trouvé | Voir F26 | Propriétaire | - | **FDA Breakthrough, 28 janvier 2025**. Non commercialisé | https://modella.ai |
 | F28 | **Judith** : agent d'analyse d'images biomédicales | Non trouvé | Agent génératif | Hors périmètre produit | Propriétaire | Hors périmètre | RUO présumé | https://www.modella.ai/judith (non ouvert) |
 | F29 | **TITAN** : embeddings de lame, zéro-coup, recherche, rapports | 0,704 de précision équilibrée sur TCGA-OT (46 classes), recherche 0,880 au rang 3 | CONCHv1.5 ; 335 645 lames MGB ; 182 000 comptes rendus ; 423 000 légendes synthétiques. Décodeur retiré des poids publics | Voir F07 | **CC-BY-NC-ND 4.0** | Fidèle impossible. Réduite : 40 j GPU | RUO | https://github.com/mahmoodlab/TITAN |
-| F30 | **CONCH** : vision-langage de tuiles | — | ViT-B/16 + texte, 1,17 M de paires PubMed Central OA + internes | Aucune brique | **CC-BY-NC-ND 4.0** | — | RUO | https://huggingface.co/MahmoodLab/CONCH |
+| F30 | **CONCH** : vision-langage de tuiles | - | ViT-B/16 + texte, 1,17 M de paires PubMed Central OA + internes | Aucune brique | **CC-BY-NC-ND 4.0** | - | RUO | https://huggingface.co/MahmoodLab/CONCH |
 | F31 | **UNI** : encodeur de tuiles | Notre ABMIL+UNI : 0,9954 ± 0,0039 sur CAMELYON16 (interne) | ViT-L/16, 0,3 B, DINOv2, 100 402 lames | H-optimus-0, Virchow v1, Hibou-L, Midnight-12k | **CC-BY-NC-ND 4.0** | Remplacement : 3 j GPU | RUO | https://huggingface.co/MahmoodLab/UNI |
 | F32 | **TriPath (3D)** : pronostic sur volumes 3D | Supérieur au 2D et à six pathologistes (résumé *Cell* 2024) | MIL sur patchs 3D ; prostate, OTLS et micro-CT | **Pas de donnée 3D de ganglion** | **CC-BY-NC-ND 4.0** | Hors périmètre (pas d'imagerie 3D en routine) | RUO | https://github.com/mahmoodlab/TriPath |
 
@@ -107,24 +107,24 @@ Modella AI a été rachetée par AstraZeneca en janvier 2026 (https://modella.ai
 |---|---|---|---|---|---|---|---|---|
 | F33 | **MSIntuit CRC** : pré-dépistage MSI colorectal | « Validation à l'aveugle sur des centaines d'échantillons » (sans chiffre) | Non mentionnée | Voir F37, ABMIL | Propriétaire | 10 j GPU, données absentes | **CE-IVD le 1er septembre 2022** ; IVDR annoncé | https://www.owkin.com/newsfeed/two-first-in-class-ai-diagnostic-solutions-for-breast-cancer-and-colorectal-cancer-developed-by-owkin-are-approved-for-use-in-europe |
 | F34 | **RlapsRisk BC** : risque de récidive, sein ER+/HER2- | *Nature Communications* 2025 : indice C 0,81 contre 0,76 ; 594 patientes en validation, 6 039 en développement (medRxiv) | Non trouvé | Voir F37 | Propriétaire | Pronostic hors périmètre | CE-IVD 2022 ; IVDR annoncé | Europe PMC, requête « RlapsRisk » |
-| F35 | **Waiv** (ex Owkin Dx) : MSIntuit Suite, RlapsRisk BC, **BRCAura** | Non trouvé | Plateforme Destra. Consortium PortrAIt | — | Propriétaire | — | **Non lu** | https://techfundingnews.com/waiv-33m-ai-oncology-spinout/ |
+| F35 | **Waiv** (ex Owkin Dx) : MSIntuit Suite, RlapsRisk BC, **BRCAura** | Non trouvé | Plateforme Destra. Consortium PortrAIt | - | Propriétaire | - | **Non lu** | https://techfundingnews.com/waiv-33m-ai-oncology-spinout/ |
 | F36 | **K Navigator** : copilote agentique pour la recherche | « 20 fois » (éditeur, aucun protocole) | Accès « MOSAIC Window » : 60 patients | LLM local + RAG : l'esprit du copilote sourcé | Propriétaire | 7-10 j | Recherche, bêta. Pas un DM | https://www.owkin.com/newsfeed/owkin-launches-k-navigator-a-ground-breaking-agentic-co-pilot-to-speed-up-breakthroughs-in-biomedical-research-by-20x |
 | F37 | **H-optimus-0** : encodeur 1,1 Md | Aucun chiffre indépendant sur le ganglion | ViT, 1 536-d, 224 px à 0,5 µm/px, plus de 500 000 lames | **Lui-même, Apache-2.0** | Apache-2.0, gated | 3 j d'extraction. **En cours (expérience B)** | Aucun | https://huggingface.co/bioptimus/H-optimus-0 |
-| F38 | **H-optimus-1** | Voir note du 31 août | Plus d'un million de lames | — | **CC-BY-NC-ND 4.0, dérivés interdits** | — | — | `veille/2026-08-31-encodeurs.md` |
-| F39 | **H0-mini** | Non vérifié | ViT-B/14, 85,7 M, distillé | — | **CC-BY-NC-ND 4.0** | — | — | https://huggingface.co/bioptimus/H0-mini |
-| F40 | **Phikon-v2** (Owkin) | Non trouvé | ViT-L/16, 456 M d'images de 60 000 lames | — | **Licence non commerciale Owkin** | — | RUO | https://huggingface.co/owkin/phikon-v2 |
+| F38 | **H-optimus-1** | Voir note du 31 août | Plus d'un million de lames | - | **CC-BY-NC-ND 4.0, dérivés interdits** | - | - | `veille/2026-08-31-encodeurs.md` |
+| F39 | **H0-mini** | Non vérifié | ViT-B/14, 85,7 M, distillé | - | **CC-BY-NC-ND 4.0** | - | - | https://huggingface.co/bioptimus/H0-mini |
+| F40 | **Phikon-v2** (Owkin) | Non trouvé | ViT-L/16, 456 M d'images de 60 000 lames | - | **Licence non commerciale Owkin** | - | RUO | https://huggingface.co/owkin/phikon-v2 |
 
 ### 1.7 Primaa (concurrent direct, France)
 
 | N° | Fonction | Apport | Technique | Briques ouvertes | Licence | Effort | Statut | URL |
 |---|---|---|---|---|---|---|---|---|
-| F41 | **Cleo Breast : carcinome invasif et in situ**, carte de chaleur | -14 % de temps (éditeur). 14 pathologistes dans la validation | Non trouvé (réseau convolutif d'après Sectra) | Voir F03 | Propriétaire | — | CE-IVDR (9 septembre 2025) | https://primaalab.com/solution/cleo-breast-ai-solution-to-detect-breast-cancer/ |
+| F41 | **Cleo Breast : carcinome invasif et in situ**, carte de chaleur | -14 % de temps (éditeur). 14 pathologistes dans la validation | Non trouvé (réseau convolutif d'après Sectra) | Voir F03 | Propriétaire | - | CE-IVDR (9 septembre 2025) | https://primaalab.com/solution/cleo-breast-ai-solution-to-detect-breast-cancer/ |
 | F42 | **Mitoses** | -50 % de temps (éditeur) | Non trouvé | Détecteur + comptage | Propriétaire | 10 j GPU | CE-IVDR | idem |
 | F43 | **Calcifications** | Non trouvé | Non trouvé | Segmentation légère | Propriétaire | 4 j | CE-IVDR | idem |
 | F44 | **Métastases ganglionnaires, macrométastases** | -32 % de temps (éditeur) | Non trouvé | Voir F03 | Propriétaire | 0 (existe) | **CE (page produit)** | idem ; https://primaalab.com/news/cleo-breast-has-received-ce-marking-under-the-new-ivdr-regulation/ |
 | F45 | **Micrométastases** | Non trouvé | Non trouvé | Voir F03 | Propriétaire | 0 | **Contradictoire. Voir 0.1.** CE-IVDR annoncé septembre 2026, non vérifié | https://primaalab.com/ |
 | F46 | **Priorisation « first read » et mesure des dimensions tumorales** | Non trouvé | Non trouvé | Voir T1. Mesure en mm déjà dans le plan Pathos | Propriétaire | 5-10 j | CE | idem |
-| F47 | Annoncé : TILs, atypie nucléaire, IHC. Cleo Skin CE-IVDR le 12 mars 2026 | Non trouvé | — | — | — | — | Skin : CE-IVDR | https://primaalab.com/news |
+| F47 | Annoncé : TILs, atypie nucléaire, IHC. Cleo Skin CE-IVDR le 12 mars 2026 | Non trouvé | - | - | - | - | Skin : CE-IVDR | https://primaalab.com/news |
 
 Intégrations de Primaa : PathAI AISight Dx (4 septembre 2025), PathPresenter (6 novembre 2025), Proscia (15 octobre 2025), d'après https://primaalab.com/news. Déploiements cités (Curie, AP-HP, Saint-Joseph) : https://anapath-mag.fr/primaa-marquage-ce/. Levée de 7 M€ le 29 octobre 2025 : résumé, non ouvert.
 
@@ -132,19 +132,19 @@ Intégrations de Primaa : PathAI AISight Dx (4 septembre 2025), PathPresenter (6
 
 | N° | Fonction | Apport | Technique | Briques | Licence | Effort | Statut | URL |
 |---|---|---|---|---|---|---|---|---|
-| F48 | **CaloPix** : IMS web | « Best in KLAS » 2022-2024 (éditeur). Plus de 30 hôpitaux | Navigateur, intégration LIS/scanner | Déjà couvert | Propriétaire | — | **CaloPix 6 : première version IVDR** (1er juillet 2026). FDA 510(k) 2025 | https://www.laboratorynetwork.com/doc/tribun-health-announces-calopix-its-first-ivdr-certified-version-for-routine-diagnostic-use-0001 ; https://www.tribun.health/calopix |
-| F49 | **CaloPix Connect** : IA tierces sous gouvernance centralisée | Non trouvé | Architecture ouverte | Plan d'intégration | Propriétaire | — | Idem | idem |
-| F50 | **EyeDo** | Résumé seulement (héritier de Keen Eye, usage pharma). **Non lu** | — | — | — | — | Non trouvé | https://www.newswire.com/news/owkin-and-tribun-health-launch-strategic-partnership-to-accelerate-22119830 (non ouvert) |
+| F48 | **CaloPix** : IMS web | « Best in KLAS » 2022-2024 (éditeur). Plus de 30 hôpitaux | Navigateur, intégration LIS/scanner | Déjà couvert | Propriétaire | - | **CaloPix 6 : première version IVDR** (1er juillet 2026). FDA 510(k) 2025 | https://www.laboratorynetwork.com/doc/tribun-health-announces-calopix-its-first-ivdr-certified-version-for-routine-diagnostic-use-0001 ; https://www.tribun.health/calopix |
+| F49 | **CaloPix Connect** : IA tierces sous gouvernance centralisée | Non trouvé | Architecture ouverte | Plan d'intégration | Propriétaire | - | Idem | idem |
+| F50 | **EyeDo** | Résumé seulement (héritier de Keen Eye, usage pharma). **Non lu** | - | - | - | - | Non trouvé | https://www.newswire.com/news/owkin-and-tribun-health-launch-strategic-partnership-to-accelerate-22119830 (non ouvert) |
 
 ### 1.9 Aiforia, Techcyte
 
 | N° | Fonction | Apport | Technique | Briques | Licence | Effort | Statut | URL |
 |---|---|---|---|---|---|---|---|---|
 | F51 | **Aiforia Lymph Node Metastasis** : H&E, sein, côlon, mélanome | « Environ 40 % de temps gagné » (éditeur, sans protocole) | Entraîné avec l'Université de Berne ; « milliers d'images annotées » | Voir F03 | Propriétaire | 0 | **CE-IVD IVDR, 5 septembre 2025** | https://www.aiforia.com/press-releases/aiforia-releases-a-new-ce-ivd-marked-clinical-ai-solution-for-lymph-node-metastasis-detection |
-| F52 | **Techcyte Fusion AP** : plateforme SaaS | Non trouvé | — | — | Propriétaire | — | CE-IVDR (résumé) ; **RUO aux États-Unis** pour les algorithmes | https://natlawreview.com/press-releases/techcyte-integrates-aira-matrix-ai-fusion-ap-digital-pathology-platform |
+| F52 | **Techcyte Fusion AP** : plateforme SaaS | Non trouvé | - | - | Propriétaire | - | CE-IVDR (résumé) ; **RUO aux États-Unis** pour les algorithmes | https://natlawreview.com/press-releases/techcyte-integrates-aira-matrix-ai-fusion-ap-digital-pathology-platform |
 | F53 | **AIRAQc** : flou, plis, tissu manquant, code-barres, audit CLIA | Non trouvé | Non trouvé | Voir T4 | Propriétaire | 3-5 j | RUO, 19 mai 2026 | idem |
-| F54 | **AIRAProstate** | Non trouvé | — | — | Propriétaire | Hors périmètre | RUO | idem |
-| F55 | Comptes rendus IA : dictée (Conflux), synoptique (elea) | Non trouvé | — | LLM local + gabarit synoptique | Propriétaire | Voir T5 | Résumé, non ouvert | https://www.captodayonline.com/techcyte-unveils-fusion-digital-pathology-platform/ (non ouvert) |
+| F54 | **AIRAProstate** | Non trouvé | - | - | Propriétaire | Hors périmètre | RUO | idem |
+| F55 | Comptes rendus IA : dictée (Conflux), synoptique (elea) | Non trouvé | - | LLM local + gabarit synoptique | Propriétaire | Voir T5 | Résumé, non ouvert | https://www.captodayonline.com/techcyte-unveils-fusion-digital-pathology-platform/ (non ouvert) |
 
 ### 1.10 nuclei.io, SlideChat, InnoPath-Fr
 
@@ -152,26 +152,26 @@ Intégrations de Primaa : PathAI AISight Dx (4 septembre 2025), PathPresenter (6
 |---|---|---|---|---|---|---|---|---|
 | F56 | **nuclei.io** : apprentissage actif avec l'humain dans la boucle, annotation cellule par cellule | Deux études croisées (*Nature Biomedical Engineering*, avril 2025) : « amélioration considérable ». **Chiffres circulant (209 s → 79 s) lus sur un site tiers : non citables** | Python, OpenSlide, Qt, StarDist ; précalcul GPU | **Le dépôt, MIT.** StarDist non vérifié | **MIT** | 10-15 j | Recherche | https://github.com/huangzhii/nuclei.io |
 | F57 | **SlideChat** : assistant sur lame entière | VQA 74,12 % ; METEOR 0,106 à 0,214 ; **protocole non lu**. *Nature Cancer* 2026 | CONCH + encodeur de lame + projecteur + LLM (InternLM2-7B ou Qwen2.5-7B). 8 A100 ; inférence RTX 4090 sous 20 480 patchs | Le code : **Apache-2.0** (LICENSE lu). Remplacer CONCH par H-optimus-0 | Code Apache-2.0. **CONCH CC-BY-NC-ND ; licence de SlideInstruction non lue** | 30-45 j GPU | RUO | https://github.com/uni-medical/SlideChat |
-| F58a | **InnoPath-Fr, axe 1 : IA souveraine** de détection | Aucun résultat publié | Non trouvé | — | — | — | Aucun | Résumés seulement : 17 M€ France 2030, Enovacom, IIAS, AFAQAP, thinkfab, ZENIDOC. **Aucune page primaire lue** |
-| F58b | **Axe 2 : comptes rendus structurés** | Aucun | — | Voir T5 | — | — | — | idem |
-| F58c | **Axe 3 : cloud de stockage** | Aucun | — | — | — | — | — | idem |
-| F58d | **Axe 4 : portail et formation** | Aucun | — | — | — | — | — | idem. Présentation le 19 juin 2026 à VivaTech par la ministre de la Santé (résumé) |
+| F58a | **InnoPath-Fr, axe 1 : IA souveraine** de détection | Aucun résultat publié | Non trouvé | - | - | - | Aucun | Résumés seulement : 17 M€ France 2030, Enovacom, IIAS, AFAQAP, thinkfab, ZENIDOC. **Aucune page primaire lue** |
+| F58b | **Axe 2 : comptes rendus structurés** | Aucun | - | Voir T5 | - | - | - | idem |
+| F58c | **Axe 3 : cloud de stockage** | Aucun | - | - | - | - | - | idem |
+| F58d | **Axe 4 : portail et formation** | Aucun | - | - | - | - | - | idem. Présentation le 19 juin 2026 à VivaTech par la ministre de la Santé (résumé) |
 
 ### 1.11 Publications et fonctions transversales, 2025-2026
 
 | N° | Thème / fonction | Apport mesuré | Technique publiée | Briques ouvertes | Licence | Effort | Statut | URL |
 |---|---|---|---|---|---|---|---|---|
-| T1 | **Triage / priorisation** | *Applied Ergonomics*, février 2026 : trois moments d'exposition à l'IA ; le mode « triage » donne moins de charge et plus de performance, mais des inquiétudes de confiance. **n non indiqué** | Non détaillée | Classifieur + file triée | Voir F10 : brevet Paige | 5-8 j, **après avis juridique** | — | Europe PMC EXT_ID:41138508 |
-| T2 | **Cellules tumorales isolées** | *Modern Pathology* 2025 : Visiopharm contre DeepPath LYDIA, **455 patients, 1 012 lames négatives**, six cancers ; LYDIA légèrement supérieur sur micro et CTI. Valeurs absentes de l'abstract | Non lue | Même pipeline MIL. Pas de vérité terrain reproductible sous 0,2 mm | Propriétaires | Possible, sans conséquence thérapeutique | — | Europe PMC EXT_ID:41072884 |
-| T3 | **Cartes de chaleur et explicabilité** | PLOS Digital Health, avril 2025 : CAMELYON16, ViT AUROC 96,3 ± 0,1 ; ViT-Shapley le plus concis, ~1,5 s par patch | Insertion/suppression + lecture par pathologistes | Perturbation d'entrée sur l'ABMIL | Non vérifié | 5-8 j CPU | — | https://journals.plos.org/digitalhealth/article?id=10.1371%2Fjournal.pdig.0000792 |
-| T4 | **Contrôle qualité** (flou, plis, bulles, tissu manquant) | **GrandQC** (*Nat Commun* 2024) : Dice 0,957 tissu ; 19 services. **HistoQC** : plus de 95 % des 450 lames TCGA exploitables | GrandQC : UNet++ EfficientNet-B0 | **HistoQC : BSD-3-Clause-Clear** (résumé). Segmentation maison à entraîner | **GrandQC : CC BY-NC-SA 4.0** | 4-6 j CPU ; segmentation 10 j GPU | — | https://www.nature.com/articles/s41467-024-54769-y ; https://github.com/choosehappy/HistoQC |
-| T5 | **Comptes rendus structurés et codage** | *J Pathol Inform* 2025 : **111 comptes rendus de sein, 51 variables**. GPT-4o 96,1 %, Llama 3.1 405B 94,7 %, humain 95,4 %, Llama 3.1 70B 91,6 % | Extraction par LLM ; JSON puis SNOMED CT | **Qwen2.5-7B-Instruct (Apache-2.0).** **Aucune publication ADICAP + LLM trouvée** | Non trouvé | 6-10 j. ADICAP demande le thésaurus | — | Europe PMC EXT_ID:41340635 |
+| T1 | **Triage / priorisation** | *Applied Ergonomics*, février 2026 : trois moments d'exposition à l'IA ; le mode « triage » donne moins de charge et plus de performance, mais des inquiétudes de confiance. **n non indiqué** | Non détaillée | Classifieur + file triée | Voir F10 : brevet Paige | 5-8 j, **après avis juridique** | - | Europe PMC EXT_ID:41138508 |
+| T2 | **Cellules tumorales isolées** | *Modern Pathology* 2025 : Visiopharm contre DeepPath LYDIA, **455 patients, 1 012 lames négatives**, six cancers ; LYDIA légèrement supérieur sur micro et CTI. Valeurs absentes de l'abstract | Non lue | Même pipeline MIL. Pas de vérité terrain reproductible sous 0,2 mm | Propriétaires | Possible, sans conséquence thérapeutique | - | Europe PMC EXT_ID:41072884 |
+| T3 | **Cartes de chaleur et explicabilité** | PLOS Digital Health, avril 2025 : CAMELYON16, ViT AUROC 96,3 ± 0,1 ; ViT-Shapley le plus concis, ~1,5 s par patch | Insertion/suppression + lecture par pathologistes | Perturbation d'entrée sur l'ABMIL | Non vérifié | 5-8 j CPU | - | https://journals.plos.org/digitalhealth/article?id=10.1371%2Fjournal.pdig.0000792 |
+| T4 | **Contrôle qualité** (flou, plis, bulles, tissu manquant) | **GrandQC** (*Nat Commun* 2024) : Dice 0,957 tissu ; 19 services. **HistoQC** : plus de 95 % des 450 lames TCGA exploitables | GrandQC : UNet++ EfficientNet-B0 | **HistoQC : BSD-3-Clause-Clear** (résumé). Segmentation maison à entraîner | **GrandQC : CC BY-NC-SA 4.0** | 4-6 j CPU ; segmentation 10 j GPU | - | https://www.nature.com/articles/s41467-024-54769-y ; https://github.com/choosehappy/HistoQC |
+| T5 | **Comptes rendus structurés et codage** | *J Pathol Inform* 2025 : **111 comptes rendus de sein, 51 variables**. GPT-4o 96,1 %, Llama 3.1 405B 94,7 %, humain 95,4 %, Llama 3.1 70B 91,6 % | Extraction par LLM ; JSON puis SNOMED CT | **Qwen2.5-7B-Instruct (Apache-2.0).** **Aucune publication ADICAP + LLM trouvée** | Non trouvé | 6-10 j. ADICAP demande le thésaurus | - | Europe PMC EXT_ID:41340635 |
 | T6 | **Génération de compte rendu depuis la lame** | **HistoGPT** (*Nat Commun* 2025) : dermatopathologie, 6 000 paires, 12 000 lames. **ANTONI-α / HISTAI-Instruct** (arXiv 2512.17326) : 24 259 lames, 1,1 M de paires | Attention croisée vision-LLM | Code HistoGPT Apache-2.0. **Poids : licence non précisée** | Voir F07, F29 | 30-40 j GPU | RUO | https://github.com/marrlab/HistoGPT ; https://arxiv.org/abs/2512.17326 |
-| T7 | **Recherche de cas similaires** | TCGA, 23 organes, F1 au rang 5 : Yottixel-UNI 42 % ± 14 (arXiv 2409.04631). **Notre FAISS patch : 97,9 %, protocoles non comparables** | Indexation de mosaïque + embeddings | FAISS (existant), SISH | Papier CC BY 4.0 | 3-5 j (patch → lame) | — | https://arxiv.org/abs/2409.04631 |
-| T8 | **Pré-remplissage de la RCP** | **Aucun produit trouvé.** Littérature : 31 études, 3 845 cas, concordance 70-90 % (résumé, non lu) | Extraction depuis comptes rendus | LLM local + gabarit RCP | — | 4-6 j (après T5) | — | https://pmc.ncbi.nlm.nih.gov/articles/PMC12719209/ (non ouvert) |
+| T7 | **Recherche de cas similaires** | TCGA, 23 organes, F1 au rang 5 : Yottixel-UNI 42 % ± 14 (arXiv 2409.04631). **Notre FAISS patch : 97,9 %, protocoles non comparables** | Indexation de mosaïque + embeddings | FAISS (existant), SISH | Papier CC BY 4.0 | 3-5 j (patch → lame) | - | https://arxiv.org/abs/2409.04631 |
+| T8 | **Pré-remplissage de la RCP** | **Aucun produit trouvé.** Littérature : 31 études, 3 845 cas, concordance 70-90 % (résumé, non lu) | Extraction depuis comptes rendus | LLM local + gabarit RCP | - | 4-6 j (après T5) | - | https://pmc.ncbi.nlm.nih.gov/articles/PMC12719209/ (non ouvert) |
 | T9 | **Extemporané / coupes congelées** | **CRISP** (arXiv 2510.04861) : plus de 100 000 coupes congelées, 8 centres ; validation prospective 2 000 patients ; micrométastases 87,5 %. **Protocole et licence non lus** | Modèle de fondation peropératoire | Voir F37 | Non précisée | 40+ j GPU | RUO | https://arxiv.org/abs/2510.04861 |
-| T10 | **Suivi des délais** | **Aucun produit dédié.** Étude espagnole : 10,58 j contre 6,86 j (résumé, non ouvert) | Horodatage + tableau de bord | Journal d'audit existant | — | 3-5 j | — | https://proscia.com/concentriq-digital-pathology-platform |
-| T11 | **Télé-expertise** | CaloPix, AISight Dx. Pas de chiffre | IMS web | Visionneuse + format PATH-SEIN | — | 8-12 j | Voir F19, F48 | https://www.tribun.health/calopix |
+| T10 | **Suivi des délais** | **Aucun produit dédié.** Étude espagnole : 10,58 j contre 6,86 j (résumé, non ouvert) | Horodatage + tableau de bord | Journal d'audit existant | - | 3-5 j | - | https://proscia.com/concentriq-digital-pathology-platform |
+| T11 | **Télé-expertise** | CaloPix, AISight Dx. Pas de chiffre | IMS web | Visionneuse + format PATH-SEIN | - | 8-12 j | Voir F19, F48 | https://www.tribun.health/calopix |
 
 **Aucune brique ouverte** pour : l'étape vision-langage de CONCH (1,17 M de paires non redistribuables), le décodeur de TITAN (retiré), PathChat (aucun poids), la donnée d'instruction de PathChat, AIM-MASH, MSIntuit/RlapsRisk (propriétaires).
 

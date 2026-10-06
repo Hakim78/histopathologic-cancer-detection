@@ -121,7 +121,7 @@ for nom in MODELES:
                                      'jetons_sortie': int(len(nouveaux))}
             jetons_total += len(nouveaux)
             secondes_total += duree
-            journal(f"{nom.split('/')[-1]} {q['id']} : {duree:.1f} s, {len(nouveaux)} jetons — {texte[:90]}")
+            journal(f"{nom.split('/')[-1]} {q['id']} : {duree:.1f} s, {len(nouveaux)} jetons, {texte[:90]}")
         resultats[nom] = par_question
         materiel[nom] = {'chargement_s': round(chargement, 1), 'memoire_gpu_go': round(torch.cuda.max_memory_allocated() / 1e9, 2),
                          'jetons_par_s': round(jetons_total / max(secondes_total, 1e-9), 1),

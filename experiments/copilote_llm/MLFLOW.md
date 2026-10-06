@@ -1,4 +1,4 @@
-# MLflow pour le copilote — démarrage
+# MLflow pour le copilote : démarrage
 
 Préparé dans la nuit du 5 au 6 octobre 2026. Tout se passe dans `experiments/copilote_llm/prototype/`.
 
@@ -23,7 +23,7 @@ Préparé dans la nuit du 5 au 6 octobre 2026. Tout se passe dans `experiments/c
     reproductible.
   - `evaluer.py` : il accepte maintenant `--mlflow` et `--nom`.
 
-## Étape 1 — Ouvrir l'interface (5 min)
+## Étape 1 : Ouvrir l'interface (5 min)
 
 ```powershell
 cd experiments\copilote_llm\prototype
@@ -42,7 +42,7 @@ port 5000 est déjà pris, lance `py -3.12 suivi.py ui --port 5001`.
 3. **Le bouton des colonnes du tableau** : ajoute `banc/phrases_fautives_bloquees` et
    `reussite/total`.
 
-## Étape 2 — Les notions, sur nos runs (10 min)
+## Étape 2 : Les notions, sur nos runs (10 min)
 
 | Notion MLflow | Ce que c'est | Chez nous |
 |---|---|---|
@@ -60,7 +60,7 @@ que l'évaluation lit `journal/pathos_audit.db`, qui change chaque fois que tu u
 Le paramètre `code_non_commite` vaut `True` sur les runs de cette nuit, parce que `suivi.py` et le
 banc ne sont pas encore commités. Commite avant de mesurer, et ce paramètre passera à `False`.
 
-## Étape 3 — Premier vrai exercice : corriger le validateur et le mesurer (45 à 60 min)
+## Étape 3, Premier vrai exercice : corriger le validateur et le mesurer (45 à 60 min)
 
 **Objectif** : faire monter `banc/phrases_fautives_bloquees` sans faire baisser
 `banc/phrases_legitimes_acceptees`, qui doit rester à 11/11. Un validateur qui rejette tout aurait
@@ -100,7 +100,7 @@ seulement la famille de la source citée, pas sa pertinence, et le champ `interd
 `questions.jsonl` n'est jamais lu (audit du 5 octobre). Ce sera la prochaine amélioration de
 l'évaluation. Elle changera `empreinte_questions`, et ouvrira donc une nouvelle série de runs.
 
-## Étape 4 — Les modèles 7B (quand le GPU Kaggle est libre)
+## Étape 4 : Les modèles 7B (quand le GPU Kaggle est libre)
 
 1. **Sur Kaggle**, colle `kaggle_eval_copilote.py` dans un nouveau notebook, avec le GPU T4, Internet
    activé, les secrets `HF_TOKEN` et le jeton GitHub. Le script lit `lot_evaluation.json` sur
@@ -117,7 +117,7 @@ l'évaluation. Elle changera `empreinte_questions`, et ouvrira donc une nouvelle
      modèle le validateur a dû effacer ;
    - `latence/mediane_s`.
 
-## Étape 5, plus tard — Tracer le pipeline
+## Étape 5, plus tard : Tracer le pipeline
 
 MLflow sait aussi enregistrer chaque question comme une trace, avec une étape par maillon : fiche de
 faits, recherche de savoir, modèle, validateur. Ce sera utile quand le copilote deviendra le graphe
@@ -127,8 +127,8 @@ trouve dans `site-packages\mlflow\assistant\skills\instrumenting-with-mlflow-tra
 ## Bon à savoir
 
 - **Supprimer un run** : bouton **Delete** dans l'interface. Le run part dans la corbeille. Pour
-  vider la corbeille :
-  `py -3.12 -m mlflow gc --backend-store-uri sqlite:///mlflow/mlflow.db`
+  vider la corbeille (depuis `prototype/`, en PowerShell) :
+  `$env:MLFLOW_TRACKING_URI="sqlite:///mlflow/mlflow.db"; py -3.12 -m mlflow gc --backend-store-uri sqlite:///mlflow/mlflow.db`
 - **Sauvegarder l'historique** : copier `prototype/mlflow/`, qui n'est pas dans git.
 - **Avertissement d'installation** : MLflow a fait passer protobuf en version 6. Cela ne touche pas
   Pathos, mais `mediapipe` (un autre projet) demande protobuf < 5.

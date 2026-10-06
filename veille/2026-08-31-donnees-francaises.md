@@ -1,5 +1,5 @@
-# Veille — Le Health Data Hub est-il une voie d'accès à des lames françaises pour Pathos Pro ?
-## 31 août 2026 — Requête distincte : question d'accès aux données, pas suivi concurrentiel
+# Veille : Le Health Data Hub est-il une voie d'accès à des lames françaises pour Pathos Pro ?
+## 31 août 2026, Requête distincte : question d'accès aux données, pas suivi concurrentiel
 
 Cette note répond à une question posée par Hakim Djaalal en vue de sa soutenance de M2 (mi-septembre
 2026) : après avoir trouvé la page https://www.health-data-hub.fr/contact, est-ce une voie réaliste
@@ -266,7 +266,7 @@ grandeur faute de source.
 
 ---
 
-## Chiffres nouveaux — tableau de synthèse avec statut de vérification
+## Chiffres nouveaux : tableau de synthèse avec statut de vérification
 
 | Chiffre | n / protocole | Source | Statut |
 |---|---|---|---|
@@ -276,7 +276,7 @@ grandeur faute de source.
 | CNIL 2024 : délai moyen 63 jours, supérieur à 4 mois dans 15 % des autorisations simples | Autorisations CNIL, année 2024 | Rapport Cour des comptes sur la Cnil, cité par TICpharma | Confirmé par lecture directe de l'article ; rapport lui-même non ouvert |
 | Délai autorisation → mise à disposition : peut dépasser 2 ans | Qualitatif, superposition CESREES + CNIL + CNAM | Rapport Cour des comptes sur la Cnil (TICpharma) | Confirmé par lecture directe de l'article ; rapport non ouvert ; année de publication non confirmée avec certitude |
 | SNDS : 110 projets autorisés depuis un an ou plus toujours en attente au 31/12/2023, certains à plus de 2,5 ans | RALFSS, données arrêtées au 31 décembre 2023 | Cour des comptes, RALFSS publié le 29 mai (année suggérée 2024), cité par TICpharma | Confirmé par lecture directe de l'article ; rapport non ouvert |
-| Bilan HDH 2024 publié le 12 mars 2025 sans chiffre de délai moyen | — | TICpharma | Confirmé par lecture directe |
+| Bilan HDH 2024 publié le 12 mars 2025 sans chiffre de délai moyen | - | TICpharma | Confirmé par lecture directe |
 | « 18 mois » de délai moyen, objectif « 7 mois » en 2025, comparaisons Finlande/Allemagne/UK Biobank | Non sourcé dans l'article lui-même | Blog reagjir-idf.fr, 7 novembre 2025 | **Non vérifié, aucune source primaire dans l'article. Citation interdite en l'état.** |
 | Coût « bulle sécurisée » environ 300 000 euros | Non précisé (payeur non identifié) | Résumé de recherche (PDF d'AAP + page offre technologique HDH) | Non lu directement, à vérifier avant toute citation |
 | TissueNet : 1 272 lames au total, ouvert sur data.gouv.fr depuis janvier 2025 | Col utérin, 5 sous-jeux détaillés | Résumé de recherche (data.gouv.fr, HDH, sfpathol.org) | Répartition par sous-jeu non recomptée directement par moi |

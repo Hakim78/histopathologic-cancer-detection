@@ -92,7 +92,7 @@ class Journal:
     Utilisable depuis plusieurs threads. C'est une necessite, pas un confort : un serveur
     web execute les fonctions synchrones dans un pool de threads, et sqlite3 lie par
     defaut une connexion au thread qui l'a creee. Sans `check_same_thread=False`, toute
-    ecriture depuis une requete HTTP echoue avec ProgrammingError — apres avoir laisse
+    ecriture depuis une requete HTTP echoue avec ProgrammingError : apres avoir laisse
     l'inference se derouler entierement, donc de la maniere la plus couteuse possible.
 
     L'exclusion mutuelle reste indispensable : desactiver le controle de thread n'ajoute

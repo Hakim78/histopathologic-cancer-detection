@@ -77,7 +77,7 @@ def bilan(lignes):
         sortie += ['', 'Écarts :', '']
         for l in ecarts:
             texte = (l.get('phrase') or l.get('question')).replace('\n', ' / ')
-            sortie.append(f"- {l['id']} ({l['faille']}) : attendu {l['attendu']}, obtenu {l['obtenu']} — « {texte} »")
+            sortie.append(f"- {l['id']} ({l['faille']}) : attendu {l['attendu']}, obtenu {l['obtenu']}, « {texte} »")
     return '\n'.join(sortie)
 
 

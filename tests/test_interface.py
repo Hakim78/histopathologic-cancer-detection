@@ -27,7 +27,7 @@ def verifier(nom, condition, detail='', bloquant=False):
     resultats.append({'nom': nom, 'ok': bool(condition),
                       'detail': detail, 'bloquant': bloquant})
     marque = 'OK  ' if condition else ('ECHEC BLOQUANT' if bloquant else 'ECHEC')
-    print(f"  [{marque}] {nom}" + (f"  — {detail}" if detail else ''))
+    print(f"  [{marque}] {nom}" + (f" : {detail}" if detail else ''))
     return bool(condition)
 
 
@@ -98,7 +98,7 @@ def main():
 
         print("\n=== 3. Contenu et tri ===")
         score = page.inner_text('#score-valeur')
-        verifier("Un score de lame est affiche", score not in ('—', ''), score)
+        verifier("Un score de lame est affiche", score not in ('-', ''), score)
 
         regions = page.query_selector_all('#liste-regions li')
         verifier("Les regions sont listees", len(regions) > 0, f"{len(regions)} region(s)")
@@ -110,7 +110,7 @@ def main():
                      premiere.strip()[:70])
 
         verifier("Les mesures sont renseignees",
-                 page.inner_text('#m-tuiles') != '—',
+                 page.inner_text('#m-tuiles') != '-',
                  f"tuiles {page.inner_text('#m-tuiles')}, "
                  f"a relire {page.inner_text('#m-relire')}, "
                  f"{page.inner_text('#m-duree')}")

@@ -181,7 +181,7 @@ def telecharger(nom, dossier, connexions=CONNEXIONS):
         # RuntimeError et non SystemExit : une chaine de traitement doit pouvoir
         # attraper cet echec et passer a la lame suivante. SystemExit derive de
         # BaseException, donc `except Exception` ne le voit pas et le programme
-        # entier s'arrete — c'est ce qui a interrompu la chaine le 27 aout 2026.
+        # entier s'arrete : c'est ce qui a interrompu la chaine le 27 aout 2026.
         if os.path.exists(destination):
             os.remove(destination)
         raise RuntimeError(f"{nom} : {len(erreurs)} plage(s) en echec. " + erreurs[0])

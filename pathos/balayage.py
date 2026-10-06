@@ -24,7 +24,7 @@ La premiere passe echantillonne donc la lame AU MEME GROSSISSEMENT, en sautant d
 tuiles. Le modele voit exactement ce qu'il a appris a voir ; il en voit simplement
 moins.
 
-La contrainte qui fixe le pas — et elle n'est pas negociable
+La contrainte qui fixe le pas, et elle n'est pas negociable
 ------------------------------------------------------------
 Sauter des tuiles, c'est accepter qu'une lesion tombe entre deux prelevements. Le pas
 n'est donc pas un reglage de confort : il se DEDUIT de la plus petite lesion qu'on
@@ -147,7 +147,7 @@ def balayer(source, moteur, cote=96, seuil=SEUIL_REPERAGE, rayon=RAYON_EXAMEN,
     """Analyse une lame en deux passes. Retourne (tuiles, predictions, rapport).
 
     Passe 1, reperage : echantillonnage regulier de toute la lame, sans TTA ni Monte
-    Carlo — cette passe ne conclut rien, elle oriente. Lui faire payer cinq inferences
+    Carlo : cette passe ne conclut rien, elle oriente. Lui faire payer cinq inferences
     par tuile serait du calcul jete.
 
     Passe 2, examen : couverture dense autour de chaque tuile signalee, avec les

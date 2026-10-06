@@ -1,11 +1,11 @@
-# Pathos Pro — image de deploiement local.
+# Pathos Pro : image de deploiement local.
 #
 # Pourquoi une image
 # ------------------
 # OpenSlide n'est pas une bibliotheque Python : c'est une bibliotheque systeme qui
 # demande libopenslide, ses codecs et leurs dependances. C'est la premiere chose qui
 # casse une installation dans un laboratoire, et c'est exactement ce qu'une image
-# resout. Le reste — versions de Python, de PyTorch, de FastAPI — devient reproductible
+# resout. Le reste (versions de Python, de PyTorch, de FastAPI) devient reproductible
 # par la meme occasion.
 #
 # Ce que l'image NE contient PAS, deliberement

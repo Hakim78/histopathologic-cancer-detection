@@ -4,7 +4,7 @@
 
 ### Locked-Test AUC of 0.9979 on PatchCamelyon, Verified by 5-Fold Cross-Validation
 
-<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Grad-CAM Visualization — Model Interpretability on Histopathologic Tissue" width="100%"/>
+<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Grad-CAM Visualization: Model Interpretability on Histopathologic Tissue" width="100%"/>
 
 <br/>
 
@@ -136,9 +136,9 @@ This project uses the **PatchCamelyon (PCam)** dataset from the [Histopathologic
 | **Non-Cancer (class 0)** | 130,908 (59.5%) |
 | **Cancer (class 1)** | 89,117 (40.5%) |
 | **Imbalance Ratio** | 1.47:1 |
-| **Train Split** | 154,017 (70%) — stratified |
-| **Validation Split** | 33,004 (15%) — stratified |
-| **Locked Test Split** | 33,004 (15%) — stratified, used once |
+| **Train Split** | 154,017 (70%), stratified |
+| **Validation Split** | 33,004 (15%), stratified |
+| **Locked Test Split** | 33,004 (15%), stratified, used once |
 
 > **Note:** In PatchCamelyon, a positive label indicates that the **center 32×32 pixel region** contains at least one pixel of tumor tissue. This is a critical domain constraint that influenced my augmentation strategy and Grad-CAM validation.
 
@@ -150,42 +150,42 @@ This project uses the **PatchCamelyon (PCam)** dataset from the [Histopathologic
 
 <div align="center">
 <img src="figures/eda/01_class_distribution.png" alt="Class Distribution" width="70%"/>
-<p><em>Figure 1 — Class distribution showing moderate imbalance (59.5% vs 40.5%), addressed with Focal Loss.</em></p>
+<p><em>Figure 1: Class distribution showing moderate imbalance (59.5% vs 40.5%), addressed with Focal Loss.</em></p>
 </div>
 
 ### Sample Images
 
 <div align="center">
 <img src="figures/eda/02_sample_images.png" alt="Sample Images" width="90%"/>
-<p><em>Figure 2 — Representative samples from both classes. Cancer patches show irregular cell morphology and dense nuclei clusters.</em></p>
+<p><em>Figure 2: Representative samples from both classes. Cancer patches show irregular cell morphology and dense nuclei clusters.</em></p>
 </div>
 
 ### RGB Channel Analysis
 
 <div align="center">
 <img src="figures/eda/03_rgb_analysis.png" alt="RGB Analysis" width="85%"/>
-<p><em>Figure 3 — RGB channel distribution analysis revealing color differences between cancer and non-cancer tissue.</em></p>
+<p><em>Figure 3: RGB channel distribution analysis revealing color differences between cancer and non-cancer tissue.</em></p>
 </div>
 
 ### Pixel Intensity Distribution
 
 <div align="center">
 <img src="figures/eda/04_pixel_intensity.png" alt="Pixel Intensity" width="75%"/>
-<p><em>Figure 4 — Pixel intensity histograms showing distinct distribution patterns between classes.</em></p>
+<p><em>Figure 4: Pixel intensity histograms showing distinct distribution patterns between classes.</em></p>
 </div>
 
 ### Image Statistics
 
 <div align="center">
 <img src="figures/eda/05_image_statistics.png" alt="Image Statistics" width="85%"/>
-<p><em>Figure 5 — Summary statistics (mean, standard deviation, skewness) across the dataset.</em></p>
+<p><em>Figure 5: Summary statistics (mean, standard deviation, skewness) across the dataset.</em></p>
 </div>
 
 ### Center Crop Analysis
 
 <div align="center">
 <img src="figures/eda/06_center_crop_analysis.png" alt="Center Crop Analysis" width="80%"/>
-<p><em>Figure 6 — Analysis of the diagnostic center 32×32 region vs. the full 96×96 patch, validating the PCam labeling protocol.</em></p>
+<p><em>Figure 6: Analysis of the diagnostic center 32×32 region vs. the full 96×96 patch, validating the PCam labeling protocol.</em></p>
 </div>
 
 ---
@@ -209,28 +209,28 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 <div align="center">
 <img src="figures/augmentation/01_augmentation_examples.png" alt="Augmentation Examples" width="90%"/>
-<p><em>Figure 7 — Examples of augmented training samples showing the diversity of transformations applied.</em></p>
+<p><em>Figure 7: Examples of augmented training samples showing the diversity of transformations applied.</em></p>
 </div>
 
 ### Individual Transforms
 
 <div align="center">
 <img src="figures/augmentation/02_individual_transforms.png" alt="Individual Transforms" width="90%"/>
-<p><em>Figure 8 — Effect of each individual transform on a sample image.</em></p>
+<p><em>Figure 8: Effect of each individual transform on a sample image.</em></p>
 </div>
 
 ### Train/Validation Split
 
 <div align="center">
 <img src="figures_v2/11_data_split_70_15_15.png" alt="Data split 70/15/15" width="85%"/>
-<p><em>Figure 9 — Stratified 70/15/15 split of the 220,025 patches. The 15 % test set (33,004 patches) is locked and opened only once. Class balance is preserved at 40.50 % in all three subsets.</em></p>
+<p><em>Figure 9: Stratified 70/15/15 split of the 220,025 patches. The 15 % test set (33,004 patches) is locked and opened only once. Class balance is preserved at 40.50 % in all three subsets.</em></p>
 </div>
 
 ### Sample Batch
 
 <div align="center">
 <img src="figures/augmentation/04_sample_batch.png" alt="Sample Batch" width="90%"/>
-<p><em>Figure 10 — A sample training batch after augmentation and normalization.</em></p>
+<p><em>Figure 10: A sample training batch after augmentation and normalization.</em></p>
 </div>
 
 ---
@@ -255,21 +255,21 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 <div align="center">
 <img src="figures_v2/09_learning_curves_final.png" alt="Training Curves" width="90%"/>
-<p><em>Figure 11 — Final v2 model: AUC and loss per epoch over 20 epochs, early stopping on validation AUC. Training metrics are measured on augmented data, which is why they sit below the validation curve.</em></p>
+<p><em>Figure 11: Final v2 model: AUC and loss per epoch over 20 epochs, early stopping on validation AUC. Training metrics are measured on augmented data, which is why they sit below the validation curve.</em></p>
 </div>
 
 ### Generalization Gap
 
 <div align="center">
 <img src="figures_v2/10_generalization_gap_final.png" alt="Generalization Gap" width="75%"/>
-<p><em>Figure 12 — Generalization gap of the final v2 model. It narrows from +0.0355 to +0.0007 across the 20 epochs: no overfitting.</em></p>
+<p><em>Figure 12: Generalization gap of the final v2 model. It narrows from +0.0355 to +0.0007 across the 20 epochs: no overfitting.</em></p>
 </div>
 
 ---
 
 ## 📈 Results
 
-### Summary Metrics — v1 run (validation split)
+### Summary Metrics: v1 run (validation split)
 
 > These are **validation** metrics from the initial run. They also drove early stopping, which makes them slightly optimistic. The defensible figures are the locked-test ones reported in [Rigorous Re-evaluation](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv).
 
@@ -277,58 +277,58 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 |:-------|:-----------:|:-------------:|:-:|
 | **AUC-ROC** | 0.9980 | **0.9983** | +0.03% |
 | **Accuracy** | 98.57% | **98.67%** | +0.10% |
-| **F1-Score** | — | **0.9835** | — |
-| **Brier Score** | — | **0.0110** | — |
+| **F1-Score** | - | **0.9835** | - |
+| **Brier Score** | - | **0.0110** | - |
 
 ### Metrics Summary
 
 <div align="center">
 <img src="figures/evaluation/08_metrics_summary.png" alt="Metrics Summary" width="85%"/>
-<p><em>Figure 13 — Comprehensive metrics summary dashboard.</em></p>
+<p><em>Figure 13: Comprehensive metrics summary dashboard.</em></p>
 </div>
 
 ### Confusion Matrix
 
 <div align="center">
 <img src="figures/evaluation/01_confusion_matrix.png" alt="Confusion Matrix" width="60%"/>
-<p><em>Figure 14 — Confusion matrix on the validation set (44,005 samples). TN=25,936 | FP=246 | FN=339 | TP=17,484.</em></p>
+<p><em>Figure 14: Confusion matrix on the validation set (44,005 samples). TN=25,936 | FP=246 | FN=339 | TP=17,484.</em></p>
 </div>
 
 ### ROC Curve
 
 <div align="center">
 <img src="figures/evaluation/02_roc_curve.png" alt="ROC Curve" width="65%"/>
-<p><em>Figure 15 — Receiver Operating Characteristic curve, v1 validation split. AUC = 0.9983. The locked-test value is 0.9979.</em></p>
+<p><em>Figure 15: Receiver Operating Characteristic curve, v1 validation split. AUC = 0.9983. The locked-test value is 0.9979.</em></p>
 </div>
 
 ### Precision-Recall Curve
 
 <div align="center">
 <img src="figures/evaluation/03_precision_recall_curve.png" alt="Precision-Recall Curve" width="65%"/>
-<p><em>Figure 16 — Precision-Recall curve demonstrating strong performance even under class imbalance.</em></p>
+<p><em>Figure 16: Precision-Recall curve demonstrating strong performance even under class imbalance.</em></p>
 </div>
 
 ### Calibration Curve
 
 <div align="center">
 <img src="figures/evaluation/04_calibration_curve.png" alt="Calibration Curve" width="65%"/>
-<p><em>Figure 17 — Calibration curve (reliability diagram), v1 run on the validation split (Brier Score = 0.0110). On the locked test set, the Brier Score is 0.0172.</em></p>
+<p><em>Figure 17: Calibration curve (reliability diagram), v1 run on the validation split (Brier Score = 0.0110). On the locked test set, the Brier Score is 0.0172.</em></p>
 </div>
 
 ### Feature Embeddings (t-SNE)
 
 <div align="center">
 <img src="figures_v2/embeddings/01_tsne_2d.png" alt="t-SNE 2D" width="85%"/>
-<p><em>Figure 18 — 2D t-SNE of the 768-dimensional features, v2 weights, 5,000 locked-test patches. Left: ground truth. Right: predicted probability. The two lobes separate cleanly, and the overlap zone matches the probability gradient around 0.5.</em></p>
+<p><em>Figure 18: 2D t-SNE of the 768-dimensional features, v2 weights, 5,000 locked-test patches. Left: ground truth. Right: predicted probability. The two lobes separate cleanly, and the overlap zone matches the probability gradient around 0.5.</em></p>
 </div>
 
-> 💡 **Interactive 3D t-SNE:** An interactive 3D visualization is available at [`figures/evaluation/06_tsne_3d.html`](figures/evaluation/06_tsne_3d.html) — open it in your browser.
+> 💡 **Interactive 3D t-SNE:** An interactive 3D visualization is available at [`figures/evaluation/06_tsne_3d.html`](figures/evaluation/06_tsne_3d.html), open it in your browser.
 
 ### Error Analysis
 
 <div align="center">
 <img src="figures_v2/14_error_analysis.png" alt="Error Analysis" width="95%"/>
-<p><em>Figure 19 — Errors on the locked test set at threshold 0.5: 506 out of 33,004 (1.53 %), split into 231 false positives and 275 false negatives. Only about 10 % of them sit far from the threshold, which is what makes uncertainty-based triage work.</em></p>
+<p><em>Figure 19: Errors on the locked test set at threshold 0.5: 506 out of 33,004 (1.53 %), split into 231 false positives and 275 false negatives. Only about 10 % of them sit far from the threshold, which is what makes uncertainty-based triage work.</em></p>
 </div>
 
 ---
@@ -421,12 +421,12 @@ Gradient-weighted Class Activation Mapping (Grad-CAM) highlights the regions mos
 
 <div align="center">
 <img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Grad-CAM Comparison" width="100%"/>
-<p><em>Figure 20 — Grad-CAM heatmaps comparing cancer and non-cancer predictions. The model focuses on morphological features consistent with pathologist diagnostic criteria.</em></p>
+<p><em>Figure 20: Grad-CAM heatmaps comparing cancer and non-cancer predictions. The model focuses on morphological features consistent with pathologist diagnostic criteria.</em></p>
 </div>
 
 <div align="center">
 <img src="figures_v2/gradcam/02_gradcam_with_center.png" alt="Grad-CAM with Center" width="90%"/>
-<p><em>Figure 21 — Grad-CAM overlaid with the diagnostic center 32×32 region (white box). The model's attention aligns with the PCam labeling protocol.</em></p>
+<p><em>Figure 21: Grad-CAM overlaid with the diagnostic center 32×32 region (white box). The model's attention aligns with the PCam labeling protocol.</em></p>
 </div>
 
 ### PCam Center Attention Validation
@@ -435,7 +435,7 @@ The PCam dataset labels are determined by the **center 32×32 pixels** of each 9
 
 <div align="center">
 <img src="figures_v2/gradcam/03_center_attention_analysis.png" alt="Center Attention Analysis" width="85%"/>
-<p><em>Figure 22 — Center vs. peripheral attention ratio analysis.</em></p>
+<p><em>Figure 22: Center vs. peripheral attention ratio analysis.</em></p>
 </div>
 
 | Class | Center/Peripheral Attention Ratio | Interpretation |
@@ -445,7 +445,7 @@ The PCam dataset labels are determined by the **center 32×32 pixels** of each 9
 
 Ratios measured on 300 patches.
 
-> This validates that the model has implicitly learned the PCam labeling protocol — it concentrates attention on the center region for cancer predictions, consistent with the ground truth annotation scheme.
+> This validates that the model has implicitly learned the PCam labeling protocol: it concentrates attention on the center region for cancer predictions, consistent with the ground truth annotation scheme.
 
 ### Counterfactual Analysis
 
@@ -453,18 +453,18 @@ I mask high-attention regions and measure the drop in prediction confidence to v
 
 <div align="center">
 <img src="figures_v2/gradcam/04_counterfactual_large.png" alt="Counterfactual Analysis" width="85%"/>
-<p><em>Figure 23 — Counterfactual analysis on 250 patches: masking the 20 % highest-attention pixels lowers the predicted probability by a median of 0.085 (mean 0.167; the distribution is strongly skewed).</em></p>
+<p><em>Figure 23: Counterfactual analysis on 250 patches: masking the 20 % highest-attention pixels lowers the predicted probability by a median of 0.085 (mean 0.167; the distribution is strongly skewed).</em></p>
 </div>
 
 **Probability drop when masking the 20 % highest-attention pixels: median 0.085, mean 0.167; 44 % of patches drop by more than 0.1, 9.6 % by more than 0.5.**
 
-This confirms that the Grad-CAM visualizations are not artifacts — the model genuinely uses these regions for its predictions.
+This confirms that the Grad-CAM visualizations are not artifacts: the model genuinely uses these regions for its predictions.
 
 ### Error Explainability
 
 <div align="center">
 <img src="figures_v2/gradcam/05_gradcam_errors.png" alt="Grad-CAM Errors" width="90%"/>
-<p><em>Figure 24 — Grad-CAM analysis of misclassified samples. Error patterns reveal ambiguous tissue morphology at class boundaries.</em></p>
+<p><em>Figure 24: Grad-CAM analysis of misclassified samples. Error patterns reveal ambiguous tissue morphology at class boundaries.</em></p>
 </div>
 
 ---
@@ -530,7 +530,7 @@ This is one cross-validation set on a single dataset: the cross-fold spread capt
 
 | Method | AUC-ROC | Accuracy | Year | Notes |
 |:-------|:-------:|:--------:|:----:|:------|
-| B. S. Veeling et al. (PCam baseline) | 0.963 | — | 2018 | DenseNet, original PCam paper |
+| B. S. Veeling et al. (PCam baseline) | 0.963 | - | 2018 | DenseNet, original PCam paper |
 | **Mine (ConvNeXt-Tiny + TTA)** | **0.9979** | **98.47%** | **2026** | **Locked test set, single model, no ensembling** |
 
 > **A word of caution.** Community results on the Kaggle version of PatchCamelyon are not centrally published, so no reliable distribution exists to compare against. The only sourced reference here is the original PCam paper. My figure is a locked-test AUC from a single model with no ensembling, and is reported as such rather than as a ranking claim.
@@ -623,14 +623,14 @@ jupyter notebook notebooks/notebook_complet_8step.ipynb
 ```
 
 The notebook contains all 8 steps:
-1. **Setup & Imports** — Environment configuration
-2. **EDA** — Exploratory Data Analysis
-3. **Data Augmentation** — Albumentations pipeline
-4. **Dataset & DataLoader** — PyTorch data pipeline
-5. **Model & Loss** — ConvNeXt + Residual Head + Focal Loss
-6. **Training** — 50 epochs with mixed precision
-7. **Evaluation** — Metrics, ROC, PR, t-SNE, calibration
-8. **Grad-CAM** — Explainability & center attention validation
+1. **Setup & Imports**: Environment configuration
+2. **EDA**: Exploratory Data Analysis
+3. **Data Augmentation**: Albumentations pipeline
+4. **Dataset & DataLoader**: PyTorch data pipeline
+5. **Model & Loss**: ConvNeXt + Residual Head + Focal Loss
+6. **Training**: 50 epochs with mixed precision
+7. **Evaluation**: Metrics, ROC, PR, t-SNE, calibration
+8. **Grad-CAM**: Explainability & center attention validation
 
 ---
 
@@ -722,7 +722,7 @@ CNN_Cancer_classification/
 
 1. **Focal Loss > BCE for imbalanced medical data.** Even with moderate imbalance (1.47:1), Focal Loss consistently outperformed standard Binary Cross-Entropy by focusing the model on hard-to-classify boundary cases.
 
-2. **Center attention matters for PCam.** Validating that the model focuses on the diagnostic center 32×32 region was crucial. Early experiments without center-aware validation showed high metrics but poor Grad-CAM alignment — the model was exploiting peripheral artifacts.
+2. **Center attention matters for PCam.** Validating that the model focuses on the diagnostic center 32×32 region was crucial. Early experiments without center-aware validation showed high metrics but poor Grad-CAM alignment: the model was exploiting peripheral artifacts.
 
 3. **Heavy augmentation prevents overfitting on small patches.** With only 96×96 pixels of context, the model quickly memorizes training data. Aggressive geometric + color augmentation was essential to close the generalization gap.
 
@@ -736,13 +736,13 @@ CNN_Cancer_classification/
 
 ## 🔮 Future Work
 
-- [ ] **Multi-scale analysis** — Incorporate patches at different magnification levels for richer context
-- [ ] **Vision Transformer comparison** — Benchmark against ViT, Swin Transformer, and MedViT
-- [ ] **External validation** — Test on Camelyon16/17 whole-slide images for clinical generalizability
-- [ ] **Uncertainty quantification** — Add Monte Carlo Dropout or ensemble-based confidence intervals
-- [ ] **Streamlit/Gradio demo** — Build an interactive web application for real-time inference
-- [ ] **ONNX/TensorRT export** — Optimize for production deployment
-- [ ] **Attention rollout** — Compare Grad-CAM with attention-based explainability methods
+- [ ] **Multi-scale analysis**: Incorporate patches at different magnification levels for richer context
+- [ ] **Vision Transformer comparison**: Benchmark against ViT, Swin Transformer, and MedViT
+- [ ] **External validation**: Test on Camelyon16/17 whole-slide images for clinical generalizability
+- [ ] **Uncertainty quantification**: Add Monte Carlo Dropout or ensemble-based confidence intervals
+- [ ] **Streamlit/Gradio demo**: Build an interactive web application for real-time inference
+- [ ] **ONNX/TensorRT export**: Optimize for production deployment
+- [ ] **Attention rollout**: Compare Grad-CAM with attention-based explainability methods
 
 ---
 
@@ -797,7 +797,7 @@ If you find this work useful, please consider citing:
 
 **Hakim Djaalal**
 
-*Master's in Big Data & AI Development — IPSSI*
+*Master's in Big Data & AI Development: IPSSI*
 
 [![GitHub](https://img.shields.io/badge/GitHub-Hakim78-181717?style=for-the-badge&logo=github)](https://github.com/Hakim78)
 [![HuggingFace](https://img.shields.io/badge/🤗_HuggingFace-hakim78-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78)

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Histopathologic Cancer Detection — Training Launcher
+# Histopathologic Cancer Detection: Training Launcher
 # Author: Hakim DJAALAL
 #
 # Usage:

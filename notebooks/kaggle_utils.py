@@ -1556,7 +1556,7 @@ def plot_confusion_matrices_grid(
         ax.set_xlabel('Predicted')
         ax.set_ylabel('True')
 
-    plt.suptitle('Test Set Confusion Matrices — Multi-Extractor Comparison',
+    plt.suptitle('Test Set Confusion Matrices: Multi-Extractor Comparison',
                  fontsize=14, fontweight='bold', y=1.02)
     plt.tight_layout()
 

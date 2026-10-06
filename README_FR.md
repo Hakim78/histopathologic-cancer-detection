@@ -4,7 +4,7 @@
 
 ### AUC de 0,9979 sur test verrouillé, validée par validation croisée à 5 plis
 
-<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Visualisation Grad-CAM — Interprétabilité du modèle sur tissu histopathologique" width="100%"/>
+<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Visualisation Grad-CAM : Interprétabilité du modèle sur tissu histopathologique" width="100%"/>
 
 <br/>
 
@@ -136,9 +136,9 @@ Ce projet utilise le jeu de données **PatchCamelyon (PCam)** de la compétition
 | **Non-Cancer (classe 0)** | 130 908 (59.5%) |
 | **Cancer (classe 1)** | 89 117 (40.5%) |
 | **Ratio de déséquilibre** | 1.47:1 |
-| **Split entraînement** | 154 017 (70%) — stratifié |
-| **Split validation** | 33 004 (15%) — stratifié |
-| **Split test verrouillé** | 33 004 (15%) — stratifié, utilisé une seule fois |
+| **Split entraînement** | 154 017 (70%), stratifié |
+| **Split validation** | 33 004 (15%), stratifié |
+| **Split test verrouillé** | 33 004 (15%), stratifié, utilisé une seule fois |
 
 > **Note :** Dans PatchCamelyon, un label positif indique que la **région centrale de 32×32 pixels** contient au moins un pixel de tissu tumoral. C'est une contrainte de domaine essentielle qui a influencé ma stratégie d'augmentation et la validation Grad-CAM.
 
@@ -150,42 +150,42 @@ Ce projet utilise le jeu de données **PatchCamelyon (PCam)** de la compétition
 
 <div align="center">
 <img src="figures/eda/01_class_distribution.png" alt="Distribution des classes" width="70%"/>
-<p><em>Figure 1 — Distribution des classes montrant un déséquilibre modéré (59.5% vs 40.5%), traité avec la Focal Loss.</em></p>
+<p><em>Figure 1 : Distribution des classes montrant un déséquilibre modéré (59.5% vs 40.5%), traité avec la Focal Loss.</em></p>
 </div>
 
 ### Échantillons d'images
 
 <div align="center">
 <img src="figures/eda/02_sample_images.png" alt="Échantillons d'images" width="90%"/>
-<p><em>Figure 2 — Échantillons représentatifs des deux classes. Les patches cancéreux montrent une morphologie cellulaire irrégulière et des amas de noyaux denses.</em></p>
+<p><em>Figure 2 : Échantillons représentatifs des deux classes. Les patches cancéreux montrent une morphologie cellulaire irrégulière et des amas de noyaux denses.</em></p>
 </div>
 
 ### Analyse des canaux RGB
 
 <div align="center">
 <img src="figures/eda/03_rgb_analysis.png" alt="Analyse RGB" width="85%"/>
-<p><em>Figure 3 — Analyse de la distribution des canaux RGB révélant des différences de couleur entre tissu cancéreux et non-cancéreux.</em></p>
+<p><em>Figure 3 : Analyse de la distribution des canaux RGB révélant des différences de couleur entre tissu cancéreux et non-cancéreux.</em></p>
 </div>
 
 ### Distribution de l'intensité des pixels
 
 <div align="center">
 <img src="figures/eda/04_pixel_intensity.png" alt="Intensité des pixels" width="75%"/>
-<p><em>Figure 4 — Histogrammes d'intensité des pixels montrant des motifs de distribution distincts entre les classes.</em></p>
+<p><em>Figure 4 : Histogrammes d'intensité des pixels montrant des motifs de distribution distincts entre les classes.</em></p>
 </div>
 
 ### Statistiques des images
 
 <div align="center">
 <img src="figures/eda/05_image_statistics.png" alt="Statistiques des images" width="85%"/>
-<p><em>Figure 5 — Statistiques résumées (moyenne, écart-type, asymétrie) sur l'ensemble du jeu de données.</em></p>
+<p><em>Figure 5 : Statistiques résumées (moyenne, écart-type, asymétrie) sur l'ensemble du jeu de données.</em></p>
 </div>
 
 ### Analyse du recadrage central
 
 <div align="center">
 <img src="figures/eda/06_center_crop_analysis.png" alt="Analyse du recadrage central" width="80%"/>
-<p><em>Figure 6 — Analyse de la région diagnostique centrale 32×32 vs. le patch complet 96×96, validant le protocole d'étiquetage PCam.</em></p>
+<p><em>Figure 6 : Analyse de la région diagnostique centrale 32×32 vs. le patch complet 96×96, validant le protocole d'étiquetage PCam.</em></p>
 </div>
 
 ---
@@ -209,28 +209,28 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 <div align="center">
 <img src="figures/augmentation/01_augmentation_examples.png" alt="Exemples d'augmentation" width="90%"/>
-<p><em>Figure 7 — Exemples d'échantillons d'entraînement augmentés montrant la diversité des transformations appliquées.</em></p>
+<p><em>Figure 7 : Exemples d'échantillons d'entraînement augmentés montrant la diversité des transformations appliquées.</em></p>
 </div>
 
 ### Transformations individuelles
 
 <div align="center">
 <img src="figures/augmentation/02_individual_transforms.png" alt="Transformations individuelles" width="90%"/>
-<p><em>Figure 8 — Effet de chaque transformation individuelle sur une image exemple.</em></p>
+<p><em>Figure 8 : Effet de chaque transformation individuelle sur une image exemple.</em></p>
 </div>
 
 ### Split entraînement/validation
 
 <div align="center">
 <img src="figures_v2/11_data_split_70_15_15.png" alt="Split Train Val" width="70%"/>
-<p><em>Figure 9 — Split stratifié entraînement/validation préservant la distribution des classes.</em></p>
+<p><em>Figure 9 : Split stratifié entraînement/validation préservant la distribution des classes.</em></p>
 </div>
 
 ### Batch d'exemple
 
 <div align="center">
 <img src="figures/augmentation/04_sample_batch.png" alt="Batch d'exemple" width="90%"/>
-<p><em>Figure 10 — Un batch d'entraînement après augmentation et normalisation.</em></p>
+<p><em>Figure 10 : Un batch d'entraînement après augmentation et normalisation.</em></p>
 </div>
 
 ---
@@ -255,21 +255,21 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 <div align="center">
 <img src="figures_v2/09_learning_curves_final.png" alt="Courbes d'entraînement" width="85%"/>
-<p><em>Figure 11 — Perte et précision d'entraînement et de validation sur 50 époques. Convergence régulière avec un surapprentissage minimal.</em></p>
+<p><em>Figure 11 : Perte et précision d'entraînement et de validation sur 50 époques. Convergence régulière avec un surapprentissage minimal.</em></p>
 </div>
 
 ### Écart de généralisation
 
 <div align="center">
 <img src="figures_v2/10_generalization_gap_final.png" alt="Écart de généralisation" width="80%"/>
-<p><em>Figure 12 — Analyse de l'écart de généralisation montrant que la différence des métriques train-validation reste faible tout au long de l'entraînement.</em></p>
+<p><em>Figure 12 : Analyse de l'écart de généralisation montrant que la différence des métriques train-validation reste faible tout au long de l'entraînement.</em></p>
 </div>
 
 ---
 
 ## 📈 Résultats
 
-### Métriques résumées — run v1 (jeu de validation)
+### Métriques résumées : run v1 (jeu de validation)
 
 > Ce sont les métriques de **validation** du premier run. Elles ont aussi servi à l'arrêt précoce, ce qui les rend légèrement optimistes. Les chiffres défendables sont ceux du test verrouillé, présentés dans la [Ré-évaluation rigoureuse](#-ré-évaluation-rigoureuse-v2-test-verrouillé--validation-croisée-5-plis).
 
@@ -277,58 +277,58 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 |:---------|:--------:|:-------------:|:-:|
 | **AUC-ROC** | 0.9980 | **0.9983** | +0.03% |
 | **Exactitude** | 98.57% | **98.67%** | +0.10% |
-| **F1-Score** | — | **0.9835** | — |
-| **Score de Brier** | — | **0.0110** | — |
+| **F1-Score** | - | **0.9835** | - |
+| **Score de Brier** | - | **0.0110** | - |
 
 ### Résumé des métriques
 
 <div align="center">
 <img src="figures/evaluation/08_metrics_summary.png" alt="Résumé des métriques" width="85%"/>
-<p><em>Figure 13 — Tableau de bord récapitulatif des métriques.</em></p>
+<p><em>Figure 13 : Tableau de bord récapitulatif des métriques.</em></p>
 </div>
 
 ### Matrice de confusion
 
 <div align="center">
 <img src="figures/evaluation/01_confusion_matrix.png" alt="Matrice de confusion" width="60%"/>
-<p><em>Figure 14 — Matrice de confusion sur le jeu de validation (44 005 échantillons). VN=25 936 | FP=246 | FN=339 | VP=17 484.</em></p>
+<p><em>Figure 14 : Matrice de confusion sur le jeu de validation (44 005 échantillons). VN=25 936 | FP=246 | FN=339 | VP=17 484.</em></p>
 </div>
 
 ### Courbe ROC
 
 <div align="center">
 <img src="figures/evaluation/02_roc_curve.png" alt="Courbe ROC" width="65%"/>
-<p><em>Figure 15 — Courbe ROC sur le jeu de validation du run v1. AUC = 0,9983. La valeur sur test verrouillé est 0,9979.</em></p>
+<p><em>Figure 15 : Courbe ROC sur le jeu de validation du run v1. AUC = 0,9983. La valeur sur test verrouillé est 0,9979.</em></p>
 </div>
 
 ### Courbe Précision-Rappel
 
 <div align="center">
 <img src="figures/evaluation/03_precision_recall_curve.png" alt="Courbe Précision-Rappel" width="65%"/>
-<p><em>Figure 16 — Courbe Précision-Rappel démontrant des performances solides même avec un déséquilibre de classes.</em></p>
+<p><em>Figure 16 : Courbe Précision-Rappel démontrant des performances solides même avec un déséquilibre de classes.</em></p>
 </div>
 
 ### Courbe de calibration
 
 <div align="center">
 <img src="figures/evaluation/04_calibration_curve.png" alt="Courbe de calibration" width="65%"/>
-<p><em>Figure 17 — Courbe de calibration (diagramme de fiabilité), run v1 sur le split de validation (score de Brier = 0,0110). Sur le test verrouillé, le score de Brier est de 0,0172.</em></p>
+<p><em>Figure 17 : Courbe de calibration (diagramme de fiabilité), run v1 sur le split de validation (score de Brier = 0,0110). Sur le test verrouillé, le score de Brier est de 0,0172.</em></p>
 </div>
 
 ### Embeddings de caractéristiques (t-SNE)
 
 <div align="center">
 <img src="figures_v2/embeddings/01_tsne_2d.png" alt="t-SNE 2D" width="70%"/>
-<p><em>Figure 18 — Visualisation t-SNE 2D des caractéristiques ConvNeXt à 768 dimensions. La séparation nette des classes confirme des représentations apprises de qualité.</em></p>
+<p><em>Figure 18 : Visualisation t-SNE 2D des caractéristiques ConvNeXt à 768 dimensions. La séparation nette des classes confirme des représentations apprises de qualité.</em></p>
 </div>
 
-> 💡 **t-SNE 3D interactif :** Une visualisation 3D interactive est disponible dans [`figures/evaluation/06_tsne_3d.html`](figures/evaluation/06_tsne_3d.html) — ouvrez-la dans votre navigateur.
+> 💡 **t-SNE 3D interactif :** Une visualisation 3D interactive est disponible dans [`figures/evaluation/06_tsne_3d.html`](figures/evaluation/06_tsne_3d.html), ouvrez-la dans votre navigateur.
 
 ### Analyse des erreurs
 
 <div align="center">
 <img src="figures_v2/14_error_analysis.png" alt="Analyse des erreurs" width="85%"/>
-<p><em>Figure 19 — Analyse des échantillons mal classifiés. La plupart des erreurs surviennent sur des cas ambigus aux frontières de classes.</em></p>
+<p><em>Figure 19 : Analyse des échantillons mal classifiés. La plupart des erreurs surviennent sur des cas ambigus aux frontières de classes.</em></p>
 </div>
 
 ---
@@ -421,12 +421,12 @@ Le Gradient-weighted Class Activation Mapping (Grad-CAM) met en évidence les r�
 
 <div align="center">
 <img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Comparaison Grad-CAM" width="100%"/>
-<p><em>Figure 20 — Cartes de chaleur Grad-CAM comparant les prédictions de cancer et non-cancer. Le modèle se concentre sur des caractéristiques morphologiques cohérentes avec les critères diagnostiques des pathologistes.</em></p>
+<p><em>Figure 20 : Cartes de chaleur Grad-CAM comparant les prédictions de cancer et non-cancer. Le modèle se concentre sur des caractéristiques morphologiques cohérentes avec les critères diagnostiques des pathologistes.</em></p>
 </div>
 
 <div align="center">
 <img src="figures_v2/gradcam/02_gradcam_with_center.png" alt="Grad-CAM avec centre" width="90%"/>
-<p><em>Figure 21 — Grad-CAM superposé avec la région diagnostique centrale 32×32 (boîte blanche). L'attention du modèle s'aligne avec le protocole d'étiquetage PCam.</em></p>
+<p><em>Figure 21 : Grad-CAM superposé avec la région diagnostique centrale 32×32 (boîte blanche). L'attention du modèle s'aligne avec le protocole d'étiquetage PCam.</em></p>
 </div>
 
 ### Validation de l'attention centrale PCam
@@ -435,7 +435,7 @@ Les labels du jeu de données PCam sont déterminés par les **32×32 pixels cen
 
 <div align="center">
 <img src="figures_v2/gradcam/03_center_attention_analysis.png" alt="Analyse de l'attention centrale" width="85%"/>
-<p><em>Figure 22 — Analyse du ratio d'attention centre vs. périphérie.</em></p>
+<p><em>Figure 22 : Analyse du ratio d'attention centre vs. périphérie.</em></p>
 </div>
 
 | Classe | Ratio attention centre/périphérie | Interprétation |
@@ -445,7 +445,7 @@ Les labels du jeu de données PCam sont déterminés par les **32×32 pixels cen
 
 Ratios mesurés sur 300 patches.
 
-> Cela valide que le modèle a implicitement appris le protocole d'étiquetage PCam — il concentre son attention sur la région centrale pour les prédictions de cancer, en cohérence avec le schéma d'annotation du ground truth.
+> Cela valide que le modèle a implicitement appris le protocole d'étiquetage PCam : il concentre son attention sur la région centrale pour les prédictions de cancer, en cohérence avec le schéma d'annotation du ground truth.
 
 ### Analyse contrefactuelle
 
@@ -453,18 +453,18 @@ Je masque les régions à forte attention et mesure la chute de confiance de pr�
 
 <div align="center">
 <img src="figures_v2/gradcam/04_counterfactual_large.png" alt="Analyse contrefactuelle" width="85%"/>
-<p><em>Figure 23 — Analyse contrefactuelle sur 250 patches : masquer les 20 % de pixels de plus forte attention fait baisser la probabilité prédite de 0,085 en médiane (moyenne 0,167 ; la distribution est très asymétrique).</em></p>
+<p><em>Figure 23 : Analyse contrefactuelle sur 250 patches : masquer les 20 % de pixels de plus forte attention fait baisser la probabilité prédite de 0,085 en médiane (moyenne 0,167 ; la distribution est très asymétrique).</em></p>
 </div>
 
 **Chute de probabilité en masquant les 20 % de pixels de plus forte attention : médiane 0,085, moyenne 0,167 ; 44 % des patches baissent de plus de 0,1, 9,6 % de plus de 0,5.**
 
-Cela confirme que les visualisations Grad-CAM ne sont pas des artefacts — le modèle utilise véritablement ces régions pour ses prédictions.
+Cela confirme que les visualisations Grad-CAM ne sont pas des artefacts : le modèle utilise véritablement ces régions pour ses prédictions.
 
 ### Explicabilité des erreurs
 
 <div align="center">
 <img src="figures_v2/gradcam/05_gradcam_errors.png" alt="Grad-CAM erreurs" width="90%"/>
-<p><em>Figure 24 — Analyse Grad-CAM des échantillons mal classifiés. Les motifs d'erreur révèlent une morphologie tissulaire ambiguë aux frontières de classes.</em></p>
+<p><em>Figure 24 : Analyse Grad-CAM des échantillons mal classifiés. Les motifs d'erreur révèlent une morphologie tissulaire ambiguë aux frontières de classes.</em></p>
 </div>
 
 ---
@@ -530,7 +530,7 @@ Il s'agit d'un seul jeu de validation croisée sur un seul dataset : la dispersi
 
 | Méthode | AUC-ROC | Exactitude | Année | Notes |
 |:--------|:-------:|:----------:|:-----:|:------|
-| B. S. Veeling et al. (baseline PCam) | 0.963 | — | 2018 | DenseNet, article original PCam |
+| B. S. Veeling et al. (baseline PCam) | 0.963 | - | 2018 | DenseNet, article original PCam |
 | **Le mien (ConvNeXt-Tiny + TTA)** | **0.9979** | **98.47%** | **2026** | **Test verrouillé, modèle unique, sans ensembling** |
 
 > **Prudence.** Les résultats communautaires sur la version Kaggle de PatchCamelyon ne sont publiés nulle part de façon centralisée : il n'existe donc pas de distribution fiable à laquelle se comparer. La seule référence sourcée ici est l'article original PCam. Mon chiffre est une AUC sur test verrouillé, d'un modèle unique sans ensembling, et je le présente comme tel, pas comme un classement.
@@ -623,14 +623,14 @@ jupyter notebook notebooks/notebook_complet_8step.ipynb
 ```
 
 Le notebook contient les 8 étapes :
-1. **Setup & Imports** — Configuration de l'environnement
-2. **EDA** — Analyse exploratoire des données
-3. **Augmentation des données** — Pipeline Albumentations
-4. **Dataset & DataLoader** — Pipeline de données PyTorch
-5. **Modèle & Loss** — ConvNeXt + Tête résiduelle + Focal Loss
-6. **Entraînement** — 50 époques en précision mixte
-7. **Évaluation** — Métriques, ROC, PR, t-SNE, calibration
-8. **Grad-CAM** — Explicabilité et validation de l'attention centrale
+1. **Setup & Imports** : Configuration de l'environnement
+2. **EDA** : Analyse exploratoire des données
+3. **Augmentation des données** : Pipeline Albumentations
+4. **Dataset & DataLoader** : Pipeline de données PyTorch
+5. **Modèle & Loss** : ConvNeXt + Tête résiduelle + Focal Loss
+6. **Entraînement** : 50 époques en précision mixte
+7. **Évaluation** : Métriques, ROC, PR, t-SNE, calibration
+8. **Grad-CAM** : Explicabilité et validation de l'attention centrale
 
 ---
 
@@ -722,7 +722,7 @@ CNN_Cancer_classification/
 
 1. **Focal Loss > BCE pour les données médicales déséquilibrées.** Même avec un déséquilibre modéré (1.47:1), la Focal Loss surpasse systématiquement la Binary Cross-Entropy standard en concentrant le modèle sur les cas difficiles aux frontières de classes.
 
-2. **L'attention centrale est essentielle pour PCam.** Valider que le modèle se concentre sur la région diagnostique centrale 32×32 était crucial. Les premières expériences sans validation d'attention centrée montraient des métriques élevées mais un mauvais alignement Grad-CAM — le modèle exploitait des artefacts périphériques.
+2. **L'attention centrale est essentielle pour PCam.** Valider que le modèle se concentre sur la région diagnostique centrale 32×32 était crucial. Les premières expériences sans validation d'attention centrée montraient des métriques élevées mais un mauvais alignement Grad-CAM : le modèle exploitait des artefacts périphériques.
 
 3. **L'augmentation intensive prévient le surapprentissage sur les petits patches.** Avec seulement 96×96 pixels de contexte, le modèle mémorise rapidement les données d'entraînement. Une augmentation géométrique + couleur agressive était essentielle pour réduire l'écart de généralisation.
 
@@ -736,13 +736,13 @@ CNN_Cancer_classification/
 
 ## 🔮 Travaux futurs
 
-- [ ] **Analyse multi-échelle** — Intégrer des patches à différents niveaux de grossissement pour un contexte plus riche
-- [ ] **Comparaison Vision Transformer** — Benchmarker contre ViT, Swin Transformer et MedViT
-- [ ] **Validation externe** — Tester sur les images de lames entières Camelyon16/17 pour la généralisabilité clinique
-- [ ] **Quantification d'incertitude** — Ajouter le Monte Carlo Dropout ou des intervalles de confiance par ensemble
-- [ ] **Démo Streamlit/Gradio** — Construire une application web interactive pour l'inférence en temps réel
-- [ ] **Export ONNX/TensorRT** — Optimiser pour le déploiement en production
-- [ ] **Attention rollout** — Comparer Grad-CAM avec les méthodes d'explicabilité basées sur l'attention
+- [ ] **Analyse multi-échelle** : Intégrer des patches à différents niveaux de grossissement pour un contexte plus riche
+- [ ] **Comparaison Vision Transformer** : Benchmarker contre ViT, Swin Transformer et MedViT
+- [ ] **Validation externe** : Tester sur les images de lames entières Camelyon16/17 pour la généralisabilité clinique
+- [ ] **Quantification d'incertitude** : Ajouter le Monte Carlo Dropout ou des intervalles de confiance par ensemble
+- [ ] **Démo Streamlit/Gradio** : Construire une application web interactive pour l'inférence en temps réel
+- [ ] **Export ONNX/TensorRT** : Optimiser pour le déploiement en production
+- [ ] **Attention rollout** : Comparer Grad-CAM avec les méthodes d'explicabilité basées sur l'attention
 
 ---
 
@@ -797,7 +797,7 @@ Si vous trouvez ce travail utile, merci de citer :
 
 **Hakim Djaalal**
 
-*Mastère Dev Big Data & IA — IPSSI*
+*Mastère Dev Big Data & IA : IPSSI*
 
 [![GitHub](https://img.shields.io/badge/GitHub-Hakim78-181717?style=for-the-badge&logo=github)](https://github.com/Hakim78)
 [![HuggingFace](https://img.shields.io/badge/🤗_HuggingFace-hakim78-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78)

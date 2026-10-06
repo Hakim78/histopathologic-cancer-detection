@@ -130,14 +130,14 @@ class MoteurLocal:
     """Inference sur la machine. Aucune donnee ne sort.
 
     Cout mesure sur ce poste (8 coeurs logiques, ConvNeXt-Tiny, tuiles 96 px) :
-    27,8 ms par tuile et par passe avant a 8 threads, contre 33,5 a 4 threads — le
+    27,8 ms par tuile et par passe avant a 8 threads, contre 33,5 a 4 threads : le
     reglage par defaut de torch n'utilise que la moitie des coeurs.
 
     Une analyse complete demande 35 passes par tuile : 5 pour le TTA, 30 pour le Monte
     Carlo Dropout. C'est le Monte Carlo qui domine, et son nombre de passes n'est pas
     negociable : le reduire produirait une incertitude non comparable aux chiffres
     publies dans le memoire. La seule voie est donc de ne le calculer que la ou il
-    apporte quelque chose — voir `BANDE_INCERTITUDE`.
+    apporte quelque chose : voir `BANDE_INCERTITUDE`.
     """
 
     distant = False
@@ -187,7 +187,7 @@ class MoteurLocal:
         tombe dans `bande`. Justification mesuree sur ce modele : l'ecart-type moyen
         vaut 0,0084 sous 0,1 et 0,0091 au-dela de 0,9, contre 0,0165 a 0,0202 dans la
         bande centrale. Les extremes confiants ne portent donc aucune incertitude
-        exploitable, et ils representaient l'essentiel du cout — 30 passes chacun.
+        exploitable, et ils representaient l'essentiel du cout : 30 passes chacun.
 
         Les tuiles hors bande sont marquees `incertitude_mesuree = False` plutot que de
         recevoir une valeur inventee : un zero par defaut se serait mele aux mesures
@@ -253,7 +253,7 @@ def analyser_lame(source, tuiles, moteur, reference=None,
     """Chaine complete sur une lame : extraction, normalisation, inference.
 
     `reference` est le couple (he, max_c) estime UNE FOIS pour cette lame. S'il est
-    absent, aucune normalisation n'est appliquee et chaque prediction le signale — un
+    absent, aucune normalisation n'est appliquee et chaque prediction le signale : un
     resultat non normalise reste exploitable, mais l'operateur doit le savoir.
 
     `rappel(traitees, total)` est appele apres chaque lot. Une analyse de plusieurs

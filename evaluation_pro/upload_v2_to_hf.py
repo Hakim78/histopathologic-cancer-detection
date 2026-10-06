@@ -22,7 +22,7 @@ RESULT_FILES = ["cv_results.json", "test_results.json", "recap_table.csv", "tta_
 def main():
     ap = argparse.ArgumentParser(description="Upload v2 model (+ optional results) to HuggingFace")
     ap.add_argument("--pth", required=True, help="chemin local du final_model.pth (v2)")
-    ap.add_argument("--results", default=None, help="dossier local des resultats v2 (json/csv) — optionnel")
+    ap.add_argument("--results", default=None, help="dossier local des resultats v2 (json/csv) : optionnel")
     ap.add_argument("--repo", default=REPO, help="repo HF cible")
     ap.add_argument("--token", default=os.environ.get("HF_TOKEN"),
                     help="token HF write (sinon huggingface-cli login / variable HF_TOKEN)")

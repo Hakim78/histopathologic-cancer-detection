@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Training Script
+Histopathologic Cancer Detection: Training Script
 Author: Hakim DJAALAL
 
 Usage:

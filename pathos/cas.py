@@ -11,7 +11,7 @@ Jusqu'ici Pathos Pro presentait une liste plate de lames. C'est une vue d'ingeni
 pas de praticien : elle empeche de repondre a la seule question qui compte, « que
 conclut-on pour cette patiente ».
 
-Le cas observe chez Paige comptait 4 prelevements et 14 lames — un H&E par prelevement
+Le cas observe chez Paige comptait 4 prelevements et 14 lames : un H&E par prelevement
 et quatre immunomarquages (HER2, ER, PR, Ki67). Sans hierarchie, ces 14 lames sont
 illisibles.
 

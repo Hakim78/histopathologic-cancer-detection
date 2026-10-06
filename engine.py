@@ -1,5 +1,5 @@
 """
-Histopathologic Cancer Detection — Train and Eval Engine
+Histopathologic Cancer Detection: Train and Eval Engine
 Author: Hakim DJAALAL
 """
 
