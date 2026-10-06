@@ -100,3 +100,13 @@ experiments/frozen_2026-09-16/poids/
 
 # Représentations UNI de l'expérience A' (70 Mo, régénérables par experience_a_abmil.py)
 experiments/frozen_2026-09-16/resultats_abmil/*.npz
+
+# Sorties régénérables et documents tiers (6 octobre 2026)
+presentation_video/*.mp4
+etude_3D_tripath_mahdmood_lab/
+skills-lock.json
+
+# Données personnelles et notes de travail : restent sur le poste, hors dépôt (audit du 5 octobre 2026)
+docs/partenariats/
+veille/2026-08-21.md
+journal/REPRISE_CONTEXTE.md
