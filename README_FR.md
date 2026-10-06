@@ -136,8 +136,9 @@ Ce projet utilise le jeu de données **PatchCamelyon (PCam)** de la compétition
 | **Non-Cancer (classe 0)** | 130 908 (59.5%) |
 | **Cancer (classe 1)** | 89 117 (40.5%) |
 | **Ratio de déséquilibre** | 1.47:1 |
-| **Split entraînement** | 176 020 (80%) — stratifié |
-| **Split validation** | 44 005 (20%) — stratifié |
+| **Split entraînement** | 154 017 (70%) — stratifié |
+| **Split validation** | 33 004 (15%) — stratifié |
+| **Split test verrouillé** | 33 004 (15%) — stratifié, utilisé une seule fois |
 
 > **Note :** Dans PatchCamelyon, un label positif indique que la **région centrale de 32×32 pixels** contient au moins un pixel de tissu tumoral. C'est une contrainte de domaine essentielle qui a influencé ma stratégie d'augmentation et la validation Grad-CAM.
 
@@ -240,13 +241,13 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 | Paramètre | Valeur |
 |:----------|:-------|
-| **Époques** | 50 |
+| **Époques** | 20 au maximum (modèle final) · 15 au maximum par pli de validation croisée |
 | **Taille de batch** | 64 |
 | **Optimiseur** | AdamW (lr=1e-4, weight_decay=1e-5) |
-| **Scheduler** | CosineAnnealingLR (T_max=137 500 étapes, η_min=1e-7) |
+| **Scheduler** | CosineAnnealingLR (T_max = époques × étapes par époque, η_min=1e-7) |
 | **Fonction de perte** | Focal Loss (α=0.25, γ=2.0) |
 | **Précision mixte** | Activée (torch.cuda.amp) |
-| **Early Stopping** | Patience = 10 époques |
+| **Early Stopping** | Patience = 4 époques, sur l'AUC de validation |
 | **GPU** | NVIDIA Tesla T4 |
 | **Reproductibilité** | Toutes les seeds fixées à 42 |
 
@@ -268,12 +269,14 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 ## 📈 Résultats
 
-### Métriques résumées
+### Métriques résumées — run v1 (jeu de validation)
+
+> Ce sont les métriques de **validation** du premier run. Elles ont aussi servi à l'arrêt précoce, ce qui les rend légèrement optimistes. Les chiffres défendables sont ceux du test verrouillé, présentés dans la [Ré-évaluation rigoureuse](#-ré-évaluation-rigoureuse-v2-test-verrouillé--validation-croisée-5-plis).
 
 | Métrique | Sans TTA | Avec TTA (×5) | Δ |
 |:---------|:--------:|:-------------:|:-:|
 | **AUC-ROC** | 0.9980 | **0.9983** | +0.03% |
-| **Précision** | 98.57% | **98.67%** | +0.10% |
+| **Exactitude** | 98.57% | **98.67%** | +0.10% |
 | **F1-Score** | — | **0.9835** | — |
 | **Score de Brier** | — | **0.0110** | — |
 
@@ -309,7 +312,7 @@ J'utilise un **pipeline d'augmentation intensif** construit avec [Albumentations
 
 <div align="center">
 <img src="figures/evaluation/04_calibration_curve.png" alt="Courbe de calibration" width="65%"/>
-<p><em>Figure 17 — Courbe de calibration (diagramme de fiabilité). Score de Brier = 0.0110, indiquant des estimations de probabilité bien calibrées — essentiel pour l'aide à la décision clinique.</em></p>
+<p><em>Figure 17 — Courbe de calibration (diagramme de fiabilité), run v1 sur le split de validation (score de Brier = 0,0110). Sur le test verrouillé, le score de Brier est de 0,0172.</em></p>
 </div>
 
 ### Embeddings de caractéristiques (t-SNE)
@@ -378,12 +381,12 @@ Sur 20 000 patches du test verrouillé (346 erreurs), 30 passes stochastiques ch
 
 <div align="center">
 <img src="figures_v2/uncertainty/02_uncertainty_vs_confidence.png" alt="Incertitude vs probabilité moyenne" width="70%"/>
-<p><em>Écart-type prédictif en fonction de la probabilité moyenne. L'incertitude est minimale aux extrêmes et maximale dans la zone ambiguë autour de 0,5, où se concentrent les erreurs (en rouge).</em></p>
+<p><em>Écart-type prédictif en fonction de la probabilité moyenne. L'incertitude est la plus faible aux extrêmes et culmine vers 0,2 et 0,85, avec un creux à 0,5 ; ce sont les erreurs (en rouge) qui se concentrent près du seuil de décision.</em></p>
 </div>
 
 **Limite.** L'incertitude est estimée à partir du dropout de la tête de classification. Le backbone ConvNeXt ayant été entraîné sans stochastic depth (`drop_path_rate = 0`), il reste déterministe et les écarts-types absolus sont faibles. La séparation corrects contre erreurs reste néanmoins hautement significative. Un entraînement futur intégrant un `drop_path_rate` non nul permettrait une quantification d'incertitude sur l'ensemble du réseau.
 
-Code : [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analysis.py). Figures : [`figures_v2/uncertainty/`](figures_v2/uncertainty). Métriques : [`evaluation_pro/results/mc_dropout.json`](evaluation_pro/results/mc_dropout.json).
+Code : [`evaluation_pro/regen_v2_kaggle.py`](evaluation_pro/regen_v2_kaggle.py) (run de 20 000 patches). Figures : [`figures_v2/uncertainty/`](figures_v2/uncertainty). Métriques : [`evaluation_pro/results/explainability_v2.json`](evaluation_pro/results/explainability_v2.json). L'ancien `mc_dropout.json` contient un run de 2 000 patches, périmé.
 
 ---
 
@@ -437,8 +440,10 @@ Les labels du jeu de données PCam sont déterminés par les **32×32 pixels cen
 
 | Classe | Ratio attention centre/périphérie | Interprétation |
 |:-------|:---------------------------------:|:---------------|
-| **Cancer** | **1.67** | Le modèle se concentre fortement sur la région diagnostique centrale |
-| **Non-Cancer** | 0.93 | L'attention est distribuée sur l'ensemble du patch |
+| **Cancer** | **1,96** | Le modèle se concentre fortement sur la région diagnostique centrale |
+| **Non-Cancer** | 0,60 | L'attention ne se concentre pas sur le centre |
+
+Ratios mesurés sur 300 patches.
 
 > Cela valide que le modèle a implicitement appris le protocole d'étiquetage PCam — il concentre son attention sur la région centrale pour les prédictions de cancer, en cohérence avec le schéma d'annotation du ground truth.
 
@@ -448,10 +453,10 @@ Je masque les régions à forte attention et mesure la chute de confiance de pr�
 
 <div align="center">
 <img src="figures_v2/gradcam/04_counterfactual_large.png" alt="Analyse contrefactuelle" width="85%"/>
-<p><em>Figure 23 — Analyse contrefactuelle : masquer les régions à forte attention provoque une chute moyenne de probabilité de 0.145, confirmant que le modèle s'appuie sur les caractéristiques mises en évidence.</em></p>
+<p><em>Figure 23 — Analyse contrefactuelle sur 250 patches : masquer les 20 % de pixels de plus forte attention fait baisser la probabilité prédite de 0,085 en médiane (moyenne 0,167 ; la distribution est très asymétrique).</em></p>
 </div>
 
-**Chute moyenne de probabilité lors du masquage des régions à forte attention : 0.145**
+**Chute de probabilité en masquant les 20 % de pixels de plus forte attention : médiane 0,085, moyenne 0,167 ; 44 % des patches baissent de plus de 0,1, 9,6 % de plus de 0,5.**
 
 Cela confirme que les visualisations Grad-CAM ne sont pas des artefacts — le modèle utilise véritablement ces régions pour ses prédictions.
 
@@ -521,16 +526,14 @@ Il s'agit d'un seul jeu de validation croisée sur un seul dataset : la dispersi
 
 ## 🏅 Comparaison avec l'état de l'art
 
-### Contexte du classement PCam / Histopathologic Cancer Detection
+### Contexte PCam / Histopathologic Cancer Detection
 
-| Méthode | AUC-ROC | Précision | Année | Notes |
-|:--------|:-------:|:---------:|:-----:|:------|
+| Méthode | AUC-ROC | Exactitude | Année | Notes |
+|:--------|:-------:|:----------:|:-----:|:------|
 | B. S. Veeling et al. (baseline PCam) | 0.963 | — | 2018 | DenseNet, article original PCam |
-| Top solutions Kaggle (ensemble) | ~0.998–0.999 | — | 2019 | Ensembling lourd, modèles multiples |
-| EfficientNet-B3 (modèle unique) | ~0.995 | — | 2020 | Baseline modèle unique |
-| **Le mien (ConvNeXt-Tiny + TTA)** | **0.9983** | **98.67%** | **2026** | **Modèle unique, sans ensembling** |
+| **Le mien (ConvNeXt-Tiny + TTA)** | **0.9979** | **98.47%** | **2026** | **Test verrouillé, modèle unique, sans ensembling** |
 
-> **Point clé :** Mon approche à modèle unique atteint des performances compétitives avec les solutions d'ensemble multi-modèles, tout en maintenant une interprétabilité complète via l'analyse Grad-CAM.
+> **Prudence.** Les résultats communautaires sur la version Kaggle de PatchCamelyon ne sont publiés nulle part de façon centralisée : il n'existe donc pas de distribution fiable à laquelle se comparer. La seule référence sourcée ici est l'article original PCam. Mon chiffre est une AUC sur test verrouillé, d'un modèle unique sans ensembling, et je le présente comme tel, pas comme un classement.
 
 ---
 
@@ -725,9 +728,9 @@ CNN_Cancer_classification/
 
 4. **Tête résiduelle > Tête linéaire.** L'ajout d'une connexion résiduelle dans la tête de classification a amélioré l'AUC de validation d'environ 0.2% par rapport à une couche linéaire simple, probablement grâce à un meilleur flux de gradient pendant le fine-tuning.
 
-5. **Le Test Time Augmentation est de la performance gratuite.** Le TTA avec 5 augmentations a ajouté +3.4 points de base à l'AUC sans coût d'entraînement supplémentaire. Pour les applications médicales où chaque fraction de pourcentage compte, le TTA est incontournable.
+5. **Le Test Time Augmentation coûte peu, mais ne change pas la donne.** Le TTA à 5 vues a ajouté +4,5 points de base à l'AUC sur le test verrouillé (DeLong apparié z = 6,62, p = 3,5 × 10⁻¹¹) : significatif statistiquement, négligeable en ampleur.
 
-6. **La calibration compte en milieu clinique.** Un modèle qui dit « 90% de cancer » devrait avoir raison 90% du temps. Le score de Brier de 0.0110 confirme des probabilités bien calibrées, rendant le modèle adapté à l'aide à la décision clinique.
+6. **La calibration se mesure, elle ne se suppose pas.** Un modèle qui dit « 90 % de cancer » devrait avoir raison 90 % du temps. Le score de Brier sur le test verrouillé est de 0,0172. Un bon score sur des patches publics ne dit encore rien de la calibration sur des lames d'hôpital : il faut pour cela une validation prospective.
 
 ---
 

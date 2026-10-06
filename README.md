@@ -136,8 +136,9 @@ This project uses the **PatchCamelyon (PCam)** dataset from the [Histopathologic
 | **Non-Cancer (class 0)** | 130,908 (59.5%) |
 | **Cancer (class 1)** | 89,117 (40.5%) |
 | **Imbalance Ratio** | 1.47:1 |
-| **Train Split** | 176,020 (80%) — stratified |
-| **Validation Split** | 44,005 (20%) — stratified |
+| **Train Split** | 154,017 (70%) — stratified |
+| **Validation Split** | 33,004 (15%) — stratified |
+| **Locked Test Split** | 33,004 (15%) — stratified, used once |
 
 > **Note:** In PatchCamelyon, a positive label indicates that the **center 32×32 pixel region** contains at least one pixel of tumor tissue. This is a critical domain constraint that influenced my augmentation strategy and Grad-CAM validation.
 
@@ -240,13 +241,13 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 | Parameter | Value |
 |:----------|:------|
-| **Epochs** | 50 |
+| **Epochs** | 20 max (final model) · 15 max per CV fold |
 | **Batch Size** | 64 |
 | **Optimizer** | AdamW (lr=1e-4, weight_decay=1e-5) |
-| **Scheduler** | CosineAnnealingLR (T_max=137,500 steps, η_min=1e-7) |
+| **Scheduler** | CosineAnnealingLR (T_max = epochs × steps per epoch, η_min=1e-7) |
 | **Loss** | Focal Loss (α=0.25, γ=2.0) |
 | **Mixed Precision** | Enabled (torch.cuda.amp) |
-| **Early Stopping** | Patience = 10 epochs |
+| **Early Stopping** | Patience = 4 epochs, on validation AUC |
 | **GPU** | NVIDIA Tesla T4 |
 | **Reproducibility** | All seeds fixed to 42 |
 
@@ -311,7 +312,7 @@ I use a **heavy augmentation pipeline** built with [Albumentations](https://albu
 
 <div align="center">
 <img src="figures/evaluation/04_calibration_curve.png" alt="Calibration Curve" width="65%"/>
-<p><em>Figure 17 — Calibration curve (reliability diagram). Brier Score = 0.0110, indicating well-calibrated probability estimates — critical for clinical decision support.</em></p>
+<p><em>Figure 17 — Calibration curve (reliability diagram), v1 run on the validation split (Brier Score = 0.0110). On the locked test set, the Brier Score is 0.0172.</em></p>
 </div>
 
 ### Feature Embeddings (t-SNE)
@@ -380,12 +381,12 @@ On 20,000 locked-test patches (346 errors), 30 stochastic passes each:
 
 <div align="center">
 <img src="figures_v2/uncertainty/02_uncertainty_vs_confidence.png" alt="Uncertainty vs mean probability" width="70%"/>
-<p><em>Predictive standard deviation vs mean probability. Uncertainty is minimal at the extremes and maximal in the ambiguous zone around 0.5, where errors (red) concentrate.</em></p>
+<p><em>Predictive standard deviation vs mean probability. Uncertainty is lowest at the extremes and peaks around 0.2 and 0.85, with a dip at 0.5; errors (red) concentrate near the decision threshold.</em></p>
 </div>
 
 **Limitation.** The uncertainty is estimated from the dropout located in the classification head. The ConvNeXt backbone was trained without stochastic depth (`drop_path_rate = 0`), so it stays deterministic and the absolute std values are small. The correct versus error separation remains highly significant nonetheless. A future training run including a non-zero `drop_path_rate` would enable uncertainty quantification over the whole network.
 
-Code: [`evaluation_pro/mc_dropout_analysis.py`](evaluation_pro/mc_dropout_analysis.py). Figures: [`figures_v2/uncertainty/`](figures_v2/uncertainty). Metrics: [`evaluation_pro/results/mc_dropout.json`](evaluation_pro/results/mc_dropout.json).
+Code: [`evaluation_pro/regen_v2_kaggle.py`](evaluation_pro/regen_v2_kaggle.py) (20,000-patch run). Figures: [`figures_v2/uncertainty/`](figures_v2/uncertainty). Metrics: [`evaluation_pro/results/explainability_v2.json`](evaluation_pro/results/explainability_v2.json). The older `mc_dropout.json` holds a superseded 2,000-patch run.
 
 ---
 
@@ -439,8 +440,10 @@ The PCam dataset labels are determined by the **center 32×32 pixels** of each 9
 
 | Class | Center/Peripheral Attention Ratio | Interpretation |
 |:------|:---------------------------------:|:---------------|
-| **Cancer** | **1.67** | Model strongly focuses on the diagnostic center region |
-| **Non-Cancer** | 0.93 | Attention is distributed across the full patch |
+| **Cancer** | **1.96** | Model strongly focuses on the diagnostic center region |
+| **Non-Cancer** | 0.60 | Attention is not concentrated on the center |
+
+Ratios measured on 300 patches.
 
 > This validates that the model has implicitly learned the PCam labeling protocol — it concentrates attention on the center region for cancer predictions, consistent with the ground truth annotation scheme.
 
@@ -450,10 +453,10 @@ I mask high-attention regions and measure the drop in prediction confidence to v
 
 <div align="center">
 <img src="figures_v2/gradcam/04_counterfactual_large.png" alt="Counterfactual Analysis" width="85%"/>
-<p><em>Figure 23 — Counterfactual analysis: masking high-attention regions causes an average probability drop of 0.145, confirming the model's reliance on highlighted features.</em></p>
+<p><em>Figure 23 — Counterfactual analysis on 250 patches: masking the 20 % highest-attention pixels lowers the predicted probability by a median of 0.085 (mean 0.167; the distribution is strongly skewed).</em></p>
 </div>
 
-**Average probability drop when masking high-attention regions: 0.145**
+**Probability drop when masking the 20 % highest-attention pixels: median 0.085, mean 0.167; 44 % of patches drop by more than 0.1, 9.6 % by more than 0.5.**
 
 This confirms that the Grad-CAM visualizations are not artifacts — the model genuinely uses these regions for its predictions.
 
@@ -725,9 +728,9 @@ CNN_Cancer_classification/
 
 4. **Residual Head > Linear Head.** Adding a residual connection in the classification head improved validation AUC by ~0.2% over a simple linear layer, likely due to better gradient flow during fine-tuning.
 
-5. **Test Time Augmentation is free performance.** TTA with 5 augmentations added +3.4 basis points to AUC with no additional training cost. For medical applications where every fraction of a percent matters, TTA is a no-brainer.
+5. **Test Time Augmentation is cheap, not decisive.** TTA with 5 views added +4.5 basis points of AUC on the locked test set (paired DeLong z = 6.62, p = 3.5 × 10⁻¹¹): statistically significant, negligible in magnitude.
 
-6. **Calibration matters in clinical settings.** A model that says "90% cancer" should be right 90% of the time. The Brier Score of 0.0110 confirms well-calibrated probabilities, making the model suitable for clinical decision support.
+6. **Calibration has to be measured, not assumed.** A model that says "90% cancer" should be right 90% of the time. The locked-test Brier Score is 0.0172. A good score on public patches says nothing yet about calibration on hospital slides, which requires a prospective validation.
 
 ---
 
