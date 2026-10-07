@@ -1,0 +1,30 @@
+{
+  "nom": "alertes",
+  "titre": "Alertes et balayage",
+  "pour": "Alertes émises par le logiciel, limites du balayage en deux passes, ce qui a pu échapper au repérage.",
+  "declencheurs": [
+    "alerte",
+    "balayage",
+    "deux passes",
+    "echapp",
+    "manque",
+    "rate",
+    "exhaustiv",
+    "reperage",
+    "avertissement",
+    "probleme",
+    "souci",
+    "incident",
+    "attention"
+  ],
+  "faits": [
+    "analyse",
+    "analyse.AL*",
+    "L2",
+    "S1"
+  ],
+  "consigne": "Rapporte l'alerte du logiciel et sa mise en garde telles qu'elles sont écrites.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

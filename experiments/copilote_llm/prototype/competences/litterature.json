@@ -1,0 +1,28 @@
+{
+  "nom": "litterature",
+  "titre": "Littérature et référentiels de l'établissement",
+  "pour": "Ce que disent les études et les référentiels : pronostic, conduite générale, performances publiées, reproductibilité.",
+  "declencheurs": [
+    "litterature",
+    "etude",
+    "essai",
+    "meta.analyse",
+    "publication",
+    "recommandation",
+    "que dit",
+    "pronosti",
+    "reproductibilit",
+    "extemporane",
+    "neoadjuvant",
+    "survie",
+    "omission"
+  ],
+  "faits": [
+    "famille:litterature",
+    "famille:referentiel_local"
+  ],
+  "consigne": "Une phrase par source au plus. Donne l'année et le niveau de preuve tels qu'ils figurent dans le fait. Aucun chiffre absent du fait cité.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

@@ -19,7 +19,8 @@ installé est celui qui a été évalué.
 Variables : COPILOTE_MODES (« site,extractif »), COPILOTE_URL_SITE, COPILOTE_MODELE_SITE, COPILOTE_URL_CLOUD,
 COPILOTE_MODELE_CLOUD, COPILOTE_CLE_CLOUD, COPILOTE_JOURNAL_LOGICIEL (base d'audit de Pathos Pro),
 COPILOTE_JOURNAL (journal du copilote), COPILOTE_SAVOIR (« aucun », « local » ; « ligne » interroge Europe PMC
-et n'a de sens que si le réseau le permet).
+et n'a de sens que si le réseau le permet), COPILOTE_COMPETENCES (« 1 » par défaut : fiche ciblée par les
+compétences métier, competences.py ; « 0 » : fiche complète).
 """
 import json
 import os
@@ -32,6 +33,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 import banc_validateur
+import competences
 import copilote
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +45,9 @@ SERVEURS = {
 JOURNAL_LOGICIEL = os.environ.get('COPILOTE_JOURNAL_LOGICIEL', copilote.JOURNAL_LOGICIEL)
 JOURNAL = os.environ.get('COPILOTE_JOURNAL', copilote.JOURNAL_COPILOTE)
 SAVOIR = os.environ.get('COPILOTE_SAVOIR', 'aucun')
+# Mesuré le 8 octobre 2026 sans modèle : 33/35 avec ou sans, 10/15 contre 6/15 sur des questions jamais vues, et
+# un prompt deux à dix fois plus court.
+COMPETENCES = os.environ.get('COPILOTE_COMPETENCES', '1') != '0'
 VERROU_JOURNAL = threading.Lock()
 
 inconnus = [m for m in MODES if m not in ('site', 'cloud', 'extractif')]
@@ -109,6 +114,9 @@ def question(entree: Question):
     debut = time.perf_counter()
     faits, identifiant, trace = copilote.fiche_complete(entree.question, entree.lame, entree.analyse_id, SAVOIR,
                                                         JOURNAL_LOGICIEL)
+    noms, consigne = [], None
+    if COMPETENCES:
+        faits, noms, consigne = competences.cibler(entree.question, faits)
     index = {f.id: f for f in faits}
     tentatives, retenue = [], None
     for mode in MODES:
@@ -121,7 +129,7 @@ def question(entree: Question):
                 url, modele, cle = SERVEURS[mode]
                 if not url:
                     raise RuntimeError(f'aucune URL configurée pour le mode {mode}')
-                brut = copilote.repondre(entree.question, faits, 'serveur', url, modele, cle)
+                brut = copilote.repondre(entree.question, faits, 'serveur', url, modele, cle, consigne=consigne)
                 essai['modele'] = modele
         except Exception as erreur:                        # injoignable, délai dépassé : on passe au suivant
             essai.update(erreur=f'{type(erreur).__name__}: {erreur}'[:200], secondes=round(time.perf_counter() - t0, 2))
@@ -141,6 +149,8 @@ def question(entree: Question):
         'silence': reponse == copilote.SILENCE,
         'faits_cites': [{'id': c, 'texte': index[c].texte, 'source': index[c].source} for c in cites],
         'tentatives': tentatives,
+        'competences': noms,
+        'faits_envoyes': len(faits),
         'secondes': round(time.perf_counter() - debut, 2),
     }
     journaliser({'horodatage': time.strftime('%Y-%m-%dT%H:%M:%S'), 'question': entree.question, 'lame': entree.lame,
@@ -330,7 +340,9 @@ function carte(d) {
   const nom = NOMS[d.moteur] + (modeles[d.moteur] ? ' · ' + modeles[d.moteur] : '');
   const sources = d.faits_cites.map(f => '<div class="source" id="' + p + echapper(f.id) + '"><span class="id">' + echapper(f.id) +
     '</span><div>' + echapper(f.texte) + (f.source ? '<span class="origine">' + echapper(f.source) + '</span>' : '') + '</div></div>').join('');
-  return '<div class="entete"><span class="moteur ' + classe + '">' + echapper(nom) + '</span><span>' + d.secondes + ' s</span></div>' +
+  return '<div class="entete"><span class="moteur ' + classe + '">' + echapper(nom) + '</span><span>' + d.secondes + ' s</span>' +
+    (d.competences && d.competences.length ? '<span title="Compétences métier appliquées">' + echapper(d.competences.join(', ')) + '</span>' : '') +
+    '</div>' +
     '<div class="texte">' + avecCitations(d.reponse, p) + '</div>' + pourquoi(d) +
     (sources ? '<div class="sources"><h2>Sources, mot pour mot</h2>' + sources + '</div>' : '');
 }

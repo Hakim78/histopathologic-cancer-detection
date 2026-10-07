@@ -2105,7 +2105,10 @@ function carteCopilote(reponse) {
     `<li id="${prefixe}${echapper(f.id)}"><span class="id">${echapper(f.id)}</span>`
     + `<span>${echapper(f.texte)}${f.source ? `<em>${echapper(f.source)}</em>` : ''}</span></li>`).join('');
   return `<div class="copilote-entete"><span class="copilote-moteur ${classe}">${echapper(nom)}</span>`
-    + `<span>${nombre(reponse.secondes, 1)} s</span></div>`
+    + `<span>${nombre(reponse.secondes, 1)} s</span>`
+    // La competence metier retenue est affichee : on sait sur quelle fiche le modele a repondu.
+    + (reponse.competences?.length ? `<span title="Compétences métier appliquées">${echapper(reponse.competences.join(', '))}</span>` : '')
+    + '</div>'
     + `<p class="copilote-texte">${texteCite(reponse.reponse, prefixe)}</p>`
     // Sans impression ni decision journalisees (analyse ancienne ou lancee hors de cet
     // ecran), la fiche ne contient pas les resultats : un silence peut venir de la.

@@ -1,0 +1,39 @@
+{
+  "nom": "conclusion",
+  "titre": "Conclusion et résultats de l'algorithme",
+  "pour": "Ce que le logiciel a trouvé sur la lame : conclusion, taille et catégorie de taille, tuiles suspectes, tuiles à relire.",
+  "declencheurs": [
+    "conclusion",
+    "resultat",
+    "trouve",
+    "detect",
+    "lesion",
+    "taille",
+    "categorie",
+    "region",
+    "suspect",
+    "probabilit",
+    "relire",
+    "relecture",
+    "signal",
+    "metasta",
+    "positi",
+    "negati",
+    "y a.t.il",
+    "anomal",
+    "envahi",
+    "cellules tumorales sur"
+  ],
+  "faits": [
+    "analyse",
+    "analyse.CO",
+    "analyse.IMP",
+    "analyse.P",
+    "analyse.P?",
+    "decision"
+  ],
+  "consigne": "Rapporte ce que le logiciel a trouvé tel que les faits de résultat l'écrivent (taille, catégorie de taille, nombre de tuiles), en citant ces faits. Ni stade pN, ni conduite à tenir.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

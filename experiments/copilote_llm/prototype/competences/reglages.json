@@ -1,0 +1,24 @@
+{
+  "nom": "reglages",
+  "titre": "Réglages de l'analyse",
+  "pour": "Augmentation au test, mesure d'incertitude, mode d'analyse, tuiles non normalisées.",
+  "declencheurs": [
+    "augmentation",
+    "tta",
+    "incertitude",
+    "inference",
+    "mode",
+    "reglage",
+    "parametre",
+    "monte carlo",
+    "non normalis"
+  ],
+  "faits": [
+    "analyse",
+    "analyse.I"
+  ],
+  "consigne": "Dis si chaque réglage était activé ou désactivé, tel que le fait l'écrit.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

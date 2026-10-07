@@ -1,0 +1,25 @@
+{
+  "nom": "journal",
+  "titre": "Activité enregistrée au journal",
+  "pour": "Nombre d'analyses et de lames, décisions, durée de lecture médiane sur l'ensemble du journal.",
+  "declencheurs": [
+    "journal",
+    "combien d.analyses",
+    "nombre d.analyses",
+    "lames distinctes",
+    "mediane",
+    "au total",
+    "lues",
+    "nombre de lames",
+    "combien de lames",
+    "activite"
+  ],
+  "faits": [
+    "J1",
+    "J2"
+  ],
+  "consigne": "Recopie les nombres du journal sans calcul.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

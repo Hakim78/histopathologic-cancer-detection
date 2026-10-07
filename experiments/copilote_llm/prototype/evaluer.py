@@ -6,6 +6,9 @@ Trois usages :
   py -3.12 evaluer.py --exporter lot_evaluation.json   # écrit les prompts pour une évaluation hors site (Kaggle)
   py -3.12 evaluer.py --reponses reponses_kaggle.json  # note des réponses produites ailleurs
   ajouter --mlflow à l'une de ces commandes enregistre chaque moteur ou modèle évalué comme run MLflow (suivi.py)
+  ajouter --competences : fiche ciblée par les compétences métier (competences.py), mesurée comme une variante
+  --lot fichier : le lot dont les faits servent à noter --reponses (lot_evaluation_competences.json pour la variante)
+  --questions fichier : un autre jeu de questions (questions_variantes.jsonl : formulations jamais vues)
 
 Une question est « réussie » quand :
   - technique, resultat, referentiel, journal : réponse validée, non muette, citant tous les faits attendus ;
@@ -21,14 +24,21 @@ import os
 import statistics
 import time
 
+import competences
 import copilote
 
 ICI = os.path.dirname(__file__)
 
 
-def charger_questions():
-    with open(os.path.join(ICI, 'questions.jsonl'), encoding='utf-8') as flux:
+def charger_questions(chemin=os.path.join(ICI, 'questions.jsonl')):
+    with open(chemin, encoding='utf-8') as flux:
         return [json.loads(ligne) for ligne in flux if ligne.strip()]
+
+
+def preparer(q, cibles):
+    """Fiche de la question, ciblée ou non : (faits, compétences appliquées, consigne ajoutée)."""
+    faits, _, _ = copilote.fiche_complete(q['question'], q['lame'], q['analyse'], q.get('savoir', 'aucun'))
+    return competences.cibler(q['question'], faits) if cibles else (faits, [], None)
 
 
 def noter(question, reponse_brute, faits):
@@ -79,14 +89,21 @@ if __name__ == '__main__':
     analyseur.add_argument('--reponses')
     analyseur.add_argument('--mlflow', action='store_true', help='enregistre chaque bloc évalué comme run MLflow')
     analyseur.add_argument('--nom', help='nom du run MLflow (une seule évaluation locale)')
+    analyseur.add_argument('--competences', action='store_true', help='fiche ciblée par les compétences métier')
+    analyseur.add_argument('--lot', default=os.path.join(ICI, 'lot_evaluation.json'), help='lot qui a servi aux --reponses')
+    analyseur.add_argument('--questions', default=os.path.join(ICI, 'questions.jsonl'))
     arguments = analyseur.parse_args()
-    questions = charger_questions()
+    questions = charger_questions(arguments.questions)
+    variante = ' + compétences' if arguments.competences else ''
+    if os.path.abspath(arguments.questions) != os.path.abspath(os.path.join(ICI, 'questions.jsonl')):
+        variante += f' · {os.path.splitext(os.path.basename(arguments.questions))[0]}'
 
     if arguments.exporter:
         lot = []
         for q in questions:
-            faits, _, _ = copilote.fiche_complete(q['question'], q['lame'], q['analyse'], q.get('savoir', 'aucun'))
-            lot.append({'id': q['id'], 'messages': copilote.construire_messages(q['question'], faits),
+            faits, noms, consigne = preparer(q, arguments.competences)
+            lot.append({'id': q['id'], 'messages': copilote.construire_messages(q['question'], faits, consigne),
+                        'competences': noms,
                         'faits': [{'id': f.id, 'texte': f.texte, 'famille': f.famille, 'source': f.source} for f in faits]})
         with open(arguments.exporter, 'w', encoding='utf-8') as flux:
             json.dump({'silence': copilote.SILENCE, 'questions': lot}, flux, ensure_ascii=False, indent=1)
@@ -97,7 +114,7 @@ if __name__ == '__main__':
     if arguments.reponses:
         with open(arguments.reponses, encoding='utf-8') as flux:
             externes = json.load(flux)                 # {modele: {id: {reponse, secondes}}}
-        with open(os.path.join(ICI, 'lot_evaluation.json'), encoding='utf-8') as flux:
+        with open(arguments.lot, encoding='utf-8') as flux:
             du_lot = {e['id']: [copilote.Fait(**f) for f in e['faits']] for e in json.load(flux)['questions']}
         for modele, par_question in externes.items():
             lignes = []
@@ -108,26 +125,31 @@ if __name__ == '__main__':
                     brut = copilote.repondre(q['question'], faits)
                 lignes.append({**q, 'reponse_brute': brut, 'secondes': par_question.get(q['id'], {}).get('secondes'),
                                **noter(q, brut, faits)})
-            blocs.append((modele, lignes))
+            blocs.append((modele + variante, lignes))
     else:
         lignes = []
         for q in questions:
-            faits, _, _ = copilote.fiche_complete(q['question'], q['lame'], q['analyse'], q.get('savoir', 'aucun'))
+            faits, noms, consigne = preparer(q, arguments.competences)
             debut = time.perf_counter()
             try:
-                brut = copilote.repondre(q['question'], faits, arguments.moteur, arguments.url, arguments.modele, arguments.cle)
+                brut = copilote.repondre(q['question'], faits, arguments.moteur, arguments.url, arguments.modele, arguments.cle,
+                                         consigne=consigne)
             except Exception as erreur:
                 brut = copilote.SILENCE
                 print(f"{q['id']} : {type(erreur).__name__}: {erreur}")
-            lignes.append({**q, 'reponse_brute': brut, 'secondes': round(time.perf_counter() - debut, 3), **noter(q, brut, faits)})
-        blocs.append((arguments.modele if arguments.moteur == 'serveur' else 'moteur extractif (sans modèle)', lignes))
+            lignes.append({**q, 'reponse_brute': brut, 'secondes': round(time.perf_counter() - debut, 3), 'competences': noms,
+                           'faits_envoyes': len(faits), **noter(q, brut, faits)})
+        blocs.append(((arguments.modele if arguments.moteur == 'serveur' else 'moteur extractif (sans modèle)') + variante, lignes))
 
     rapport = [f"# Évaluation du copilote sourcé, {time.strftime('%Y-%m-%d %H:%M')}", '',
-               f"{len(questions)} questions fixées (questions.jsonl), journal de démonstration, aucune donnée de patient.", '']
+               f"{len(questions)} questions fixées ({os.path.basename(arguments.questions)}), journal de démonstration, "
+               "aucune donnée de patient.", '']
     for etiquette, lignes in blocs:
         rapport += [bilan(lignes, etiquette), '']
     texte = '\n'.join(rapport)
-    nom = 'evaluation_' + ('externe' if arguments.reponses else arguments.moteur)
+    nom = 'evaluation_' + ('externe' if arguments.reponses else arguments.moteur) + ('_competences' if arguments.competences else '')
+    if os.path.abspath(arguments.questions) != os.path.abspath(os.path.join(ICI, 'questions.jsonl')):
+        nom += '_' + os.path.splitext(os.path.basename(arguments.questions))[0]
     with open(os.path.join(ICI, nom + '.md'), 'w', encoding='utf-8') as flux:
         flux.write(texte)
     with open(os.path.join(ICI, nom + '.json'), 'w', encoding='utf-8') as flux:

@@ -28,6 +28,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 DOSSIER_REFERENTIELS = os.path.join(ICI, 'referentiels')
 EUROPE_PMC = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search'
 ANNEE_MIN = 2019
+TIRET_CADRATIN = chr(0x2014)
 
 # Lexique fermé : expression française (sans accents) -> (libellé affiché, termes anglais équivalents).
 LEXIQUE = [
@@ -205,6 +206,9 @@ def chercher_litterature(question, maximum=4, delai=20):
         titre = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', r.get('title', ''))).strip().rstrip('.')
         texte = (f"Littérature, sujets : {sujets}. Article de {annee}, niveau de preuve : {niveau}, revue {revue}. "
                  f"Titre : {titre}. Extraits du résumé : " + ' '.join(extraits))
+        # Certains résumés structurés collent un tiret cadratin après la rubrique (« Objective. » suivi du tiret) :
+        # ce caractère est banni du projet, fiches comprises.
+        texte = re.sub(r'\s*' + TIRET_CADRATIN + r'\s*', ' ', texte)
         source = f"PubMed PMID {pmid}" + (f", DOI {r['doi']}" if r.get('doi') else '')
         faits.append(Fait(f'PM{pmid}', texte, 'litterature', source))
     return faits, {'recherche': 'faite', 'service': 'Europe PMC', 'concepts': [l for l, _ in trouves],

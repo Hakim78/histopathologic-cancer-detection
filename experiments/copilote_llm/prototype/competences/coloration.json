@@ -1,0 +1,22 @@
+{
+  "nom": "coloration",
+  "titre": "Normalisation de la coloration",
+  "pour": "Méthode de normalisation, sur quoi elle a été estimée, rapport hématoxyline sur éosine.",
+  "declencheurs": [
+    "coloration",
+    "normalis",
+    "macenko",
+    "hematoxyline",
+    "eosine",
+    "couleur",
+    "teinte"
+  ],
+  "faits": [
+    "analyse",
+    "analyse.C"
+  ],
+  "consigne": "Nomme la méthode et recopie ses valeurs exactement.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

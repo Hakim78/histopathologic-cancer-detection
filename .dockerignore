@@ -19,6 +19,8 @@
 !experiments/copilote_llm/prototype/lot_evaluation.json
 !experiments/copilote_llm/prototype/reference_garde_fous.json
 !experiments/copilote_llm/prototype/service.py
+!experiments/copilote_llm/prototype/competences.py
+!experiments/copilote_llm/prototype/competences/
 !experiments/copilote_llm/prototype/referentiels/
 
 # Même dans les dossiers admis : jamais de cache, de journal ni de poids

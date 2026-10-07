@@ -16,8 +16,9 @@ WORKDIR /app/experiments/copilote_llm/prototype
 COPY experiments/copilote_llm/prototype/copilote.py experiments/copilote_llm/prototype/savoir.py \
      experiments/copilote_llm/prototype/banc_validateur.py experiments/copilote_llm/prototype/banc_validateur.jsonl \
      experiments/copilote_llm/prototype/lot_evaluation.json experiments/copilote_llm/prototype/reference_garde_fous.json \
-     experiments/copilote_llm/prototype/service.py ./
+     experiments/copilote_llm/prototype/service.py experiments/copilote_llm/prototype/competences.py ./
 COPY experiments/copilote_llm/prototype/referentiels/ ./referentiels/
+COPY experiments/copilote_llm/prototype/competences/ ./competences/
 # Seulement lu comme texte (constante LIMITES), jamais importé : le copilote ne dépend pas du serveur.
 COPY pathos/serveur.py /app/pathos/serveur.py
 

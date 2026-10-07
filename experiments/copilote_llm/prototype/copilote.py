@@ -216,13 +216,16 @@ def fiche_complete(question, lame=None, analyse_id=None, savoir='aucun', chemin_
     return faits, identifiant, trace
 
 
-def repondre(question, faits, moteur='extractif', url=None, modele=None, cle=None):
-    """Point d'entrée unique des moteurs. Une question de prise en charge ne va jamais jusqu'au modèle."""
+def repondre(question, faits, moteur='extractif', url=None, modele=None, cle=None, consigne=None):
+    """Point d'entrée unique des moteurs. Une question de prise en charge ne va jamais jusqu'au modèle.
+
+    consigne : phrase ajoutée par les compétences métier (competences.py), None pour la fiche complète.
+    """
     regle = next((f for f in faits if f.id == 'REGLE2'), None)
     if regle:
         return f"{regle.texte.rstrip('.')} [REGLE2]."
     if moteur == 'serveur':
-        return repondre_serveur(question, faits, url, modele, cle)
+        return repondre_serveur(question, faits, url, modele, cle, consigne=consigne)
     return repondre_extractif(question, faits)
 
 
@@ -240,9 +243,11 @@ Règles, sans exception :
 - si les faits ne permettent pas de répondre, tu écris exactement : """ + SILENCE
 
 
-def construire_messages(question, faits):
+def construire_messages(question, faits, consigne=None):
+    """Sans consigne ajoutée, le prompt est identique à celui des mesures antérieures au 8 octobre 2026."""
     lignes = [f"[{f.id}] {f.texte}" + (f" (source : {f.source})" if f.source else '') for f in faits]
-    return [{'role': 'system', 'content': CONSIGNE},
+    systeme = CONSIGNE + (f"\n\nPour cette question : {consigne}" if consigne else '')
+    return [{'role': 'system', 'content': systeme},
             {'role': 'user', 'content': "FAITS\n" + "\n".join(lignes) + f"\n\nQUESTION\n{question}"}]
 
 
@@ -427,7 +432,7 @@ def repondre_extractif(question, faits, maximum=2):
     return ' '.join(phrases)
 
 
-def repondre_serveur(question, faits, url, modele, cle=None, delai=None):
+def repondre_serveur(question, faits, url, modele, cle=None, delai=None, consigne=None):
     """Moteur hôpital : serveur d'inférence à API « OpenAI-compatible » (vLLM, llama.cpp, Ollama, Scaleway).
 
     Délai par défaut 120 s, réglable par COPILOTE_DELAI : un modèle sur processeur seul peut dépasser deux minutes
@@ -438,7 +443,8 @@ def repondre_serveur(question, faits, url, modele, cle=None, delai=None):
     entetes = {'Content-Type': 'application/json'}
     if cle:
         entetes['Authorization'] = f'Bearer {cle}'
-    corps = {'model': modele, 'messages': construire_messages(question, faits), 'temperature': 0, 'max_tokens': 400}
+    corps = {'model': modele, 'messages': construire_messages(question, faits, consigne), 'temperature': 0,
+             'max_tokens': 400}
     reponse = requests.post(url.rstrip('/') + '/chat/completions', headers=entetes, json=corps, timeout=delai)
     reponse.raise_for_status()
     return reponse.json()['choices'][0]['message']['content'].strip()

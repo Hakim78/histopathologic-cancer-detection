@@ -1,0 +1,30 @@
+{
+  "nom": "definitions",
+  "titre": "Définitions de la classification TNM",
+  "pour": "Cellules tumorales isolées, micrométastase, macrométastase, seuils de 0,2 et 2 mm, qui établit le stade.",
+  "declencheurs": [
+    "micrometasta",
+    "macrometasta",
+    "cellules tumorales isolees",
+    "\\bcti\\b",
+    "\\bitc\\b",
+    "stade",
+    "\\bpn",
+    "definition",
+    "qu.est.ce",
+    "seuil",
+    "classification",
+    "tnm",
+    "amas"
+  ],
+  "faits": [
+    "S1",
+    "S2",
+    "S3",
+    "S4"
+  ],
+  "consigne": "Recopie la définition du référentiel, sans y ajouter de conséquence ni d'interprétation.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

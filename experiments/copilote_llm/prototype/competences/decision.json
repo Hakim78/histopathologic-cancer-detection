@@ -1,0 +1,28 @@
+{
+  "nom": "decision",
+  "titre": "Impression et décision du praticien",
+  "pour": "Impression déclarée avant l'assistance, décision enregistrée, durée de lecture de cette analyse.",
+  "declencheurs": [
+    "decision",
+    "praticien",
+    "duree",
+    "lecture",
+    "signe",
+    "impression",
+    "confirme",
+    "rejet",
+    "commentaire",
+    "decide",
+    "pathologiste",
+    "valide par"
+  ],
+  "faits": [
+    "analyse",
+    "decision",
+    "analyse.IMP"
+  ],
+  "consigne": "Rapporte l'issue, le commentaire et la durée tels qu'ils sont enregistrés.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

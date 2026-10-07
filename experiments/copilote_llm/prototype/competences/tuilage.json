@@ -1,0 +1,26 @@
+{
+  "nom": "tuilage",
+  "titre": "Couverture du tissu et tuiles",
+  "pour": "Combien de tuiles ont été examinées ou écartées, quelle surface de tissu, à quelle résolution.",
+  "declencheurs": [
+    "tuile",
+    "couverture",
+    "tissu",
+    "flou",
+    "examine",
+    "retenu",
+    "ecart",
+    "resolution",
+    "micron",
+    "pixel",
+    "grossissement"
+  ],
+  "faits": [
+    "analyse",
+    "analyse.T"
+  ],
+  "consigne": "Donne les nombres du tuilage tels qu'ils sont écrits dans le fait, sans calcul ni arrondi.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

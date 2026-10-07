@@ -1,0 +1,22 @@
+{
+  "nom": "tracabilite",
+  "titre": "Version et traçabilité",
+  "pour": "Version du logiciel, empreinte du modèle, date de l'analyse.",
+  "declencheurs": [
+    "version",
+    "empreinte",
+    "quel modele",
+    "modele utilise",
+    "horodat",
+    "quand",
+    "date"
+  ],
+  "faits": [
+    "analyse",
+    "analyse.I"
+  ],
+  "consigne": "Recopie la version et l'empreinte caractère pour caractère.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}

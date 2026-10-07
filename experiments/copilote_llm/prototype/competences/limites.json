@@ -1,0 +1,40 @@
+{
+  "nom": "limites",
+  "titre": "Limites déclarées et validation",
+  "pour": "Sur quels prélèvements le logiciel est validé, ce que valent les performances publiées, effet de l'assistance, lecture des formats.",
+  "declencheurs": [
+    "valid",
+    "curage",
+    "performance",
+    "fiab",
+    "camelyon",
+    "sensibilit",
+    "specificit",
+    "\\bauc\\b",
+    "froc",
+    "assistance",
+    "lecteur",
+    "ameliore",
+    "erreur",
+    "format",
+    "scanner",
+    "fabricant",
+    "limite",
+    "auto.declar",
+    "verifi",
+    "taux",
+    "detect",
+    "algorithme seul"
+  ],
+  "faits": [
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5"
+  ],
+  "consigne": "Rapporte la limite déclarée telle qu'elle est écrite, avec ses chiffres exacts.",
+  "version": 1,
+  "relue_par": null,
+  "date_relecture": null
+}
