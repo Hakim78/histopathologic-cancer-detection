@@ -1,0 +1,47 @@
+{
+ "mistralai/Ministral-3-8B-Instruct-2512-BF16": {
+  "chargement_s": 159.3,
+  "classe": "AutoModelForImageTextToText",
+  "memoire_gpu_go": 6.1,
+  "jetons_par_s": 6.9,
+  "secondes_mediane": 8.85,
+  "consignes_fusionnees": 0,
+  "jetons_max": 400,
+  "gpu": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "transformers": "5.19.0",
+  "torch": "2.11.0+cu128"
+ },
+ "mistralai/Ministral-3-14B-Instruct-2512-BF16": {
+  "chargement_s": 249.1,
+  "classe": "AutoModelForImageTextToText",
+  "memoire_gpu_go": 8.17,
+  "jetons_par_s": 6.0,
+  "secondes_mediane": 13.65,
+  "consignes_fusionnees": 0,
+  "jetons_max": 400,
+  "gpu": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "transformers": "5.19.0",
+  "torch": "2.11.0+cu128"
+ },
+ "Qwen/Qwen2.5-7B-Instruct": {
+  "chargement_s": 136.3,
+  "classe": "AutoModelForCausalLM",
+  "memoire_gpu_go": 5.05,
+  "jetons_par_s": 6.8,
+  "secondes_mediane": 5.05,
+  "consignes_fusionnees": 0,
+  "jetons_max": 400,
+  "gpu": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "transformers": "5.19.0",
+  "torch": "2.11.0+cu128"
+ }
+}
