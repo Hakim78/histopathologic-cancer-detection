@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob",
+      "WebSearch",
+      "WebFetch",
+      "Write(veille/**)",
+      "Write(revue/**)",
+      "Write(brainstorm/**)",
+      "Write(tests/**)",
+      "Write(journal/**)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(python -m py_compile:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npx playwright:*)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)",
+      "Bash(git push:*)",
+      "Bash(git commit:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(pip uninstall:*)",
+      "Write(.claude/**)",
+      "Write(.git/**)",
+      "Write(memoire_annexes/**)",
+      "Write(evaluation_pro/results/**)",
+      "Edit(memoire_annexes/**)",
+      "Edit(evaluation_pro/results/**)"
+    ]
+  }
+}

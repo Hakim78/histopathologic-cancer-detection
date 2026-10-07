@@ -38,8 +38,15 @@ PATHOS_PRO.md
 notebook_content.txt
 nul
 
-# Claude Code local config
-.claude/
+# Claude Code : skills, agents et réglages partagés sont versionnés (ils suivent le projet d'un PC à l'autre) ;
+# seuls les réglages propres à ce poste restent locaux
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+# Skills de tiers : on ne redistribue pas leur code, on les réinstalle (voir RESTAURER.md).
+# Les skills Remotion sont listées dans skills-lock.json, qui lui est versionné.
+.claude/skills/remotion-*/
+.claude/skills/slides/
+.claude/skills/ui-ux-pro-max/
 
 # Downloaded / regenerable result bundles (figures live in evaluation_pro/figures)
 evaluation_pro/evaluation_pro_bundle/
@@ -104,9 +111,13 @@ experiments/frozen_2026-09-16/resultats_abmil/*.npz
 # Sorties régénérables et documents tiers (6 octobre 2026)
 presentation_video/*.mp4
 etude_3D_tripath_mahdmood_lab/
-skills-lock.json
 
 # Données personnelles et notes de travail : restent sur le poste, hors dépôt (audit du 5 octobre 2026)
 docs/partenariats/
 veille/2026-08-21.md
 journal/REPRISE_CONTEXTE.md
+
+# Documents confidentiels, conservés dans l'archive personnelle et jamais versionnés : le rapport d'audit
+# décrit des failles exploitables ; la comparaison avec MedGPT attend une relecture juridique (CGU).
+revue/2026-10-05-audit-complet.md
+experiments/copilote_llm/COMPARAISON_MEDGPT.md
