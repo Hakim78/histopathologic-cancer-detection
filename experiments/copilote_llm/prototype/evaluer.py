@@ -35,10 +35,13 @@ def charger_questions(chemin=os.path.join(ICI, 'questions.jsonl')):
         return [json.loads(ligne) for ligne in flux if ligne.strip()]
 
 
-def preparer(q, cibles):
+def preparer(q, cibles, avec_consigne=True):
     """Fiche de la question, ciblée ou non : (faits, compétences appliquées, consigne ajoutée)."""
     faits, _, _ = copilote.fiche_complete(q['question'], q['lame'], q['analyse'], q.get('savoir', 'aucun'))
-    return competences.cibler(q['question'], faits) if cibles else (faits, [], None)
+    if not cibles:
+        return faits, [], None
+    faits, noms, consigne = competences.cibler(q['question'], faits)
+    return faits, noms, consigne if avec_consigne else None
 
 
 def noter(question, reponse_brute, faits):
@@ -90,18 +93,20 @@ if __name__ == '__main__':
     analyseur.add_argument('--mlflow', action='store_true', help='enregistre chaque bloc évalué comme run MLflow')
     analyseur.add_argument('--nom', help='nom du run MLflow (une seule évaluation locale)')
     analyseur.add_argument('--competences', action='store_true', help='fiche ciblée par les compétences métier')
+    analyseur.add_argument('--sans-consigne', action='store_true',
+                           help="avec --competences : les faits ciblés seulement, sans la consigne ajoutée")
     analyseur.add_argument('--lot', default=os.path.join(ICI, 'lot_evaluation.json'), help='lot qui a servi aux --reponses')
     analyseur.add_argument('--questions', default=os.path.join(ICI, 'questions.jsonl'))
     arguments = analyseur.parse_args()
     questions = charger_questions(arguments.questions)
-    variante = ' + compétences' if arguments.competences else ''
+    variante = (' + compétences' + (' sans consigne' if arguments.sans_consigne else '')) if arguments.competences else ''
     if os.path.abspath(arguments.questions) != os.path.abspath(os.path.join(ICI, 'questions.jsonl')):
         variante += f' · {os.path.splitext(os.path.basename(arguments.questions))[0]}'
 
     if arguments.exporter:
         lot = []
         for q in questions:
-            faits, noms, consigne = preparer(q, arguments.competences)
+            faits, noms, consigne = preparer(q, arguments.competences, not arguments.sans_consigne)
             lot.append({'id': q['id'], 'messages': copilote.construire_messages(q['question'], faits, consigne),
                         'competences': noms,
                         'faits': [{'id': f.id, 'texte': f.texte, 'famille': f.famille, 'source': f.source} for f in faits]})
@@ -129,7 +134,7 @@ if __name__ == '__main__':
     else:
         lignes = []
         for q in questions:
-            faits, noms, consigne = preparer(q, arguments.competences)
+            faits, noms, consigne = preparer(q, arguments.competences, not arguments.sans_consigne)
             debut = time.perf_counter()
             try:
                 brut = copilote.repondre(q['question'], faits, arguments.moteur, arguments.url, arguments.modele, arguments.cle,

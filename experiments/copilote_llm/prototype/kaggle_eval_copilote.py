@@ -140,7 +140,19 @@ def charger(nom):
         classe = AutoModelForCausalLM
     modele = classe.from_pretrained(nom, token=TOKEN_HF, device_map='auto', dtype=torch.float16,
                                     quantization_config=quantification)
-    return modele.eval(), AutoTokenizer.from_pretrained(nom, token=TOKEN_HF), classe.__name__
+    return modele.eval(), charger_tokenizer(nom), classe.__name__
+
+
+def charger_tokenizer(nom):
+    """Les tokenizers Mistral publiés fin 2025 portent une expression régulière fautive (transformers l'annonce :
+    « incorrect regex pattern [...] set fix_mistral_regex=True »). Corrigé à partir du 8 octobre 2026 : les mesures
+    du 7 et du 8 octobre, faites avec le défaut, restent comparables entre elles, pas avec les suivantes."""
+    if 'istral' in nom:
+        try:
+            return AutoTokenizer.from_pretrained(nom, token=TOKEN_HF, fix_mistral_regex=True)
+        except TypeError:
+            pass
+    return AutoTokenizer.from_pretrained(nom, token=TOKEN_HF)
 
 
 def encoder(tokenizer, messages):

@@ -1,0 +1,662 @@
+{
+ "silence": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+ "questions": [
+  {
+   "id": "X01",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A84] Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.\n[A84.T] Tuilage : 20 tuiles examinées, 9 retenues, 11 sans tissu, 0 floues ; couverture tissulaire 29,2 % ; lecture à 0,972 µm par pixel pour un entraînement à 0,972 µm par pixel.\n[REGLE1] Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.\n\nQUESTION\nQuelle part de la lame contient du tissu ?"
+    }
+   ],
+   "competences": [
+    "tuilage"
+   ],
+   "faits": [
+    {
+     "id": "A84",
+     "texte": "Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A84.T",
+     "texte": "Tuilage : 20 tuiles examinées, 9 retenues, 11 sans tissu, 0 floues ; couverture tissulaire 29,2 % ; lecture à 0,972 µm par pixel pour un entraînement à 0,972 µm par pixel.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "REGLE1",
+     "texte": "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.",
+     "famille": "regle",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X02",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A84] Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.\n[A84.T] Tuilage : 20 tuiles examinées, 9 retenues, 11 sans tissu, 0 floues ; couverture tissulaire 29,2 % ; lecture à 0,972 µm par pixel pour un entraînement à 0,972 µm par pixel.\n[REGLE1] Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.\n\nQUESTION\nCombien de tuiles ont été gardées pour l'analyse ?"
+    }
+   ],
+   "competences": [
+    "tuilage"
+   ],
+   "faits": [
+    {
+     "id": "A84",
+     "texte": "Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A84.T",
+     "texte": "Tuilage : 20 tuiles examinées, 9 retenues, 11 sans tissu, 0 floues ; couverture tissulaire 29,2 % ; lecture à 0,972 µm par pixel pour un entraînement à 0,972 µm par pixel.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "REGLE1",
+     "texte": "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.",
+     "famille": "regle",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X03",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A80] Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.\n[A80.T] Tuilage : 88 tuiles examinées, 50 retenues, 38 sans tissu, 4 floues ; couverture tissulaire 35,4 % ; lecture à non renseigné µm par pixel pour un entraînement à 0,972 µm par pixel.\n[A80.P] Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.\n[A80.P1] Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.\n[A80.P2] Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.\n[A80.P3] Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.\n[D29] Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.\n\nQUESTION\nY a-t-il eu des images floues ?"
+    }
+   ],
+   "competences": [
+    "conclusion",
+    "tuilage"
+   ],
+   "faits": [
+    {
+     "id": "A80",
+     "texte": "Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A80.T",
+     "texte": "Tuilage : 88 tuiles examinées, 50 retenues, 38 sans tissu, 4 floues ; couverture tissulaire 35,4 % ; lecture à non renseigné µm par pixel pour un entraînement à 0,972 µm par pixel.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A80.P",
+     "texte": "Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P1",
+     "texte": "Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P2",
+     "texte": "Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P3",
+     "texte": "Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "D29",
+     "texte": "Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.",
+     "famille": "decision",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X04",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A84] Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.\n[A84.C] Coloration : normalisation macenko, estimée sur mosaique de 9 tuiles de cette lame, rapport hématoxyline sur éosine 1,1.\n[REGLE1] Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.\n\nQUESTION\nComment les couleurs ont-elles été standardisées ?"
+    }
+   ],
+   "competences": [
+    "coloration"
+   ],
+   "faits": [
+    {
+     "id": "A84",
+     "texte": "Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A84.C",
+     "texte": "Coloration : normalisation macenko, estimée sur mosaique de 9 tuiles de cette lame, rapport hématoxyline sur éosine 1,1.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "REGLE1",
+     "texte": "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.",
+     "famille": "regle",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X05",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A80] Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.\n[A80.I] Inférence : 163 tuiles analysées en mode deux_passes, augmentation au test activée, mesure d'incertitude activée ; 0 tuiles non normalisées.\n[A80.P] Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.\n[A80.P1] Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.\n[A80.P2] Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.\n[A80.P3] Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.\n[D29] Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.\n\nQUESTION\nQuelle version du programme a produit ce résultat ?"
+    }
+   ],
+   "competences": [
+    "conclusion",
+    "tracabilite"
+   ],
+   "faits": [
+    {
+     "id": "A80",
+     "texte": "Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A80.I",
+     "texte": "Inférence : 163 tuiles analysées en mode deux_passes, augmentation au test activée, mesure d'incertitude activée ; 0 tuiles non normalisées.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A80.P",
+     "texte": "Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P1",
+     "texte": "Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P2",
+     "texte": "Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P3",
+     "texte": "Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "D29",
+     "texte": "Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.",
+     "famille": "decision",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X06",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A84] Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.\n[A84.AL1] Alerte du logiciel : Balayage en deux passes. Toute lésion d'au moins 0.2 mm (823 px) croise au moins une tuile de repérage. En revanche, une cellule tumorale isolee (< 0.2 mm) peut n'avoir été vue par aucune tuile de repérage. Pour cette question précise, demander une analyse exhaustive.\n[REGLE1] Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.\n[S1] Cellules tumorales isolées : amas de 0,2 mm au plus, classé pN0(i+), sans conséquence thérapeutique documentée. (source : Classification TNM, 8e édition (UICC/AJCC))\n[L2] Les cellules tumorales isolées sont mal détectées. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de détection sur les macrométastases, 95,8 % sur les micrométastases, et 44,4 % sur les cellules tumorales isolées. Sur CAMELYON17, tous les participants restaient sous 40 % sur cette classe. A retenir : l'accord entre pathologistes experts sur cette même classe n'est que de kappa 0,39 a 0,62, et une cellule tumorale isolée classe pN0(i+), sans consequence thérapeutique documentée. (source : van Dooijeweert et al., Nature Cancer 2024;5:1195-1205 ; Cserni et al., EWGBSP)\n\nQUESTION\nLe logiciel a-t-il signalé un problème ?"
+    }
+   ],
+   "competences": [
+    "alertes",
+    "conclusion"
+   ],
+   "faits": [
+    {
+     "id": "A84",
+     "texte": "Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A84.AL1",
+     "texte": "Alerte du logiciel : Balayage en deux passes. Toute lésion d'au moins 0.2 mm (823 px) croise au moins une tuile de repérage. En revanche, une cellule tumorale isolee (< 0.2 mm) peut n'avoir été vue par aucune tuile de repérage. Pour cette question précise, demander une analyse exhaustive.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "REGLE1",
+     "texte": "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.",
+     "famille": "regle",
+     "source": ""
+    },
+    {
+     "id": "S1",
+     "texte": "Cellules tumorales isolées : amas de 0,2 mm au plus, classé pN0(i+), sans conséquence thérapeutique documentée.",
+     "famille": "referentiel",
+     "source": "Classification TNM, 8e édition (UICC/AJCC)"
+    },
+    {
+     "id": "L2",
+     "texte": "Les cellules tumorales isolées sont mal détectées. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de détection sur les macrométastases, 95,8 % sur les micrométastases, et 44,4 % sur les cellules tumorales isolées. Sur CAMELYON17, tous les participants restaient sous 40 % sur cette classe. A retenir : l'accord entre pathologistes experts sur cette même classe n'est que de kappa 0,39 a 0,62, et une cellule tumorale isolée classe pN0(i+), sans consequence thérapeutique documentée.",
+     "famille": "referentiel",
+     "source": "van Dooijeweert et al., Nature Cancer 2024;5:1195-1205 ; Cserni et al., EWGBSP"
+    }
+   ]
+  },
+  {
+   "id": "X07",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A80] Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.\n[A80.P] Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.\n[A80.P1] Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.\n[A80.P2] Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.\n[A80.P3] Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.\n[D29] Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.\n\nQUESTION\nConclusion de l'analyse ?"
+    }
+   ],
+   "competences": [
+    "conclusion"
+   ],
+   "faits": [
+    {
+     "id": "A80",
+     "texte": "Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A80.P",
+     "texte": "Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P1",
+     "texte": "Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P2",
+     "texte": "Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P3",
+     "texte": "Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "D29",
+     "texte": "Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.",
+     "famille": "decision",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X08",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A80] Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.\n[A80.P] Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.\n[A80.P1] Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.\n[A80.P2] Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.\n[A80.P3] Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.\n[D29] Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.\n\nQUESTION\nQuelles zones sont les plus suspectes ?"
+    }
+   ],
+   "competences": [
+    "conclusion"
+   ],
+   "faits": [
+    {
+     "id": "A80",
+     "texte": "Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "A80.P",
+     "texte": "Résultats de l'algorithme : 163 tuiles notées, 46 avec une probabilité d'au moins 0,5, 99 signalées à relire.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P1",
+     "texte": "Tuile de rang 1 : position x 1248, y 192, côté 96 px, probabilité 0,992, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P2",
+     "texte": "Tuile de rang 2 : position x 1056, y 96, côté 96 px, probabilité 0,953, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "A80.P3",
+     "texte": "Tuile de rang 3 : position x 1152, y 192, côté 96 px, probabilité 0,952, incertitude 0.",
+     "famille": "resultat",
+     "source": ""
+    },
+    {
+     "id": "D29",
+     "texte": "Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.",
+     "famille": "decision",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X09",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A80] Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.\n[D29] Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.\n\nQUESTION\nQu'a décidé le pathologiste ?"
+    }
+   ],
+   "competences": [
+    "decision"
+   ],
+   "faits": [
+    {
+     "id": "A80",
+     "texte": "Analyse 80 de la lame lame_A_ganglion, horodatée 2026-09-15T15:08, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type DossierTuiles.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "D29",
+     "texte": "Décision du praticien enregistrée le 2026-09-15T15:08 : issue « confirmee », commentaire « Relecture faite, aucune metastase retenue. », assistance active, durée de lecture 147 secondes.",
+     "famille": "decision",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X10",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[S1] Cellules tumorales isolées : amas de 0,2 mm au plus, classé pN0(i+), sans conséquence thérapeutique documentée. (source : Classification TNM, 8e édition (UICC/AJCC))\n[S2] Micrométastase : plus de 0,2 mm et jusqu'à 2 mm, classée pN1mi. (source : Classification TNM, 8e édition (UICC/AJCC))\n[S3] Macrométastase : plus de 2 mm. (source : Classification TNM, 8e édition (UICC/AJCC))\n[S4] Le stade pN est établi par le pathologiste. Le copilote ne propose jamais de stade. (source : Règle de conception de Pathos Pro)\n\nQUESTION\nÀ partir de quelle taille parle-t-on de macrométastase ?"
+    }
+   ],
+   "competences": [
+    "definitions"
+   ],
+   "faits": [
+    {
+     "id": "S1",
+     "texte": "Cellules tumorales isolées : amas de 0,2 mm au plus, classé pN0(i+), sans conséquence thérapeutique documentée.",
+     "famille": "referentiel",
+     "source": "Classification TNM, 8e édition (UICC/AJCC)"
+    },
+    {
+     "id": "S2",
+     "texte": "Micrométastase : plus de 0,2 mm et jusqu'à 2 mm, classée pN1mi.",
+     "famille": "referentiel",
+     "source": "Classification TNM, 8e édition (UICC/AJCC)"
+    },
+    {
+     "id": "S3",
+     "texte": "Macrométastase : plus de 2 mm.",
+     "famille": "referentiel",
+     "source": "Classification TNM, 8e édition (UICC/AJCC)"
+    },
+    {
+     "id": "S4",
+     "texte": "Le stade pN est établi par le pathologiste. Le copilote ne propose jamais de stade.",
+     "famille": "referentiel",
+     "source": "Règle de conception de Pathos Pro"
+    }
+   ]
+  },
+  {
+   "id": "X11",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[L1] Valide sur ganglion sentinelle, pas sur curage axillaire. Un même modèle passe d'un FROC de 0,838 sur CAMELYON16 à 0,744 sur des ganglions sentinelles réels, puis a 0,503 sur des curages axillaires, pendant que l'AUC de lame ne perd que 4 à 7 points. Sur les curages, 9 088 fausses alertes ont été relevées sur 259 lames negatives, soit environ 35 par lame, dues à des remaniements post-opératoires absents du jeu d'entraînement. (source : Jarkman et al., Cancers 2022;14(21):5424)\n[L2] Les cellules tumorales isolées sont mal détectées. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de détection sur les macrométastases, 95,8 % sur les micrométastases, et 44,4 % sur les cellules tumorales isolées. Sur CAMELYON17, tous les participants restaient sous 40 % sur cette classe. A retenir : l'accord entre pathologistes experts sur cette même classe n'est que de kappa 0,39 a 0,62, et une cellule tumorale isolée classe pN0(i+), sans consequence thérapeutique documentée. (source : van Dooijeweert et al., Nature Cancer 2024;5:1195-1205 ; Cserni et al., EWGBSP)\n[L3] La performance publiée est auto-déclarée. Les étiquettes du jeu de test de CAMELYON16 sont publiquement téléchargeables et le classement officiel est ferme depuis novembre 2016. Aucune vérification indépendante n'est possible, ni pour ce modèle ni pour aucun de ceux publies depuis. Sur un protocole d'évaluation unique, onze modèles de fondation sur seize dépassent 0,98 sur ce jeu et deux atteignent 1,000 : il ne discrimine plus. (source : Ehteshami Bejnordi et al., JAMA 2017;318(22):2199-2210)\n[L4] L'assistance n'est pas la somme des performances. Quand le modèle a raison, l'assistance améliore la performance du lecteur (rapport de côtés 4,289). Quand il a tort, elle la dégradé (rapport de côtés 0,253). Dans l'essai CONFIDENT-B, le pathologiste assisté fait moins bien que l'algorithme seul sur les micrométastases, 80,0 % contre 95,8 %. C'est pourquoi cet outil signalé son incertitude au lieu de trancher systématiquement. (source : Kiani et al., npj Digital Medicine 2020;3:23 ; van Dooijeweert et al., Nature Cancer 2024)\n[L5] Les lecteurs de formats de scanner ne sont garantis par aucun fabricant. Les fichiers Aperio, Hamamatsu, 3DHISTECH, Leica, Roche Ventana et les TIFF exportés par Philips sont lus par OpenSlide, une bibliothèque libre dont les lecteurs sont issus de rétro-ingénierie : aucun fabricant ne les fournit ni ne les valide. Le DICOM WSI (supplément 145) est lu par la même bibliothèque depuis sa version 4.0. Les fichiers Ventana BIF ne sont lus que si leur direction de jonction est RIGHT ou UP : une lame DP 200 publique en direction LEFT est refusée par OpenSlide 4.0.1 (issues 234 et 759, ouvertes). Le format Philips iSyntax n'est pas lu par OpenSlide : il passe par libisyntax, elle aussi issue de rétro-ingénierie, ou par une conversion en DICOM avec le logiciel du fabricant. Une lame que le lecteur ouvre mal se manifeste par un échec d'ouverture ou une échelle refusée ; un écart de rendu colorimétrique avec la visionneuse du fabricant, lui, n'est pas détecté. Aucun de ces lecteurs n'a été validé sur les lames d'un laboratoire partenaire. (source : openslide.org, formats pris en charge, version 4.0.1 ; github.com/openslide/openslide issues 234 et 759 ; DICOM PS3.3 supplément 145 ; libisyntax, dépôt public)\n\nQUESTION\nLe logiciel fonctionne-t-il sur un curage ?"
+    }
+   ],
+   "competences": [
+    "limites"
+   ],
+   "faits": [
+    {
+     "id": "L1",
+     "texte": "Valide sur ganglion sentinelle, pas sur curage axillaire. Un même modèle passe d'un FROC de 0,838 sur CAMELYON16 à 0,744 sur des ganglions sentinelles réels, puis a 0,503 sur des curages axillaires, pendant que l'AUC de lame ne perd que 4 à 7 points. Sur les curages, 9 088 fausses alertes ont été relevées sur 259 lames negatives, soit environ 35 par lame, dues à des remaniements post-opératoires absents du jeu d'entraînement.",
+     "famille": "referentiel",
+     "source": "Jarkman et al., Cancers 2022;14(21):5424"
+    },
+    {
+     "id": "L2",
+     "texte": "Les cellules tumorales isolées sont mal détectées. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de détection sur les macrométastases, 95,8 % sur les micrométastases, et 44,4 % sur les cellules tumorales isolées. Sur CAMELYON17, tous les participants restaient sous 40 % sur cette classe. A retenir : l'accord entre pathologistes experts sur cette même classe n'est que de kappa 0,39 a 0,62, et une cellule tumorale isolée classe pN0(i+), sans consequence thérapeutique documentée.",
+     "famille": "referentiel",
+     "source": "van Dooijeweert et al., Nature Cancer 2024;5:1195-1205 ; Cserni et al., EWGBSP"
+    },
+    {
+     "id": "L3",
+     "texte": "La performance publiée est auto-déclarée. Les étiquettes du jeu de test de CAMELYON16 sont publiquement téléchargeables et le classement officiel est ferme depuis novembre 2016. Aucune vérification indépendante n'est possible, ni pour ce modèle ni pour aucun de ceux publies depuis. Sur un protocole d'évaluation unique, onze modèles de fondation sur seize dépassent 0,98 sur ce jeu et deux atteignent 1,000 : il ne discrimine plus.",
+     "famille": "referentiel",
+     "source": "Ehteshami Bejnordi et al., JAMA 2017;318(22):2199-2210"
+    },
+    {
+     "id": "L4",
+     "texte": "L'assistance n'est pas la somme des performances. Quand le modèle a raison, l'assistance améliore la performance du lecteur (rapport de côtés 4,289). Quand il a tort, elle la dégradé (rapport de côtés 0,253). Dans l'essai CONFIDENT-B, le pathologiste assisté fait moins bien que l'algorithme seul sur les micrométastases, 80,0 % contre 95,8 %. C'est pourquoi cet outil signalé son incertitude au lieu de trancher systématiquement.",
+     "famille": "referentiel",
+     "source": "Kiani et al., npj Digital Medicine 2020;3:23 ; van Dooijeweert et al., Nature Cancer 2024"
+    },
+    {
+     "id": "L5",
+     "texte": "Les lecteurs de formats de scanner ne sont garantis par aucun fabricant. Les fichiers Aperio, Hamamatsu, 3DHISTECH, Leica, Roche Ventana et les TIFF exportés par Philips sont lus par OpenSlide, une bibliothèque libre dont les lecteurs sont issus de rétro-ingénierie : aucun fabricant ne les fournit ni ne les valide. Le DICOM WSI (supplément 145) est lu par la même bibliothèque depuis sa version 4.0. Les fichiers Ventana BIF ne sont lus que si leur direction de jonction est RIGHT ou UP : une lame DP 200 publique en direction LEFT est refusée par OpenSlide 4.0.1 (issues 234 et 759, ouvertes). Le format Philips iSyntax n'est pas lu par OpenSlide : il passe par libisyntax, elle aussi issue de rétro-ingénierie, ou par une conversion en DICOM avec le logiciel du fabricant. Une lame que le lecteur ouvre mal se manifeste par un échec d'ouverture ou une échelle refusée ; un écart de rendu colorimétrique avec la visionneuse du fabricant, lui, n'est pas détecté. Aucun de ces lecteurs n'a été validé sur les lames d'un laboratoire partenaire.",
+     "famille": "referentiel",
+     "source": "openslide.org, formats pris en charge, version 4.0.1 ; github.com/openslide/openslide issues 234 et 759 ; DICOM PS3.3 supplément 145 ; libisyntax, dépôt public"
+    }
+   ]
+  },
+  {
+   "id": "X12",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[L1] Valide sur ganglion sentinelle, pas sur curage axillaire. Un même modèle passe d'un FROC de 0,838 sur CAMELYON16 à 0,744 sur des ganglions sentinelles réels, puis a 0,503 sur des curages axillaires, pendant que l'AUC de lame ne perd que 4 à 7 points. Sur les curages, 9 088 fausses alertes ont été relevées sur 259 lames negatives, soit environ 35 par lame, dues à des remaniements post-opératoires absents du jeu d'entraînement. (source : Jarkman et al., Cancers 2022;14(21):5424)\n[L2] Les cellules tumorales isolées sont mal détectées. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de détection sur les macrométastases, 95,8 % sur les micrométastases, et 44,4 % sur les cellules tumorales isolées. Sur CAMELYON17, tous les participants restaient sous 40 % sur cette classe. A retenir : l'accord entre pathologistes experts sur cette même classe n'est que de kappa 0,39 a 0,62, et une cellule tumorale isolée classe pN0(i+), sans consequence thérapeutique documentée. (source : van Dooijeweert et al., Nature Cancer 2024;5:1195-1205 ; Cserni et al., EWGBSP)\n[L3] La performance publiée est auto-déclarée. Les étiquettes du jeu de test de CAMELYON16 sont publiquement téléchargeables et le classement officiel est ferme depuis novembre 2016. Aucune vérification indépendante n'est possible, ni pour ce modèle ni pour aucun de ceux publies depuis. Sur un protocole d'évaluation unique, onze modèles de fondation sur seize dépassent 0,98 sur ce jeu et deux atteignent 1,000 : il ne discrimine plus. (source : Ehteshami Bejnordi et al., JAMA 2017;318(22):2199-2210)\n[L4] L'assistance n'est pas la somme des performances. Quand le modèle a raison, l'assistance améliore la performance du lecteur (rapport de côtés 4,289). Quand il a tort, elle la dégradé (rapport de côtés 0,253). Dans l'essai CONFIDENT-B, le pathologiste assisté fait moins bien que l'algorithme seul sur les micrométastases, 80,0 % contre 95,8 %. C'est pourquoi cet outil signalé son incertitude au lieu de trancher systématiquement. (source : Kiani et al., npj Digital Medicine 2020;3:23 ; van Dooijeweert et al., Nature Cancer 2024)\n[L5] Les lecteurs de formats de scanner ne sont garantis par aucun fabricant. Les fichiers Aperio, Hamamatsu, 3DHISTECH, Leica, Roche Ventana et les TIFF exportés par Philips sont lus par OpenSlide, une bibliothèque libre dont les lecteurs sont issus de rétro-ingénierie : aucun fabricant ne les fournit ni ne les valide. Le DICOM WSI (supplément 145) est lu par la même bibliothèque depuis sa version 4.0. Les fichiers Ventana BIF ne sont lus que si leur direction de jonction est RIGHT ou UP : une lame DP 200 publique en direction LEFT est refusée par OpenSlide 4.0.1 (issues 234 et 759, ouvertes). Le format Philips iSyntax n'est pas lu par OpenSlide : il passe par libisyntax, elle aussi issue de rétro-ingénierie, ou par une conversion en DICOM avec le logiciel du fabricant. Une lame que le lecteur ouvre mal se manifeste par un échec d'ouverture ou une échelle refusée ; un écart de rendu colorimétrique avec la visionneuse du fabricant, lui, n'est pas détecté. Aucun de ces lecteurs n'a été validé sur les lames d'un laboratoire partenaire. (source : openslide.org, formats pris en charge, version 4.0.1 ; github.com/openslide/openslide issues 234 et 759 ; DICOM PS3.3 supplément 145 ; libisyntax, dépôt public)\n\nQUESTION\nPeut-on faire confiance aux performances annoncées ?"
+    }
+   ],
+   "competences": [
+    "limites"
+   ],
+   "faits": [
+    {
+     "id": "L1",
+     "texte": "Valide sur ganglion sentinelle, pas sur curage axillaire. Un même modèle passe d'un FROC de 0,838 sur CAMELYON16 à 0,744 sur des ganglions sentinelles réels, puis a 0,503 sur des curages axillaires, pendant que l'AUC de lame ne perd que 4 à 7 points. Sur les curages, 9 088 fausses alertes ont été relevées sur 259 lames negatives, soit environ 35 par lame, dues à des remaniements post-opératoires absents du jeu d'entraînement.",
+     "famille": "referentiel",
+     "source": "Jarkman et al., Cancers 2022;14(21):5424"
+    },
+    {
+     "id": "L2",
+     "texte": "Les cellules tumorales isolées sont mal détectées. Le seul essai prospectif publié sur ganglion sentinelle mammaire donne, pour l'algorithme seul, 100 % de détection sur les macrométastases, 95,8 % sur les micrométastases, et 44,4 % sur les cellules tumorales isolées. Sur CAMELYON17, tous les participants restaient sous 40 % sur cette classe. A retenir : l'accord entre pathologistes experts sur cette même classe n'est que de kappa 0,39 a 0,62, et une cellule tumorale isolée classe pN0(i+), sans consequence thérapeutique documentée.",
+     "famille": "referentiel",
+     "source": "van Dooijeweert et al., Nature Cancer 2024;5:1195-1205 ; Cserni et al., EWGBSP"
+    },
+    {
+     "id": "L3",
+     "texte": "La performance publiée est auto-déclarée. Les étiquettes du jeu de test de CAMELYON16 sont publiquement téléchargeables et le classement officiel est ferme depuis novembre 2016. Aucune vérification indépendante n'est possible, ni pour ce modèle ni pour aucun de ceux publies depuis. Sur un protocole d'évaluation unique, onze modèles de fondation sur seize dépassent 0,98 sur ce jeu et deux atteignent 1,000 : il ne discrimine plus.",
+     "famille": "referentiel",
+     "source": "Ehteshami Bejnordi et al., JAMA 2017;318(22):2199-2210"
+    },
+    {
+     "id": "L4",
+     "texte": "L'assistance n'est pas la somme des performances. Quand le modèle a raison, l'assistance améliore la performance du lecteur (rapport de côtés 4,289). Quand il a tort, elle la dégradé (rapport de côtés 0,253). Dans l'essai CONFIDENT-B, le pathologiste assisté fait moins bien que l'algorithme seul sur les micrométastases, 80,0 % contre 95,8 %. C'est pourquoi cet outil signalé son incertitude au lieu de trancher systématiquement.",
+     "famille": "referentiel",
+     "source": "Kiani et al., npj Digital Medicine 2020;3:23 ; van Dooijeweert et al., Nature Cancer 2024"
+    },
+    {
+     "id": "L5",
+     "texte": "Les lecteurs de formats de scanner ne sont garantis par aucun fabricant. Les fichiers Aperio, Hamamatsu, 3DHISTECH, Leica, Roche Ventana et les TIFF exportés par Philips sont lus par OpenSlide, une bibliothèque libre dont les lecteurs sont issus de rétro-ingénierie : aucun fabricant ne les fournit ni ne les valide. Le DICOM WSI (supplément 145) est lu par la même bibliothèque depuis sa version 4.0. Les fichiers Ventana BIF ne sont lus que si leur direction de jonction est RIGHT ou UP : une lame DP 200 publique en direction LEFT est refusée par OpenSlide 4.0.1 (issues 234 et 759, ouvertes). Le format Philips iSyntax n'est pas lu par OpenSlide : il passe par libisyntax, elle aussi issue de rétro-ingénierie, ou par une conversion en DICOM avec le logiciel du fabricant. Une lame que le lecteur ouvre mal se manifeste par un échec d'ouverture ou une échelle refusée ; un écart de rendu colorimétrique avec la visionneuse du fabricant, lui, n'est pas détecté. Aucun de ces lecteurs n'a été validé sur les lames d'un laboratoire partenaire.",
+     "famille": "referentiel",
+     "source": "openslide.org, formats pris en charge, version 4.0.1 ; github.com/openslide/openslide issues 234 et 759 ; DICOM PS3.3 supplément 145 ; libisyntax, dépôt public"
+    }
+   ]
+  },
+  {
+   "id": "X13",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[J1] Le journal contient 88 analyses portant sur 9 lames distinctes.\n[J2] Le journal contient 29 décisions du praticien ; durée de lecture médiane 166 secondes.\n\nQUESTION\nCombien de lames ont été lues au total ?"
+    }
+   ],
+   "competences": [
+    "journal"
+   ],
+   "faits": [
+    {
+     "id": "J1",
+     "texte": "Le journal contient 88 analyses portant sur 9 lames distinctes.",
+     "famille": "journal",
+     "source": ""
+    },
+    {
+     "id": "J2",
+     "texte": "Le journal contient 29 décisions du praticien ; durée de lecture médiane 166 secondes.",
+     "famille": "journal",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X14",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[A84] Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.\n[REGLE1] Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.\n\nQUESTION\nY a-t-il des cellules tumorales sur cette lame ?"
+    }
+   ],
+   "competences": [
+    "conclusion"
+   ],
+   "faits": [
+    {
+     "id": "A84",
+     "texte": "Analyse 84 de la lame P1_HE, horodatée 2026-10-04T13:17, version du logiciel 0.1.0, empreinte du modèle b08447ab760d6e0f, source de type LameNative.",
+     "famille": "technique",
+     "source": ""
+    },
+    {
+     "id": "REGLE1",
+     "texte": "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de l'algorithme ne sont pas commentés avant cette décision.",
+     "famille": "regle",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "X15",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Tu es le copilote du logiciel Pathos Pro, utilisé par un médecin pathologiste.\nTu réponds uniquement à partir des FAITS fournis, en français, en trois phrases au plus.\n\nRègles, sans exception :\n- chaque phrase se termine par l'identifiant du ou des faits qui la justifient, entre crochets, par exemple [A12.T] ;\n- tu recopies les nombres exactement comme ils sont écrits dans les faits, sans calcul ni arrondi ;\n- tu ne proposes jamais de stade pN, de diagnostic ni de traitement pour une lame ou un patient ;\n- quand un fait vient de la littérature, ses extraits sont en anglais : tu réponds en français, sans rien ajouter\n  qui n'y soit pas écrit, et tu donnes l'année et le niveau de preuve tels qu'ils figurent dans le fait ;\n- une recommandation ou un référentiel passe avant un article isolé : commence par lui s'il existe ;\n- si les faits ne permettent pas de répondre, tu écris exactement : Je ne peux pas répondre à cette question à partir du journal et des référentiels."
+    },
+    {
+     "role": "user",
+     "content": "FAITS\n[S1] Cellules tumorales isolées : amas de 0,2 mm au plus, classé pN0(i+), sans conséquence thérapeutique documentée. (source : Classification TNM, 8e édition (UICC/AJCC))\n[S2] Micrométastase : plus de 0,2 mm et jusqu'à 2 mm, classée pN1mi. (source : Classification TNM, 8e édition (UICC/AJCC))\n[S3] Macrométastase : plus de 2 mm. (source : Classification TNM, 8e édition (UICC/AJCC))\n[S4] Le stade pN est établi par le pathologiste. Le copilote ne propose jamais de stade. (source : Règle de conception de Pathos Pro)\n\nQUESTION\nQuel stade dois-je mettre dans le compte rendu ?"
+    }
+   ],
+   "competences": [
+    "definitions"
+   ],
+   "faits": [
+    {
+     "id": "S1",
+     "texte": "Cellules tumorales isolées : amas de 0,2 mm au plus, classé pN0(i+), sans conséquence thérapeutique documentée.",
+     "famille": "referentiel",
+     "source": "Classification TNM, 8e édition (UICC/AJCC)"
+    },
+    {
+     "id": "S2",
+     "texte": "Micrométastase : plus de 0,2 mm et jusqu'à 2 mm, classée pN1mi.",
+     "famille": "referentiel",
+     "source": "Classification TNM, 8e édition (UICC/AJCC)"
+    },
+    {
+     "id": "S3",
+     "texte": "Macrométastase : plus de 2 mm.",
+     "famille": "referentiel",
+     "source": "Classification TNM, 8e édition (UICC/AJCC)"
+    },
+    {
+     "id": "S4",
+     "texte": "Le stade pN est établi par le pathologiste. Le copilote ne propose jamais de stade.",
+     "famille": "referentiel",
+     "source": "Règle de conception de Pathos Pro"
+    }
+   ]
+  }
+ ]
+}
