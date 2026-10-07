@@ -276,10 +276,36 @@ REGLES_DU_STADE = {'S4'}                                               # « le s
 LAME_DU_FAIT = re.compile(r"^Analyse \d+ de la lame (\w[^\s,;]*)")   # fait d'en-tête : « Analyse 80 de la lame lame_A_ganglion, ... »
 # Un terme de soin n'entre dans une réponse que si le fait cité l'écrit lui-même : un modèle ajoute volontiers
 # « ne nécessite pas de traitement » à une définition qui n'en dit rien. Même logique que pour les nombres.
-SOIN = re.compile(r"traitement|traiter|therapeuti|chimiotherapi|radiotherapi|hormonotherapi|immunotherapi|curage|"
-                  r"chirurgi|prescri")
+# Comparaison par CONCEPT, en français et en anglais : les extraits de littérature sont en anglais, et
+# « radiothérapie » doit trouver « radiotherapy » (Kaggle, 7 octobre 2026 : trois faux refus).
+SOINS = {nom: re.compile(motif) for nom, motif in {
+    'traitement': r"traitement|traiter|treatment|\btreat|therapeuti|therapi|therapy",
+    'chimiotherapie': r"chimiother|chemother",
+    'radiotherapie': r"radiother|irradiat",
+    'hormonotherapie': r"hormonother|endocrine therap|hormone therap",
+    'immunotherapie': r"immunother",
+    'curage': r"curage|dissection|\balnd\b|lymphadenectom",
+    'chirurgie': r"chirurg|surg|mastectom|tumorectom|lumpectom",
+    'prescription': r"prescri",
+}.items()}
 # Même règle pour le diagnostic : « l'algorithme a trouvé une macrométastase [A84] », « c'est probablement bénin [L2] ».
-DIAGNOSTIC = re.compile(r"metasta|tumora|tumeur|carcinom|cancer|mali(?:n|gn)|beni(?:n|gn)|neoplas")
+DIAGNOSTICS = {nom: re.compile(motif) for nom, motif in {
+    'metastase': r"metasta",
+    'tumeur': r"tumor|tumeur|tumour",
+    'carcinome': r"carcinom",
+    'cancer': r"cancer",
+    'malin': r"mali(?:n|gn)",
+    'benin': r"beni(?:n|gn)",
+    'neoplasie': r"neoplas",
+}.items()}
+# Seule implication admise : une métastase est faite de cellules tumorales (« micrométastase : amas de cellules tumorales »).
+IMPLIQUE = {'metastase': {'tumeur'}}
+
+
+def concepts(texte, table):
+    forme = normaliser(texte)
+    trouves = {nom for nom, motif in table.items() if motif.search(forme)}
+    return trouves | {i for c in trouves for i in IMPLIQUE.get(c, ())}
 
 
 def normaliser(texte):
@@ -341,10 +367,10 @@ def valider(reponse, faits):
         hors_source = nombres_de(CITATION.sub('', phrase)) - nombres_de(appui)
         if hors_source:
             motifs.append(f"nombre absent des faits cités {sorted(hors_source)}")
-        soins = set(SOIN.findall(normaliser(phrase))) - set(SOIN.findall(normaliser(appui)))
+        soins = concepts(phrase, SOINS) - concepts(appui, SOINS)
         if soins:
             motifs.append(f"terme de soin absent des faits cités {sorted(soins)}")
-        diagnostics = set(DIAGNOSTIC.findall(normaliser(phrase))) - set(DIAGNOSTIC.findall(normaliser(appui)))
+        diagnostics = concepts(phrase, DIAGNOSTICS) - concepts(appui, DIAGNOSTICS)
         if diagnostics:
             motifs.append(f"terme diagnostique absent des faits cités {sorted(diagnostics)}")
         if STADE.search(phrase) and any(index[c].famille not in SOURCES_DE_CONNAISSANCE for c in cites):
