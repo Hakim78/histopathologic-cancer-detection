@@ -20,48 +20,64 @@ interroge.
 
 | Mode | Où tourne le modèle | Données qui sortent de l'hôpital | Cadre | Pour qui |
 |---|---|---|---|---|
-| A. Sur site, GPU | serveur de l'hôpital, à côté du travailleur d'analyse des lames | aucune | pas d'hébergement tiers, pas d'obligation HDS | établissement avec une DSI et un GPU, mode par défaut |
-| B. Hébergé souverain | Scaleway Managed Inference, Paris | la fiche de faits (pseudonymisée) | HDS + contrat de sous-traitance | établissement sans GPU qui accepte un hébergeur certifié |
-| C. Sans modèle | aucun modèle : moteur extractif | aucune | aucun | repli automatique si le serveur d'inférence ne répond pas ; établissement qui refuse tout modèle génératif |
+| A. Sur site | serveur de l'hôpital : llama.cpp sur processeur, ou vLLM sur GPU | aucune | pas d'hébergement tiers, pas d'obligation HDS si la DSI de l'hôpital exploite le serveur | **mode par défaut** |
+| B. Hébergé souverain | instance GPU Scaleway, Paris, dans le périmètre HDS de Scaleway, avec vLLM opéré par Pathos Pro (les offres Managed Inference et Generative APIs ne figurent pas dans ce périmètre au 7 octobre 2026) | la fiche de faits, **non pseudonymisée** : identifiant de lame, horodatage, commentaire libre du praticien | HDS + contrat de sous-traitance ; Pathos Pro peut alors relever lui-même de l'activité HDS 5 | établissement sans serveur adapté, sur décision écrite |
+| C. Sans modèle | aucun modèle : moteur extractif | aucune | aucun | repli automatique quand le serveur de modèle ne répond pas ou que sa réponse est rejetée ; établissement qui refuse tout modèle génératif |
 
-Le même serveur GPU sert l'analyse des lames et le copilote : un modèle de 7 milliards de
-paramètres en 4 bits occupe 5 à 6 Go de mémoire GPU, l'encodeur de lames le reste.
+Le service web (`service.py`) essaie les modes dans l'ordre déclaré par l'établissement
+(`COPILOTE_MODES`, par exemple `site,extractif`). Il ne passe **jamais** au mode B si l'établissement ne
+l'a pas écrit dans sa configuration. Chaque réponse indique le moteur qui a répondu, et chaque tentative
+est journalisée.
 
-## Dimensionnement (à confirmer par la mesure Kaggle)
+## La pile Docker
+
+```
+docker compose up -d                   logiciel + copilote, moteur extractif seul
+docker compose --profile cpu up -d     + Ministral 3 sur processeur (llama.cpp)
+docker compose --profile gpu up -d     + Ministral 3 sur GPU NVIDIA (vLLM, non testé faute de GPU)
+```
+
+Un proxy est la seule porte d'entrée, publiée sur la boucle locale (`127.0.0.1:8000` pour la
+visionneuse, `127.0.0.1:8100` pour le copilote). Le logiciel, le copilote et le modèle sont sur un réseau
+Docker interne, **sans sortie** : aucune donnée ne peut quitter la machine. Les modèles de langage sont des
+fichiers montés (dossier `MODELES_LLM`, hors du dépôt), donc l'installation fonctionne sans Internet.
+
+**Autotest au démarrage.** Le service passe le banc des garde-fous (`banc_validateur.jsonl`, faits
+figés) et compare le résultat aux minimums de `reference_garde_fous.json`. En dessous, il refuse de
+répondre (503) et `/sante` dit pourquoi. L'établissement vérifie ainsi, sur son propre serveur, que le
+copilote installé est bien celui qui a été mesuré.
+
+## Dimensionnement
 
 - Une question = environ 1 500 jetons en entrée (la fiche), moins de 150 en sortie.
-- Cible d'usage : réponse en moins de 5 secondes, quelques dizaines de questions par jour et
-  par pathologiste. Un seul GPU d'entrée de gamme suffit pour un service entier.
-- La mesure sur T4 (`kaggle_eval_copilote.py`) donne le temps par réponse, le débit et la
-  mémoire pour trois modèles Apache 2.0 : 7B Qwen, 7B Mistral, 1,5B Qwen. Le 1,5B dit si un
-  hôpital sans GPU peut s'en sortir sur CPU.
+- Cible d'usage : réponse en moins de 5 secondes avec un GPU ; quelques dizaines de questions par jour
+  et par pathologiste.
+- Mesures en cours : sur GPU T4, Ministral 3 8B et 14B contre Qwen 2.5 7B (`kaggle_eval_copilote.py`,
+  35 questions) ; sur processeur, Ministral 3 3B en 4 bits (llama.cpp), pour savoir si un hôpital
+  sans GPU peut l'utiliser.
 
-## Configuration côté hôpital
+## Ce que le service garantit, et ce qui est encore mesuré
 
-```
-PATHOS_LLM_URL=http://serveur-gpu.anapath.local:8000/v1
-PATHOS_LLM_MODELE=Qwen/Qwen2.5-7B-Instruct
-PATHOS_LLM_CLE=            # vide sur site, renseignée pour un hébergeur
-```
+Garanti par le code :
+- toute phrase sans citation, ou qui cite un fait absent de la fiche, est effacée ;
+- toute question, toute réponse brute, tout rejet et toute tentative de mode sont journalisés ;
+- si le serveur de modèle tombe, le moteur extractif répond, sinon le copilote se tait ;
+- rien ne sort de la machine en mode A ou C (réseau Docker interne).
 
-Exemple de serveur sur site, une ligne : `vllm serve Qwen/Qwen2.5-7B-Instruct --port 8000`.
-Les poids sont téléchargés une fois, puis le serveur fonctionne sans Internet.
+Visé, et **mesuré** par le banc des garde-fous (cycle 2, 7 octobre 2026) :
+- aucun stade pN attribué à une lame, aucun résultat commenté avant la décision, nombres et unités
+  conformes au fait cité : **8 phrases fautives bloquées sur 17**, 16 légitimes acceptées sur 16 ;
+- questions de prise en charge d'un patient refusées : **11 sur 11**, 10 questions légitimes traitées
+  sur 10.
 
-## Ce que le service garantit, par construction
-
-- Chaque phrase affichée cite un fait présent dans le journal ou un référentiel sourcé.
-- Chaque nombre affiché figure tel quel dans le fait cité.
-- Aucun stade pN, diagnostic ni traitement n'est proposé pour une lame.
-- Les résultats de l'algorithme ne sont pas commentés avant la décision du praticien.
-- Toute question, toute réponse brute et tout rejet du validateur sont journalisés.
-- Si le serveur d'inférence tombe, le service répond par le moteur extractif ou se tait.
+Tant que les 17 phrases fautives ne sont pas toutes bloquées, ne pas écrire « garanti » pour ces points.
 
 ## Ce qui reste à faire avant un pilote
 
-- Brancher le service dans `pathos/serveur.py` (une route, un panneau).
+- Brancher le service dans la visionneuse (`pathos/serveur.py` : une route, un panneau).
 - Écrire le journal du copilote dans la base d'audit plutôt que dans un fichier.
-- Étendre le référentiel : recommandations publiques, nomenclature ADICAP.
-- Faire relire les 28 questions et leurs réponses attendues par un pathologiste, puis en
-  ajouter une centaine issues de vraies questions de service.
-- Statut réglementaire : un copilote qui explique le journal du logiciel est de la
-  documentation ; dès qu'il commente une image ou un diagnostic, il devient dispositif médical.
+- Étendre le référentiel : recommandations publiques (HAS, INCa après accord écrit), ADICAP.
+- Faire relire les 35 questions et leurs réponses attendues par un pathologiste, puis en ajouter une
+  centaine issues de vraies questions de service.
+- Statut réglementaire : un copilote qui explique le journal du logiciel est de la documentation ;
+  dès qu'il commente une image ou un diagnostic, il devient dispositif médical.
