@@ -1,11 +1,13 @@
 """Copilote sourcé : mesure de modèles ouverts sur GPU (Kaggle T4), classe « serveur d'hôpital d'entrée de gamme ».
 
-À lancer sur Kaggle : GPU T4 (une ou deux), Internet ON, secrets `HF_TOKEN` (droit d'écriture, il crée le dépôt
-de résultats) et `GITHUB_TOKEN` (ou GH_TOKEN, GITHUB_PAT : lecture du dépôt privé).
+À lancer sur Kaggle : GPU T4 (une ou deux), Internet ON, un seul secret `HF_TOKEN` (droit d'écriture).
 
-Entrée : `lot_evaluation.json`, produit par `evaluer.py --exporter`, lu dans le dépôt GitHub. Il ne contient
-que des prompts construits sur le journal de DÉMONSTRATION et des référentiels publics : aucune donnée de
-patient, aucun nom d'opérateur, aucun chemin de fichier.
+Entrée : `lot_evaluation.json`, produit par `evaluer.py --exporter`, lu dans le dépôt Hugging Face PRIVÉ des
+résultats. Il ne contient que des prompts construits sur le journal de DÉMONSTRATION et des référentiels
+publics : aucune donnée de patient, aucun nom d'opérateur, aucun chemin de fichier. Après chaque nouvel export :
+  hf upload hakim78/pathos-copilote-eval lot_evaluation.json lot_evaluation.json --repo-type dataset
+LOT_DEPUIS_GITHUB=1 le relit dans le dépôt GitHub, avec un secret `GITHUB_TOKEN` (ou GH_TOKEN, GITHUB_PAT) valide :
+le 7 octobre 2026, un jeton expiré a fait échouer le lancement (401), d'où la lecture sur Hugging Face par défaut.
 
 Modèles par défaut, tous sous licence Apache 2.0 (vérifié sur Hugging Face le 7 octobre 2026) :
   - Ministral 3 8B et 14B Instruct (Mistral AI), le choix recommandé par la note de stratégie du 7 octobre.
@@ -38,7 +40,7 @@ import time     # noqa: E402
 import requests      # noqa: E402
 import torch         # noqa: E402
 import transformers  # noqa: E402
-from huggingface_hub import HfApi, login  # noqa: E402
+from huggingface_hub import HfApi, hf_hub_download, login  # noqa: E402
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig  # noqa: E402
 
 DEPOT_GITHUB = os.environ.get('DEPOT_GITHUB', 'Hakim78/histopathologic-cancer-detection')
@@ -50,6 +52,7 @@ MODELES = [m.strip() for m in os.environ.get(
                'Qwen/Qwen2.5-7B-Instruct').split(',') if m.strip()]
 JETONS_MAX = 400                                     # = max_tokens de repondre_serveur dans copilote.py
 POUSSER_GITHUB = os.environ.get('POUSSER_GITHUB') == '1'
+LOT_DEPUIS_GITHUB = os.environ.get('LOT_DEPUIS_GITHUB') == '1'
 SORTIE = '/kaggle/working/reponses_kaggle.json'
 
 
@@ -125,10 +128,16 @@ def encoder(tokenizer, messages):
         return tokenizer.apply_chat_template(fusion, add_generation_prompt=True, return_dict=True, return_tensors='pt'), True
 
 
-lot = json.loads(lire_github(f'{DOSSIER}/lot_evaluation.json'))
+if LOT_DEPUIS_GITHUB:
+    lot = json.loads(lire_github(f'{DOSSIER}/lot_evaluation.json'))
+    origine = f'{DEPOT_GITHUB}@{BRANCHE_GITHUB}'
+else:
+    with open(hf_hub_download(DEPOT_HF, 'lot_evaluation.json', repo_type='dataset', token=TOKEN_HF), encoding='utf-8') as flux:
+        lot = json.load(flux)
+    origine = f'{DEPOT_HF} (Hugging Face)'
 questions = lot['questions']
 gpus = [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())]
-journal(f"{len(questions)} prompts lus depuis {DEPOT_GITHUB}@{BRANCHE_GITHUB} ; GPU : {gpus or 'aucun'} ; "
+journal(f"{len(questions)} prompts lus depuis {origine} ; GPU : {gpus or 'aucun'} ; "
         f"transformers {transformers.__version__}")
 
 resultats, materiel = {}, {}
