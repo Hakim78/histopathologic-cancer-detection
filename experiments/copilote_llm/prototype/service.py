@@ -139,7 +139,8 @@ def question(entree: Question):
         essai.update(valide=valide, motifs=motifs, secondes=round(time.perf_counter() - t0, 2), reponse_brute=brut)
         tentatives.append(essai)
         if valide:
-            retenue = (mode, copilote.SILENCE if motifs == ['silence'] else brut)   # pas de source affichée sur un refus
+            # Pas de source affichée sur un refus ; la phrase de refus ajoutée après une réponse est retirée.
+            retenue = (mode, copilote.SILENCE if motifs == ['silence'] else copilote.sans_silence_superflu(brut))
             break
     reponse = retenue[1] if retenue else copilote.SILENCE
     cites = sorted(set(copilote.citations(reponse)) & set(index)) if retenue else []

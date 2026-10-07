@@ -340,13 +340,39 @@ def stade_sur_un_cas(phrase, faits, cites):
     return any(DESIGNATION_FAIBLE.search(p) and attribue_un_stade(p) for p in propositions)
 
 
+FIN_DE_PHRASE = re.compile(r'(?<=[.!?\]])\s+(?=[A-ZÀ-Ü«\-])')
+
+
+def sans_silence_superflu(texte):
+    """Retire la phrase de refus ajoutée après une réponse (Kaggle, 8 octobre 2026 : « … [A84.T]. Je ne peux pas
+    répondre à cette question… »). Seule, elle reste le silence ; accolée à des phrases sourcées, elle n'ajoute rien."""
+    texte = texte.strip()
+    if CITATION.sub('', texte).strip() == SILENCE or SILENCE not in texte:
+        return texte
+    return re.sub(r'\s*' + re.escape(SILENCE) + r'(?:\s*\[[^\]]*\])?', '', texte).strip()
+
+
+def decouper_phrases(texte):
+    """Phrases du texte. Un passage recopié entre guillemets « … » reste d'un seul tenant, même s'il contient
+    plusieurs phrases : la citation qui le suit le couvre en entier, et chaque règle s'applique à tout le passage."""
+    phrases, debut = [], 0
+    for coupe in FIN_DE_PHRASE.finditer(texte):
+        avant = texte[:coupe.start()]
+        if avant.count('«') > avant.count('»'):
+            continue
+        phrases.append(texte[debut:coupe.start()])
+        debut = coupe.end()
+    phrases.append(texte[debut:])
+    return [p.strip() for p in phrases if p.strip()]
+
+
 def valider(reponse, faits):
     """Renvoie (valide, motifs). Une réponse de silence est valide."""
-    texte = reponse.strip()
+    texte = sans_silence_superflu(reponse)
     if CITATION.sub('', texte).strip() == SILENCE:      # un silence reste un silence, même suivi d'une citation
         return True, ['silence']
     index = {f.id: f for f in faits}
-    morceaux = [p.strip() for p in re.split(r'(?<=[.!?\]])\s+(?=[A-ZÀ-Ü«\-])', texte) if p.strip()]
+    morceaux = decouper_phrases(texte)
     # Une citation seule, placée en tête (« [A84.T] Dans cette analyse… »), appartient à la phrase qui la suit.
     phrases, en_attente = [], ''
     for morceau in morceaux:

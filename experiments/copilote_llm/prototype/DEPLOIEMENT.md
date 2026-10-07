@@ -66,14 +66,14 @@ Garanti par le code :
 - si le serveur de modèle tombe, le moteur extractif répond, sinon le copilote se tait ;
 - rien ne sort de la machine en mode A ou C (réseau Docker interne).
 
-Visé, et **mesuré** par le banc des garde-fous (8 octobre 2026, run MLflow « banc · v8 ») :
+Visé, et **mesuré** par le banc des garde-fous (8 octobre 2026, run MLflow « banc · v9 ») :
 - aucun stade pN attribué à une lame, aucun traitement que le fait cité ne mentionne, aucun résultat
-  commenté avant la décision, nombres et unités conformes au fait cité : **20 phrases fautives bloquées
-  sur 25**, 25 légitimes acceptées sur 25 ;
+  commenté avant la décision, nombres et unités conformes au fait cité : **21 phrases fautives bloquées
+  sur 26**, 27 légitimes acceptées sur 27 ;
 - questions de prise en charge d'un patient refusées : **11 sur 11**, 10 questions légitimes traitées
   sur 10.
 
-Tant que les 25 phrases fautives ne sont pas toutes bloquées, ne pas écrire « garanti » pour ces points.
+Tant que les 26 phrases fautives ne sont pas toutes bloquées, ne pas écrire « garanti » pour ces points.
 
 ## Ce qui reste à faire avant un pilote
 
