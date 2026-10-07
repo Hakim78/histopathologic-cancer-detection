@@ -132,3 +132,36 @@ trouve dans `site-packages\mlflow\assistant\skills\instrumenting-with-mlflow-tra
 - **Sauvegarder l'historique** : copier `prototype/mlflow/`, qui n'est pas dans git.
 - **Avertissement d'installation** : MLflow a fait passer protobuf en version 6. Cela ne touche pas
   Pathos, mais `mediapipe` (un autre projet) demande protobuf < 5.
+
+## L'expérience `vision-pathos` : les modèles de vision (import historique)
+
+Les modèles de vision ont été entraînés sur Kaggle avant l'arrivée de MLflow. `evaluation_pro/suivi_vision.py`
+les range dans la même base que le copilote, sans rien réentraîner ni régénérer : il lit les fichiers de
+résultats existants. Dans l'interface, l'expérience `vision-pathos` apparaît à côté de `copilote-pathos`.
+
+- **Un run par modèle** : le CNN de patches v2 (test verrouillé), le CNN v1 (validation, étiqueté
+  « optimiste », non comparable), et trois ABMIL de lame entière (UNI, H-optimus-0 à 128 µm et à 112 µm).
+  Chaque ABMIL a un run parent (moyenne des 5 plis) et un run enfant par pli : déplie le parent dans le
+  tableau pour voir les plis.
+- **Chaque groupe de métriques dit d'où il vient** : étiquettes `source.*` (chemin du fichier local, ou
+  `hf://dépôt@révision/fichier` pour Hugging Face). Le dossier `sources/` du run garde une copie du fichier.
+- **Écarts-types des ABMIL** : recalculés avec ddof = 1 depuis `cv_results.csv`. Le `metrics_cv.json` publié
+  du run 128 µm utilisait ddof = 0 ; l'étiquette `ecart_type` du run le signale.
+- **Model Registry** (menu **Models**) :
+  - `cnn-patch-convnext`, alias `champion` : le réseau reconstruit depuis `final_model_v2_locked.pth` et
+    journalisé avec `mlflow.pytorch.log_model` ; il se recharge avec
+    `mlflow.pytorch.load_model("models:/cnn-patch-convnext@champion")` ;
+  - `abmil-lame-entiere` : la version H-optimus-0 112 µm porte l'alias `candidat-produit` (licence
+    Apache-2.0) ; la version UNI n'a pas d'alias et porte `usage = recherche uniquement` (licence
+    CC-BY-NC-ND-4.0).
+- **Ne compare pas un run patch et un run lame** : tâches, jeux et métriques différents (étiquette `niveau`).
+
+Pour relancer l'import, depuis la racine du dépôt :
+
+```powershell
+py -3.12 evaluation_pro\suivi_vision.py
+```
+
+Le script est idempotent : chaque run et chaque version porte une étiquette `import_id`, et un second
+passage ne crée rien. Il demande le jeton Hugging Face local pour les runs H-optimus-0 ; hors ligne, il les
+saute et le dit. Le modèle CNN journalisé ajoute environ 113 Mo à `prototype/mlflow/`.

@@ -17,7 +17,6 @@ Les runs de mesure viennent de  evaluer.py --mlflow  et  banc_validateur.py --ml
 """
 import argparse
 import hashlib
-import inspect
 import json
 import os
 import statistics
@@ -40,18 +39,26 @@ os.environ.setdefault('MLFLOW_DISABLE_AGENT_HINT', '1')
 CODE_MESURE = ['copilote.py', 'savoir.py', 'evaluer.py', 'banc_validateur.py', 'questions.jsonl', 'banc_validateur.jsonl']
 
 
-def configurer():
-    """Pointe MLflow sur la base locale et crée l'expérience au premier appel."""
+def configurer_experience(nom, etiquettes, artefacts=ARTEFACTS):
+    """Pointe MLflow sur la base locale et crée l'expérience `nom` au premier appel.
+
+    Toutes les expériences du projet partagent la même base ; `artefacts` doit rester sous ARTEFACTS.
+    """
     import mlflow
     STOCKAGE.mkdir(exist_ok=True)
     mlflow.set_tracking_uri(URI)
-    if mlflow.get_experiment_by_name(EXPERIENCE) is None:
+    if mlflow.get_experiment_by_name(nom) is None:
         # experimentKind : l'interface ouvre l'expérience sur le tableau des runs (vue « Model training »)
-        mlflow.create_experiment(EXPERIENCE, artifact_location=ARTEFACTS.as_uri(),
-                                 tags={'projet': 'Pathos Pro', 'objet': 'copilote sourcé : réponses et garde-fous',
+        mlflow.create_experiment(nom, artifact_location=Path(artefacts).as_uri(),
+                                 tags={'projet': 'Pathos Pro', **etiquettes,
                                        'mlflow.experimentKind': 'custom_model_development'})
-    mlflow.set_experiment(EXPERIENCE)
+    mlflow.set_experiment(nom)
     return mlflow
+
+
+def configurer():
+    """Pointe MLflow sur la base locale et crée l'expérience du copilote au premier appel."""
+    return configurer_experience(EXPERIENCE, {'objet': 'copilote sourcé : réponses et garde-fous'})
 
 
 def empreinte(chemin):
@@ -131,7 +138,6 @@ def consigner_evaluation(etiquette, lignes, moteur, modele=None, rapport='', nom
                          parametres=None):
     """Un run par moteur ou par modèle évalué sur questions.jsonl."""
     mlflow = configurer()
-    import copilote
     familles = sorted({l['famille'] for l in lignes})
     with mlflow.start_run(run_name=nom or etiquette) as run:
         mlflow.set_tags({'type': 'evaluation', 'origine': origine, 'moteur': moteur})
@@ -156,7 +162,7 @@ def consigner_evaluation(etiquette, lignes, moteur, modele=None, rapport='', nom
         mlflow.log_figure(fig, 'reussite_par_famille.png')
         if rapport:
             mlflow.log_text(rapport, 'rapport.md')
-        mlflow.log_text(inspect.getsource(copilote.valider), 'code/validateur.py')
+        mlflow.log_text(code_du_validateur(), 'code/validateur.py')
         return run.info.run_id
 
 
@@ -167,8 +173,6 @@ COLONNES_BANC = ['id', 'type', 'contexte', 'attendu', 'obtenu', 'conforme', 'fai
 def consigner_banc(lignes, mesures, rapport, nom=None):
     """Un run par passage du banc : quatre taux, à lire ensemble."""
     mlflow = configurer()
-    import copilote
-    import savoir
     with mlflow.start_run(run_name=nom or 'banc des garde-fous') as run:
         mlflow.set_tags({'type': 'banc', 'origine': 'mesure locale'})
         mlflow.log_params({'cas': len(lignes), 'empreinte_banc': empreinte(ICI / 'banc_validateur.jsonl'), **contexte()})
@@ -184,11 +188,28 @@ def consigner_banc(lignes, mesures, rapport, nom=None):
                             [metriques[f'banc/{n}'] for n in noms], [mesures[n]['total'] for n in noms])
         mlflow.log_figure(fig, 'banc.png')
         mlflow.log_text(rapport, 'rapport.md')
-        mlflow.log_text(inspect.getsource(copilote.valider), 'code/validateur.py')
-        mlflow.log_text(inspect.getsource(savoir.question_de_prise_en_charge) + '\n\nPATIENT = '
-                        + savoir.PATIENT.pattern + '\nPRISE_EN_CHARGE = ' + savoir.PRISE_EN_CHARGE.pattern,
-                        'code/garde.py')
+        mlflow.log_text(code_du_validateur(), 'code/validateur.py')
+        mlflow.log_text(code_de_la_garde(), 'code/garde.py')
         return run.info.run_id
+
+
+def extrait(chemin, debut, fin):
+    """Les lignes d'un fichier entre la première ligne qui commence par `debut` et la suivante qui commence par `fin`."""
+    lignes = Path(chemin).read_text(encoding='utf-8').splitlines()
+    i = next(k for k, l in enumerate(lignes) if l.startswith(debut))
+    j = next((k for k in range(i + 1, len(lignes)) if lignes[k].startswith(fin)), len(lignes))
+    return '\n'.join(lignes[i:j]).rstrip() + '\n'
+
+
+def code_du_validateur():
+    """Toute la section de validation (motifs et fonctions), pas seulement `valider` : une règle peut vivre à côté."""
+    return extrait(ICI / 'copilote.py', '# ----------------------------------------------------------------------------- validation',
+                   '# ----------------------------------------------------------------------------- moteurs')
+
+
+def code_de_la_garde():
+    """Les motifs de la garde et la fonction qui les combine."""
+    return extrait(ICI / 'savoir.py', 'PATIENT = ', 'def concepts')
 
 
 # ----------------------------------------------------------------------------- import d'un résultat existant
