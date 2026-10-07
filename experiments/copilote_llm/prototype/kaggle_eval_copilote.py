@@ -33,8 +33,17 @@ La notation se fait en local, par le même validateur que pour tous les moteurs 
 Les résultats ne sont plus poussés sur la branche GitHub (conflits avec les commits locaux) ; POUSSER_GITHUB=1
 rétablit l'ancien comportement.
 """
+import socket
 import subprocess
 import sys
+
+# Le 8 octobre 2026, un lancement a échoué en une minute : Internet était coupé dans les réglages de la session,
+# et pip n'affichait qu'une erreur de résolution de nom. On le dit en clair, avant de perdre du temps.
+try:
+    socket.gethostbyname('pypi.org')
+except OSError:
+    raise SystemExit("Internet est coupé dans cette session Kaggle. Panneau de droite : Session options > Internet > On, "
+                     "puis Save Version > Save & Run All.")
 
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-U', 'transformers>=5.0', 'accelerate', 'bitsandbytes',
                 'huggingface_hub>=0.25'], check=True)
