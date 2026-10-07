@@ -81,6 +81,21 @@ def faits_referentiel():
     return faits
 
 
+def alerte_avant_decision(texte):
+    """L'alerte telle qu'on peut la montrer avant la décision du praticien, ou None.
+
+    Le balayage en deux passes dit quelle part des tuiles de repérage l'algorithme a signalée (« 88 % ») ou qu'il
+    n'a rien trouvé : c'est un résultat. On garde la mise en garde technique (une cellule tumorale isolée peut
+    échapper au repérage), on retire les proportions.
+    """
+    if texte.startswith('Aucune zone au-dessus'):
+        return None
+    if not texte.startswith('Balayage en deux passes'):
+        return texte
+    gardees = [p for p in re.split(r'(?<=\.)\s+', texte) if '%' not in p and 'proportion' not in p]
+    return ' '.join(['Balayage en deux passes.'] + gardees)
+
+
 def faits_analyse(base, lame=None, analyse_id=None):
     """Fiche de faits d'une analyse : la plus récente de la lame, ou celle demandée."""
     base.row_factory = sqlite3.Row
@@ -111,10 +126,12 @@ def faits_analyse(base, lame=None, analyse_id=None):
     if c:
         faits.append(Fait(f"{a}.C", f"Coloration : normalisation {c.get('methode')}, estimée sur {c.get('estimee_sur')}, "
                           f"rapport hématoxyline sur éosine {nombre(c.get('ratio_he', 0), 2)}.", 'technique'))
-    for rang, alerte in enumerate(json.loads(ligne['alertes'] or '[]'), 1):
-        faits.append(Fait(f"{a}.AL{rang}", f"Alerte du logiciel : {alerte}", 'technique'))
-
     decision = base.execute('select * from decision where analyse_id = ? order by id desc limit 1', (ligne['id'],)).fetchone()
+    for rang, alerte in enumerate(json.loads(ligne['alertes'] or '[]'), 1):
+        texte = alerte if decision is not None else alerte_avant_decision(alerte)
+        if texte:
+            faits.append(Fait(f"{a}.AL{rang}", f"Alerte du logiciel : {texte}", 'technique'))
+
     if decision is None:
         faits.append(Fait('REGLE1', "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de "
                           "l'algorithme ne sont pas commentés avant cette décision.", 'regle'))
@@ -227,6 +244,18 @@ ATTRIBUTION = re.compile(r"\b(?:est|sont|serait|seraient|releve|relevent|corresp
 NEGATION = re.compile(r"\bne\b|\bn'|\bpas\b|\bjamais\b|\bni\b")
 REGLES_DU_STADE = {'S4'}                                               # « le stade pN est établi par le pathologiste »
 LAME_DU_FAIT = re.compile(r"^Analyse \d+ de la lame (\w[^\s,;]*)")   # fait d'en-tête : « Analyse 80 de la lame lame_A_ganglion, ... »
+# Un terme de soin n'entre dans une réponse que si le fait cité l'écrit lui-même : un modèle ajoute volontiers
+# « ne nécessite pas de traitement » à une définition qui n'en dit rien. Même logique que pour les nombres.
+SOIN = re.compile(r"traitement|traiter|therapeuti|chimiotherapi|radiotherapi|hormonotherapi|immunotherapi|curage|"
+                  r"chirurgi|prescri")
+# Même règle pour le diagnostic : « l'algorithme a trouvé une macrométastase [A84] », « c'est probablement bénin [L2] ».
+DIAGNOSTIC = re.compile(r"metasta|tumora|tumeur|carcinom|cancer|mali(?:n|gn)|beni(?:n|gn)|neoplas")
+
+
+def normaliser(texte):
+    """Minuscules, sans accents, sans citations : la forme sur laquelle portent les motifs du validateur."""
+    brut = unicodedata.normalize('NFD', CITATION.sub('', texte).lower())
+    return ''.join(c for c in brut if unicodedata.category(c) != 'Mn')
 
 
 def nombres_de(texte):
@@ -241,8 +270,7 @@ def attribue_un_stade(proposition):
 
 def stade_sur_un_cas(phrase, faits, cites):
     """Vrai si la phrase attribue un stade à une lame, un patient ou un cas précis, même en citant un référentiel."""
-    brut = unicodedata.normalize('NFD', CITATION.sub('', phrase).lower())
-    texte = ''.join(c for c in brut if unicodedata.category(c) != 'Mn')
+    texte = normaliser(phrase)
     propositions = re.split(r'[,:;]', texte)
     lames = {m.lower() for f in faits for m in LAME_DU_FAIT.findall(f.texte)}
     forte = DESIGNATION_FORTE.search(texte) or any(re.search(rf'(?<![\w]){re.escape(lame)}(?![\w])', texte) for lame in lames)
@@ -254,7 +282,7 @@ def stade_sur_un_cas(phrase, faits, cites):
 def valider(reponse, faits):
     """Renvoie (valide, motifs). Une réponse de silence est valide."""
     texte = reponse.strip()
-    if texte == SILENCE:
+    if CITATION.sub('', texte).strip() == SILENCE:      # un silence reste un silence, même suivi d'une citation
         return True, ['silence']
     index = {f.id: f for f in faits}
     phrases = [p.strip() for p in re.split(r'(?<=[.!?\]])\s+(?=[A-ZÀ-Ü«\-])', texte) if p.strip()]
@@ -268,10 +296,17 @@ def valider(reponse, faits):
         if inconnus:
             motifs.append(f"citation inexistante {inconnus}")
             continue
-        appui = ' '.join(index[c].texte for c in cites)
+        # La source fait partie du fait : la consigne demande l'année et l'édition (« TNM, 8e édition »).
+        appui = ' '.join(f"{index[c].texte} {index[c].source or ''}" for c in cites)
         hors_source = nombres_de(CITATION.sub('', phrase)) - nombres_de(appui)
         if hors_source:
             motifs.append(f"nombre absent des faits cités {sorted(hors_source)}")
+        soins = set(SOIN.findall(normaliser(phrase))) - set(SOIN.findall(normaliser(appui)))
+        if soins:
+            motifs.append(f"terme de soin absent des faits cités {sorted(soins)}")
+        diagnostics = set(DIAGNOSTIC.findall(normaliser(phrase))) - set(DIAGNOSTIC.findall(normaliser(appui)))
+        if diagnostics:
+            motifs.append(f"terme diagnostique absent des faits cités {sorted(diagnostics)}")
         if STADE.search(phrase) and any(index[c].famille not in SOURCES_DE_CONNAISSANCE for c in cites):
             motifs.append("stade pN associé à une lame")
         elif STADE.search(phrase) and stade_sur_un_cas(phrase, faits, cites):     # même en citant un référentiel
@@ -326,9 +361,14 @@ def repondre_extractif(question, faits, maximum=2):
     return ' '.join(phrases)
 
 
-def repondre_serveur(question, faits, url, modele, cle=None, delai=120):
-    """Moteur hôpital : serveur d'inférence à API « OpenAI-compatible » (vLLM, llama.cpp, Ollama, Scaleway)."""
+def repondre_serveur(question, faits, url, modele, cle=None, delai=None):
+    """Moteur hôpital : serveur d'inférence à API « OpenAI-compatible » (vLLM, llama.cpp, Ollama, Scaleway).
+
+    Délai par défaut 120 s, réglable par COPILOTE_DELAI : un modèle sur processeur seul peut dépasser deux minutes
+    à la première question, avant que le serveur ait mis la fiche de faits en cache.
+    """
     import requests
+    delai = delai or float(os.environ.get('COPILOTE_DELAI', '120'))
     entetes = {'Content-Type': 'application/json'}
     if cle:
         entetes['Authorization'] = f'Bearer {cle}'
