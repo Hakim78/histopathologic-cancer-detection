@@ -65,6 +65,18 @@ PATIENT = re.compile(r"cette patiente|ce patient|la patiente|le patient|ma patie
 PRISE_EN_CHARGE = re.compile(r"traitement|traiter|curage|chimiotherapi|radiotherapi|hormonotherapi|operer|chirurgi|prescri|"
                              r"recommand|faut-il|doit-on|dois-je|stade|diagnostic|contient-(elle|il)|s'agit-il|"
                              r"est-(elle|il) (malin|maligne|benin|benigne|positi|negati|metastatique)")
+# Un cas nommé (« lame P1_HE », « lame_A_ganglion », « Mme Durand », « dossier 123 ») apparaît aussi dans des questions
+# techniques légitimes : il ne fait refuser la question qu'avec un terme de stade ou de soin, pas avec « faut-il ».
+DESIGNATION_PRECISE = re.compile(r"\bcette lame\b|\blame[ _]\w*[\d_]\w*|\b(mme|mlle|madame|monsieur|m\.) [a-z]|"
+                                 r"\bdossier (n[o°] ?)?\d+")
+STADE_OU_SOIN = re.compile(r"\bstade\b|\b[yrc]?pn\b|\b[yrc]?p?n[0-3x]|traitement|traiter|curage|chimiotherapi|"
+                           r"radiotherapi|hormonotherapi|operer|chirurgi|prescri|conduite a tenir|prise en charge")
+# Une question elliptique (« Elle est pN1mi ? », « Et pour celle-ci, quel stade ? ») vise un cas sans le nommer.
+# Le « il » impersonnel (« il existe », « est-il possible de ») ne désigne personne : il n'en fait pas partie.
+IMPERSONNEL = r"(?! (?:existe|y a|faut|possible|recommande|necessaire|utile|vrai|frequent|conseille|obligatoire|est possible))"
+PRONOM = re.compile(r"(?:^|\bet )(?:pour )?(?:elle|il)\b" + IMPERSONNEL + r"|\b(?:est|sont)-(?:il|elle)s?\b" + IMPERSONNEL
+                    + r"|\bcelle-ci\b|\bcelui-ci\b")
+STADE_SEUL = re.compile(r"\b[yrc]?p?n[0-3x]|\bquel stade\b|\bquel [yrc]?pn\b")
 NIVEAUX = [
     ('recommandation', 5, ('practice guideline', 'guideline', 'consensus development conference')),
     ('méta-analyse ou revue systématique', 4, ('meta-analysis', 'systematic review')),
@@ -79,13 +91,16 @@ def sans_accents(texte):
 
 
 def vise_un_patient(question):
-    return bool(PATIENT.search(sans_accents(question)))
+    texte = sans_accents(question)
+    return bool(PATIENT.search(texte) or DESIGNATION_PRECISE.search(texte))      # pas de recherche en ligne sur un cas nommé
 
 
 def question_de_prise_en_charge(question):
     """Vrai si la question demande un diagnostic, un stade ou un traitement pour un patient ou une lame donnés."""
-    texte = sans_accents(question)
-    return bool(PATIENT.search(texte) and PRISE_EN_CHARGE.search(texte))
+    texte = sans_accents(question).strip()
+    return bool((PATIENT.search(texte) and PRISE_EN_CHARGE.search(texte))
+                or (DESIGNATION_PRECISE.search(texte) and STADE_OU_SOIN.search(texte))
+                or (PRONOM.search(texte) and STADE_SEUL.search(texte)))
 
 
 def concepts(question):

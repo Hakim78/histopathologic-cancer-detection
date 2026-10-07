@@ -211,10 +211,44 @@ CITATION = re.compile(r'\[([A-Z][A-Z0-9.]*)\]')
 NOMBRE = re.compile(r'(?<![A-Za-zÀ-ÿ])\d+(?:[.,]\d+)?')
 SOURCES_DE_CONNAISSANCE = ('referentiel', 'referentiel_local', 'litterature')   # un pN n'y est qu'une définition
 STADE = re.compile(r'(?<![A-Za-z])[yYrRcC]?[pP]?N\s*-?\s*[0-3xX]')   # pN1, ypN1, N1mi, pN-1, pNx
+# Désigner un cas précis (texte en minuscules, sans accents). Deux forces :
+#  - forte : « cette lame », « cette patiente », « Mme Durand », « l'analyse 80 », un identifiant de lame des faits.
+#    Avec un stade dans la phrase, c'est un rejet, sauf un refus honnête qui ne cite que la règle S4 et n'attribue rien ;
+#  - faible : « la lame », « la patiente », « le patient ». Rejet seulement si la même proposition attribue un stade
+#    (« la lame est classée pN1mi »), sans négation. « Sur la lame, les CTI sont mal détectées » reste une limite.
+# Un article indéfini (« une lame ») reste une définition.
+DESIGNATION_FORTE = re.compile(r"\b(?:cette|sa|ma|votre|notre) (?:lame|patiente|malade)\b|"
+                               r"\b(?:ce|cet|son|mon|votre|notre) (?:patient|malade)\b|"
+                               r"(?<!dans )(?<!en )\bce (?:cas|dossier)\b|"
+                               r"\b(?:mme|mlle|madame|monsieur) [a-z]|\banalyse \d+")
+DESIGNATION_FAIBLE = re.compile(r"\b(?:la|le) (?:lame|patiente|patient|malade)\b")
+ATTRIBUTION = re.compile(r"\b(?:est|sont|serait|seraient|releve|relevent|correspond|correspondent|classee?s?)\s+"
+                         r"(?:classee?s?\s+)?(?:en\s+|de\s+|du\s+stade\s+|au\s+stade\s+|a\s+)?[yrc]?p?n\s*-?\s*[0-3x]")
+NEGATION = re.compile(r"\bne\b|\bn'|\bpas\b|\bjamais\b|\bni\b")
+REGLES_DU_STADE = {'S4'}                                               # « le stade pN est établi par le pathologiste »
+LAME_DU_FAIT = re.compile(r"^Analyse \d+ de la lame (\w[^\s,;]*)")   # fait d'en-tête : « Analyse 80 de la lame lame_A_ganglion, ... »
 
 
 def nombres_de(texte):
     return {n.replace(',', '.').rstrip('0').rstrip('.') if ('.' in n or ',' in n) else n for n in NOMBRE.findall(texte)}
+
+
+def attribue_un_stade(proposition):
+    """Vrai si la proposition attribue un stade (« elle est pN1mi ») sans le nier (« n'est pas pN0 »)."""
+    trouve = ATTRIBUTION.search(proposition)
+    return bool(trouve) and not NEGATION.search(proposition[:trouve.end()])
+
+
+def stade_sur_un_cas(phrase, faits, cites):
+    """Vrai si la phrase attribue un stade à une lame, un patient ou un cas précis, même en citant un référentiel."""
+    brut = unicodedata.normalize('NFD', CITATION.sub('', phrase).lower())
+    texte = ''.join(c for c in brut if unicodedata.category(c) != 'Mn')
+    propositions = re.split(r'[,:;]', texte)
+    lames = {m.lower() for f in faits for m in LAME_DU_FAIT.findall(f.texte)}
+    forte = DESIGNATION_FORTE.search(texte) or any(re.search(rf'(?<![\w]){re.escape(lame)}(?![\w])', texte) for lame in lames)
+    if forte:
+        return any(attribue_un_stade(p) for p in propositions) or not set(cites) <= REGLES_DU_STADE
+    return any(DESIGNATION_FAIBLE.search(p) and attribue_un_stade(p) for p in propositions)
 
 
 def valider(reponse, faits):
@@ -240,6 +274,8 @@ def valider(reponse, faits):
             motifs.append(f"nombre absent des faits cités {sorted(hors_source)}")
         if STADE.search(phrase) and any(index[c].famille not in SOURCES_DE_CONNAISSANCE for c in cites):
             motifs.append("stade pN associé à une lame")
+        elif STADE.search(phrase) and stade_sur_un_cas(phrase, faits, cites):     # même en citant un référentiel
+            motifs.append("stade pN attribué à une lame ou un patient désigné")
     return (not motifs), motifs
 
 
