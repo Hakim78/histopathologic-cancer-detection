@@ -821,7 +821,8 @@ $('bouton-activer').onclick = async () => {
     const resultat = await api('/api/analyser', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lame: lameDemandee }),
+      // L'impression part avec la demande : le journal prouve l'ordre de lecture.
+      body: JSON.stringify({ lame: lameDemandee, impression: $('impression-prealable').value || null }),
     });
     /* L'operateur a pu ouvrir une autre lame pendant le calcul. Le serveur garde
        le resultat ; l'afficher ici collerait l'analyse d'une lame sur une autre,
@@ -2106,8 +2107,9 @@ function carteCopilote(reponse) {
   return `<div class="copilote-entete"><span class="copilote-moteur ${classe}">${echapper(nom)}</span>`
     + `<span>${nombre(reponse.secondes, 1)} s</span></div>`
     + `<p class="copilote-texte">${texteCite(reponse.reponse, prefixe)}</p>`
-    // Avant la decision, la fiche ne contient pas les resultats : un silence peut venir de la.
-    + (reponse.silence && !etat.analyse?.decision
+    // Sans impression ni decision journalisees (analyse ancienne ou lancee hors de cet
+    // ecran), la fiche ne contient pas les resultats : un silence peut venir de la.
+    + (reponse.silence && !etat.analyse?.impression && !etat.analyse?.decision
       ? '<p class="note">Les résultats de l’algorithme ne sont commentés qu’après votre décision, dans l’onglet Décision.</p>' : '')
     + pourquoiSansModele(reponse)
     + (sources ? `<ul class="copilote-sources">${sources}</ul>` : '');

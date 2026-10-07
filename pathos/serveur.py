@@ -215,6 +215,9 @@ class RequeteAnalyse(BaseModel):
     deux_passes: bool = True
     # Relancer un calcul complet meme si l'analyse de la lame est deja en memoire.
     forcer: bool = False
+    # Impression du praticien declaree avant l'assistance, journalisee avec l'analyse :
+    # c'est elle qui autorise le copilote a commenter le resultat.
+    impression: str | None = None
 
 
 class RequeteSession(BaseModel):
@@ -669,6 +672,8 @@ def analyser(requete: RequeteAnalyse):
         raise HTTPException(503, "Modèle non charge")
 
     memorisee = etat['analyses'].get(requete.lame)
+    if requete.impression not in (None, 'negatif', 'positif', 'doute'):
+        raise HTTPException(400, "Impression inconnue (negatif, positif ou doute)")
     if memorisee is not None and not requete.forcer:
         # L'analyse de cette lame est deja en memoire de session : on la restitue au
         # lieu de refaire une a deux minutes de calcul. Le garde-fou d'ancrage reste
@@ -735,11 +740,16 @@ def analyser(requete: RequeteAnalyse):
                 lot_images=16,
                 rappel=lambda faites, total: _avancer('inference', faites, total))
 
+        # La conclusion est calculee AVANT l'ecriture : le journal garde ce qui a ete
+        # montre, et le copilote peut la citer.
+        regions = _regrouper(predictions, tuiles, source)
+        conclusion = _conclusion(regions, source)
         _avancer('journal', len(tuiles), len(tuiles))
         analyse_id = etat['journal'].enregistrer_analyse(
             source, rapport_tuilage, rapport_inference, predictions, tuiles,
             empreinte_modele=etat['empreinte'], version_logiciel=__version__,
-            coloration=infos_coloration, operateur=etat['operateur'])
+            coloration=infos_coloration, operateur=etat['operateur'],
+            impression=requete.impression, conclusion=conclusion)
 
         # Index de similarite construit sur la lame analysee. Ses etiquettes sont des
         # PREDICTIONS : elles montrent la coherence interne du modele, elles ne valident
@@ -750,7 +760,6 @@ def analyser(requete: RequeteAnalyse):
         except Exception:
             etat['index'].pop(requete.lame, None)
 
-    regions = _regrouper(predictions, tuiles, source)
     resultat = {
         'analyse_id': analyse_id,
         'lame': requete.lame,
@@ -762,7 +771,8 @@ def analyser(requete: RequeteAnalyse):
             1, r.get('tuiles', 1), rapport_tuilage.cote_niveau0 or requete.cote,
             source.microns_par_pixel))
             for r in regions],
-        'conclusion': _conclusion(regions, source),
+        'conclusion': conclusion,
+        'impression': requete.impression,
         'tuiles': [
             {'x': t.x, 'y': t.y, 'cote': t.cote,
              'p': round(p.probabilite, 4), 'sigma': round(p.incertitude, 4),

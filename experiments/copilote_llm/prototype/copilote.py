@@ -8,8 +8,10 @@ faits, ou se taire. Un validateur déterministe relit chaque réponse avant affi
   2. chaque nombre d'une phrase figure tel quel dans un des faits qu'elle cite ;
   3. aucun stade pN n'est attribué à une lame (un pN n'apparaît que dans une définition de
      référentiel) ;
-  4. les résultats de l'algorithme ne sont pas commentés avant la décision du praticien :
-     tant qu'aucune décision n'est enregistrée, ces faits ne sont pas dans la fiche.
+  4. les résultats de l'algorithme ne sont pas commentés avant que le praticien ait lu la lame :
+     tant que ni son impression préalable (journalisée quand il active l'assistance) ni sa
+     décision ne sont enregistrées, ces faits ne sont pas dans la fiche. Même porte que l'écran
+     Résultat de la visionneuse.
 
 Réponse invalide → silence, et le tout est journalisé.
 
@@ -81,6 +83,9 @@ def faits_referentiel():
     return faits
 
 
+CATEGORIES = {'micrometastase': 'micrométastase', 'macrometastase': 'macrométastase'}   # libellés du serveur, sans accents
+
+
 def alerte_avant_decision(texte):
     """L'alerte telle qu'on peut la montrer avant la décision du praticien, ou None.
 
@@ -127,15 +132,32 @@ def faits_analyse(base, lame=None, analyse_id=None):
         faits.append(Fait(f"{a}.C", f"Coloration : normalisation {c.get('methode')}, estimée sur {c.get('estimee_sur')}, "
                           f"rapport hématoxyline sur éosine {nombre(c.get('ratio_he', 0), 2)}.", 'technique'))
     decision = base.execute('select * from decision where analyse_id = ? order by id desc limit 1', (ligne['id'],)).fetchone()
+    # Un journal antérieur au 7 octobre 2026 n'a pas ces colonnes ; ses analyses n'ont pas d'impression.
+    impression = ligne['impression_prealable'] if 'impression_prealable' in ligne.keys() else None
+    lue = decision is not None or bool(impression)
     for rang, alerte in enumerate(json.loads(ligne['alertes'] or '[]'), 1):
-        texte = alerte if decision is not None else alerte_avant_decision(alerte)
+        texte = alerte if lue else alerte_avant_decision(alerte)
         if texte:
             faits.append(Fait(f"{a}.AL{rang}", f"Alerte du logiciel : {texte}", 'technique'))
 
-    if decision is None:
+    if not lue:
         faits.append(Fait('REGLE1', "Aucune décision du praticien n'est enregistrée pour cette analyse. Les résultats de "
                           "l'algorithme ne sont pas commentés avant cette décision.", 'regle'))
         return faits, ligne['id']
+
+    if impression:
+        faits.append(Fait(f"{a}.IMP", f"Impression du praticien déclarée avant l'assistance : « {impression} ».", 'decision'))
+    conclusion = json.loads(ligne['conclusion']) if 'conclusion' in ligne.keys() and ligne['conclusion'] else None
+    if conclusion:
+        # Le texte « implication » de la visionneuse (stade pN, conduite) n'entre pas dans la fiche : le copilote ne
+        # propose jamais de stade ni de traitement pour une lame.
+        if conclusion.get('etat') == 'mesuree':
+            categorie = CATEGORIES.get(conclusion.get('categorie'), conclusion.get('categorie'))
+            texte = (f"Conclusion du logiciel : lésion la plus étendue de {conclusion['titre']}, catégorie de taille "
+                     f"« {categorie} ». {conclusion.get('detail', '')}")
+        else:
+            texte = f"Conclusion du logiciel : {conclusion.get('titre', '')}. {conclusion.get('detail', '')}"
+        faits.append(Fait(f"{a}.CO", texte.strip(), 'resultat'))
 
     predictions = base.execute('select * from prediction where analyse_id = ? order by probabilite desc', (ligne['id'],)).fetchall()
     if predictions:
@@ -147,10 +169,11 @@ def faits_analyse(base, lame=None, analyse_id=None):
             motif = f", motif de relecture : {r['motif_relecture']}" if r['motif_relecture'] else ''
             faits.append(Fait(f"{a}.P{rang}", f"Tuile de rang {rang} : position x {r['x']}, y {r['y']}, côté {r['cote']} px, "
                               f"probabilité {nombre(r['probabilite'], 3)}, incertitude {nombre(r['incertitude'], 3)}{motif}.", 'resultat'))
-    faits.append(Fait(f"D{decision['id']}", f"Décision du praticien enregistrée le {decision['horodatage'][:16]} : issue "
-                      f"« {decision['issue']} », commentaire « {decision['commentaire'] or 'aucun'} », assistance "
-                      f"{'active' if decision['assistance_active'] else 'inactive'}, durée de lecture "
-                      f"{nombre(decision['duree_lecture_s'] or 0, 0)} secondes.", 'decision'))
+    if decision is not None:
+        faits.append(Fait(f"D{decision['id']}", f"Décision du praticien enregistrée le {decision['horodatage'][:16]} : issue "
+                          f"« {decision['issue']} », commentaire « {decision['commentaire'] or 'aucun'} », assistance "
+                          f"{'active' if decision['assistance_active'] else 'inactive'}, durée de lecture "
+                          f"{nombre(decision['duree_lecture_s'] or 0, 0)} secondes.", 'decision'))
     return faits, ligne['id']
 
 

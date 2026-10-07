@@ -39,7 +39,12 @@ CREATE TABLE IF NOT EXISTS analyse (
     tuilage             TEXT    NOT NULL,
     inference           TEXT    NOT NULL,
     coloration          TEXT,
-    alertes             TEXT
+    alertes             TEXT,
+    -- Impression du praticien declaree AVANT l'assistance : la preuve de l'ordre de
+    -- lecture. Le copilote ne commente pas un resultat sans elle (ni sans decision).
+    impression_prealable TEXT,
+    -- Conclusion affichee (lesion la plus etendue, categorie), telle que montree.
+    conclusion          TEXT
 );
 
 CREATE TABLE IF NOT EXISTS prediction (
@@ -110,6 +115,12 @@ class Journal:
         # WAL : les lectures d'audit ne bloquent pas l'ecriture d'une analyse en cours.
         self._connexion.execute('PRAGMA journal_mode=WAL')
         self._connexion.executescript(SCHEMA)
+        # Colonnes ajoutees le 7 octobre 2026 : un journal plus ancien les recoit, vides
+        # pour les analyses passees. Rien n'est reecrit.
+        colonnes = {ligne['name'] for ligne in self._connexion.execute('PRAGMA table_info(analyse)')}
+        for colonne in ('impression_prealable', 'conclusion'):
+            if colonne not in colonnes:
+                self._connexion.execute(f'ALTER TABLE analyse ADD COLUMN {colonne} TEXT')
         self._connexion.commit()
 
     def __enter__(self):
@@ -128,7 +139,8 @@ class Journal:
 
     def enregistrer_analyse(self, source, rapport_tuilage, rapport_inference,
                             predictions, tuiles, empreinte_modele,
-                            version_logiciel, coloration=None, operateur=None):
+                            version_logiciel, coloration=None, operateur=None,
+                            impression=None, conclusion=None):
         """Enregistre une analyse complete et ses predictions. Retourne l'identifiant.
 
         L'empreinte du modele est obligatoire : sans elle, on ne peut pas savoir, six
@@ -145,14 +157,17 @@ class Journal:
                 """INSERT INTO analyse (horodatage, operateur, lame, source_type,
                                         source_chemin, empreinte_modele,
                                         version_logiciel, tuilage, inference,
-                                        coloration, alertes)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                                        coloration, alertes, impression_prealable,
+                                        conclusion)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (self._maintenant(), operateur or getpass.getuser(), resume['nom'],
                  resume['type'], resume['chemin'], empreinte_modele, version_logiciel,
                  json.dumps(rapport_tuilage.resume(), ensure_ascii=False),
                  json.dumps(rapport_inference.resume(), ensure_ascii=False),
                  json.dumps(coloration, ensure_ascii=False) if coloration else None,
-                 json.dumps(alertes, ensure_ascii=False) if alertes else None),
+                 json.dumps(alertes, ensure_ascii=False) if alertes else None,
+                 impression,
+                 json.dumps(conclusion, ensure_ascii=False) if conclusion else None),
             )
             analyse_id = curseur.lastrowid
 
@@ -220,7 +235,7 @@ class Journal:
         analyse = self.analyse(analyse_id)
         if analyse is None:
             return None
-        for champ in ('tuilage', 'inference', 'coloration', 'alertes'):
+        for champ in ('tuilage', 'inference', 'coloration', 'alertes', 'conclusion'):
             if analyse.get(champ):
                 analyse[champ] = json.loads(analyse[champ])
         predictions = self.predictions(analyse_id)
