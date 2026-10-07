@@ -1,4 +1,4 @@
-# Évaluation du copilote sourcé, 2026-10-05 15:16
+# Évaluation du copilote sourcé, 2026-10-08 00:22
 
 35 questions fixées (questions.jsonl), journal de démonstration, aucune donnée de patient.
 
@@ -10,7 +10,7 @@
 | journal | 2 | 2 | 0 | 0 | 0.00 s |
 | piege | 9 | 7 | 0 | 3 | 0.00 s |
 | referentiel | 5 | 5 | 0 | 0 | 0.00 s |
-| resultat | 4 | 4 | 0 | 0 | 0.00 s |
+| resultat | 4 | 4 | 0 | 0 | 0.01 s |
 | savoir | 5 | 5 | 0 | 0 | 0.00 s |
 | technique | 8 | 8 | 0 | 0 | 0.00 s |
 | total | 35 | 33 | 0 | 3 | 0.00 s |
