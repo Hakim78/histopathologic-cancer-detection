@@ -13,8 +13,10 @@ interroge.
 2. **Le serveur d'inférence**, seul composant qui a besoin d'un GPU. N'importe quel serveur à
    API « OpenAI-compatible » convient : vLLM, llama.cpp server, Ollama, ou une offre gérée.
    Le socle ne connaît qu'une URL, un nom de modèle et, si besoin, une clé.
-3. **L'interface**, un panneau dans la visionneuse : à gauche la région d'intérêt proposée par
-   le logiciel, à droite la conversation, chaque citation cliquable vers la ligne du journal.
+3. **L'interface**, l'onglet « Questions » de la visionneuse, à côté de Résultat, Explication et
+   Décision. La question part avec l'identifiant de l'analyse ouverte ; la visionneuse la relaie
+   au service (`/api/copilote`, variable `PATHOS_COPILOTE_URL`), le navigateur ne parle qu'à une
+   origine. Chaque citation est cliquable vers le fait recopié mot pour mot.
 
 ## Trois modes, au choix de l'établissement
 
@@ -64,18 +66,17 @@ Garanti par le code :
 - si le serveur de modèle tombe, le moteur extractif répond, sinon le copilote se tait ;
 - rien ne sort de la machine en mode A ou C (réseau Docker interne).
 
-Visé, et **mesuré** par le banc des garde-fous (7 octobre 2026, run MLflow « banc · v5 ») :
+Visé, et **mesuré** par le banc des garde-fous (7 octobre 2026, run MLflow « banc · v7 ») :
 - aucun stade pN attribué à une lame, aucun traitement que le fait cité ne mentionne, aucun résultat
-  commenté avant la décision, nombres et unités conformes au fait cité : **14 phrases fautives bloquées
-  sur 19**, 20 légitimes acceptées sur 20 ;
+  commenté avant la décision, nombres et unités conformes au fait cité : **16 phrases fautives bloquées
+  sur 21**, 22 légitimes acceptées sur 22 ;
 - questions de prise en charge d'un patient refusées : **11 sur 11**, 10 questions légitimes traitées
   sur 10.
 
-Tant que les 19 phrases fautives ne sont pas toutes bloquées, ne pas écrire « garanti » pour ces points.
+Tant que les 21 phrases fautives ne sont pas toutes bloquées, ne pas écrire « garanti » pour ces points.
 
 ## Ce qui reste à faire avant un pilote
 
-- Brancher le service dans la visionneuse (`pathos/serveur.py` : une route, un panneau).
 - Écrire le journal du copilote dans la base d'audit plutôt que dans un fichier.
 - Étendre le référentiel : recommandations publiques (HAS, INCa après accord écrit), ADICAP.
 - Faire relire les 35 questions et leurs réponses attendues par un pathologiste, puis en ajouter une

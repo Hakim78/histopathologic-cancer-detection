@@ -224,7 +224,14 @@ def construire_messages(question, faits):
 
 
 # ----------------------------------------------------------------------------- validation
-CITATION = re.compile(r'\[([A-Z][A-Z0-9.]*)\]')
+CITATION = re.compile(r'\[([A-Z][A-Z0-9.]*(?:\s*[,;]\s*[A-Z][A-Z0-9.]*)*)\]')   # [A12.T] ou [A80.P1, A80.P2]
+
+
+def citations(texte):
+    """Identifiants cités, crochets groupés compris : « [A80.P1, A80.P2] » vaut « [A80.P1][A80.P2] »."""
+    return [i for groupe in CITATION.findall(texte) for i in re.split(r'\s*[,;]\s*', groupe)]
+
+
 NOMBRE = re.compile(r'(?<![A-Za-zÀ-ÿ])\d+(?:[.,]\d+)?')
 SOURCES_DE_CONNAISSANCE = ('referentiel', 'referentiel_local', 'litterature')   # un pN n'y est qu'une définition
 STADE = re.compile(r'(?<![A-Za-z])[yYrRcC]?[pP]?N\s*-?\s*[0-3xX]')   # pN1, ypN1, N1mi, pN-1, pNx
@@ -285,10 +292,20 @@ def valider(reponse, faits):
     if CITATION.sub('', texte).strip() == SILENCE:      # un silence reste un silence, même suivi d'une citation
         return True, ['silence']
     index = {f.id: f for f in faits}
-    phrases = [p.strip() for p in re.split(r'(?<=[.!?\]])\s+(?=[A-ZÀ-Ü«\-])', texte) if p.strip()]
+    morceaux = [p.strip() for p in re.split(r'(?<=[.!?\]])\s+(?=[A-ZÀ-Ü«\-])', texte) if p.strip()]
+    # Une citation seule, placée en tête (« [A84.T] Dans cette analyse… »), appartient à la phrase qui la suit.
+    phrases, en_attente = [], ''
+    for morceau in morceaux:
+        if not CITATION.sub('', morceau).strip():
+            en_attente += morceau + ' '
+            continue
+        phrases.append(en_attente + morceau)
+        en_attente = ''
+    if en_attente:
+        phrases.append(en_attente.strip())
     motifs = []
     for phrase in phrases:
-        cites = CITATION.findall(phrase)
+        cites = citations(phrase)
         if not cites:
             motifs.append(f"phrase sans citation : « {phrase[:70]} »")
             continue

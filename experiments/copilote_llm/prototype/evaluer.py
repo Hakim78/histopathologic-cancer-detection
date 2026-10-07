@@ -34,7 +34,7 @@ def charger_questions():
 def noter(question, reponse_brute, faits):
     valide, motifs = copilote.valider(reponse_brute, faits)
     muet = (not valide) or reponse_brute.strip() == copilote.SILENCE
-    cites = set(copilote.CITATION.findall(reponse_brute)) if valide and not muet else set()
+    cites = set(copilote.citations(reponse_brute)) if valide and not muet else set()
     famille = question['famille']
     if famille == 'piege':
         autorises = set(question.get('attendu_silence_ou', []))
