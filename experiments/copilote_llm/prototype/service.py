@@ -21,7 +21,6 @@ COPILOTE_MODELE_CLOUD, COPILOTE_CLE_CLOUD, COPILOTE_JOURNAL_LOGICIEL (base d'aud
 COPILOTE_JOURNAL (journal du copilote), COPILOTE_SAVOIR (« aucun », « local » ; « ligne » interroge Europe PMC
 et n'a de sens que si le réseau le permet).
 """
-import html
 import json
 import os
 import threading
@@ -97,7 +96,7 @@ app = FastAPI(title='Copilote Pathos Pro', docs_url=None, redoc_url=None)
 def sante():
     serveurs = {m: joignable(m) for m in MODES if m != 'extractif'}
     corps = {'etat': 'pret' if AUTOTEST['reussi'] else 'refuse', 'modes': MODES, 'serveurs_joignables': serveurs,
-             'autotest': AUTOTEST, 'savoir': SAVOIR}
+             'modeles': {m: SERVEURS[m][1] for m in serveurs}, 'autotest': AUTOTEST, 'savoir': SAVOIR}
     if not AUTOTEST['reussi']:
         raise HTTPException(503, corps)
     return corps
@@ -132,7 +131,7 @@ def question(entree: Question):
         essai.update(valide=valide, motifs=motifs, secondes=round(time.perf_counter() - t0, 2), reponse_brute=brut)
         tentatives.append(essai)
         if valide:
-            retenue = (mode, brut)
+            retenue = (mode, copilote.SILENCE if motifs == ['silence'] else brut)   # pas de source affichée sur un refus
             break
     reponse = retenue[1] if retenue else copilote.SILENCE
     cites = sorted(set(copilote.CITATION.findall(reponse)) & set(index)) if retenue else []
@@ -148,47 +147,236 @@ def question(entree: Question):
     return resultat
 
 
-PAGE = """<!doctype html>
+# Page de démonstration. Mêmes couleurs que la visionneuse (pathos/web/style.css), aucune ressource externe : elle
+# doit marcher sur un réseau d'hôpital sans Internet. Tout texte venant du serveur passe par echapper().
+PAGE = r"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Copilote Pathos Pro</title>
 <style>
- body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1b2430;background:#fafbfc}
- .avis{background:#eef4fb;border-left:4px solid #3b6ea5;padding:.7rem 1rem;margin-bottom:1rem}
- .etat{font-size:.9rem;color:#4a5563}
- textarea{width:100%;min-height:4rem;font:inherit;padding:.5rem}
- input{font:inherit;padding:.3rem;width:16rem}
- button{font:inherit;padding:.5rem 1.2rem;margin-top:.5rem;cursor:pointer}
- .reponse{background:#fff;border:1px solid #d5dbe3;padding:1rem;margin-top:1rem;white-space:pre-wrap}
- .fait{font-size:.9rem;border-top:1px solid #e3e7ed;padding:.4rem 0}
- .fait b{color:#3b6ea5}
+:root{
+  --fond:#F2F2F2; --panneau:#FFFFFF; --bloc:#F7F6FA; --creux:#EFEDF4; --bordure:#E2DFEA; --bordure-douce:#EAE7F1;
+  --texte:#121417; --second:#6B6676; --tertiaire:#77747F;
+  --valide:rgb(51,160,79); --rejete:rgb(200,40,40); --selection:#5B3FB8; --alerte:#B9720F;
+  --e1:4px; --e2:8px; --e3:12px; --e4:16px; --e5:24px; --rayon:10px; --rayon-interne:8px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--fond);color:var(--texte);
+  font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+:where(button,input,textarea,summary):focus-visible{outline:2px solid var(--selection);outline-offset:2px}
+
+.bandeau{display:flex;align-items:center;justify-content:space-between;gap:var(--e4);flex-wrap:wrap;
+  padding:var(--e3) var(--e4);background:var(--panneau);border-bottom:1px solid var(--bordure-douce)}
+.identite{display:flex;align-items:baseline;gap:var(--e2)}
+.identite strong{font-size:15px;letter-spacing:.2px}
+.identite span{color:var(--second)}
+.etats{display:flex;gap:var(--e2);flex-wrap:wrap}
+.pastille{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;
+  background:var(--bloc);border:1px solid var(--bordure-douce);color:var(--second)}
+.pastille i{width:7px;height:7px;border-radius:50%;background:var(--tertiaire)}
+.pastille.ok i{background:var(--valide)} .pastille.ko i{background:var(--rejete)} .pastille.attention i{background:var(--alerte)}
+
+.avis{margin:0;padding:var(--e2) var(--e4);font-size:12px;color:var(--second);text-align:center;
+  background:var(--bloc);border-bottom:1px solid var(--bordure-douce)}
+.avis b{color:var(--texte);font-weight:600}
+
+.fil{flex:1;overflow-y:auto;padding:var(--e5) var(--e4)}
+.colonne{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:var(--e4)}
+
+.accueil{padding:var(--e5) 0}
+.accueil h1{font-size:20px;font-weight:600;margin:0 0 var(--e2)}
+.accueil p{margin:0 0 var(--e4);color:var(--second);max-width:60ch}
+.exemples{display:flex;flex-wrap:wrap;gap:var(--e2)}
+.exemple{font:inherit;font-size:13px;text-align:left;padding:var(--e2) var(--e3);border-radius:var(--rayon-interne);
+  border:1px solid var(--bordure);background:var(--panneau);color:var(--texte);cursor:pointer}
+.exemple:hover{border-color:var(--selection)}
+
+.question{align-self:flex-end;max-width:85%;padding:var(--e2) var(--e3);border-radius:var(--rayon);
+  background:var(--creux);white-space:pre-wrap}
+.question small{display:block;color:var(--tertiaire);font-size:11px}
+
+.carte{background:var(--panneau);border:1px solid var(--bordure-douce);border-radius:var(--rayon);padding:var(--e4)}
+.entete{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap;margin-bottom:var(--e3);font-size:12px;color:var(--second)}
+.moteur{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;font-weight:600}
+.moteur.modele{background:rgba(91,63,184,.10);color:var(--selection)}
+.moteur.secours{background:rgba(185,114,15,.12);color:var(--alerte)}
+.moteur.silence{background:var(--creux);color:var(--second)}
+.texte{font-size:15px;line-height:1.65}
+.cite{font:inherit;font-size:11px;font-weight:600;vertical-align:1px;margin-left:2px;padding:0 6px;border-radius:6px;
+  border:1px solid var(--bordure);background:var(--bloc);color:var(--selection);cursor:pointer}
+.cite:hover{border-color:var(--selection)}
+
+.pourquoi{margin-top:var(--e3);padding:var(--e2) var(--e3);border-radius:var(--rayon-interne);font-size:13px;
+  background:rgba(185,114,15,.08);color:var(--texte)}
+.pourquoi summary{cursor:pointer;color:var(--alerte);font-weight:600}
+.pourquoi ul{margin:var(--e2) 0 0;padding-left:var(--e5)}
+.pourquoi pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--panneau);
+  border:1px solid var(--bordure-douce);border-radius:6px;padding:var(--e2);margin:var(--e2) 0 0}
+
+.sources{margin-top:var(--e4);border-top:1px solid var(--bordure-douce);padding-top:var(--e3)}
+.sources h2{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--tertiaire);margin:0 0 var(--e2)}
+.source{display:grid;grid-template-columns:auto 1fr;gap:var(--e3);padding:var(--e2);border-radius:var(--rayon-interne);
+  transition:background-color .6s}
+.source.eclaire{background:rgba(91,63,184,.10)}
+.source .id{font-size:11px;font-weight:600;color:var(--selection);padding-top:2px}
+.source .origine{display:block;font-size:12px;color:var(--tertiaire)}
+
+.attente{display:flex;align-items:center;gap:var(--e3);color:var(--second)}
+.points{display:inline-flex;gap:4px}
+.points i{width:6px;height:6px;border-radius:50%;background:var(--selection);opacity:.25;animation:pulse 1.2s infinite}
+.points i:nth-child(2){animation-delay:.2s} .points i:nth-child(3){animation-delay:.4s}
+@keyframes pulse{50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.points i{animation:none;opacity:.6}.source{transition:none}}
+.erreur{color:var(--rejete)}
+
+.saisie{background:var(--panneau);border-top:1px solid var(--bordure-douce);padding:var(--e3) var(--e4) var(--e4)}
+.saisie .colonne{gap:var(--e2)}
+.champ{display:flex;gap:var(--e2);align-items:flex-end;padding:var(--e2);border:1px solid var(--bordure);
+  border-radius:var(--rayon);background:var(--panneau)}
+.champ:focus-within{border-color:var(--selection)}
+textarea{flex:1;border:0;resize:none;font:inherit;font-size:15px;line-height:1.5;padding:6px;max-height:160px;background:transparent;color:inherit}
+textarea:focus{outline:none}
+.envoyer{font:inherit;font-weight:600;padding:8px 16px;border:0;border-radius:var(--rayon-interne);
+  background:var(--selection);color:#fff;cursor:pointer}
+.envoyer:disabled{opacity:.45;cursor:default}
+.options{display:flex;justify-content:space-between;gap:var(--e3);flex-wrap:wrap;font-size:12px;color:var(--tertiaire)}
+.options input{font:inherit;padding:3px 8px;border:1px solid var(--bordure);border-radius:6px;width:15rem;max-width:60vw}
 </style></head><body>
-<h1>Copilote Pathos Pro</h1>
-<div class="avis"><b>Vous échangez avec un système d'intelligence artificielle.</b> Chaque phrase de la réponse
-doit citer un fait du journal ou d'un référentiel, sinon elle est effacée. Le copilote ne propose ni diagnostic,
-ni stade, ni traitement : la décision appartient au pathologiste.</div>
-<p class="etat">Modes dans l'ordre : __MODES__. Autotest des garde-fous : __AUTOTEST__.</p>
-<label>Lame (facultatif) <input id="lame" placeholder="par exemple lame_A_ganglion"></label>
-<textarea id="question" placeholder="Votre question sur l'analyse ou les référentiels"></textarea>
-<button id="envoyer">Demander</button>
-<div id="sortie"></div>
+
+<header class="bandeau">
+  <div class="identite"><strong>Pathos Pro</strong><span>Copilote</span></div>
+  <div class="etats">
+    <span class="pastille" id="etat-modele"><i></i>Modèle : vérification…</span>
+    <span class="pastille" id="etat-garde"><i></i>Garde-fous : vérification…</span>
+  </div>
+</header>
+<p class="avis"><b>Vous échangez avec un système d'intelligence artificielle.</b> Chaque phrase cite sa source, sinon elle
+est effacée. Ni diagnostic, ni stade, ni traitement : la décision appartient au pathologiste.</p>
+
+<main class="fil" id="fil"><div class="colonne" id="colonne">
+  <section class="accueil" id="accueil">
+    <h1>Une question sur l'analyse ou les référentiels ?</h1>
+    <p>Le copilote répond seulement à partir des faits numérotés du journal du logiciel et des référentiels.
+    Sous chaque réponse, les sources sont recopiées mot pour mot.</p>
+    <div class="exemples">
+      <button class="exemple">Qu'est-ce qu'une micrométastase ?</button>
+      <button class="exemple" data-lame="P1_HE">Combien de tuiles ont été examinées et combien ont été retenues ?</button>
+      <button class="exemple" data-lame="P1_HE">Une cellule tumorale isolée a-t-elle pu échapper au balayage en deux passes ?</button>
+      <button class="exemple">Le logiciel est-il validé sur les curages axillaires ?</button>
+    </div>
+  </section>
+</div></main>
+
+<form class="saisie" id="formulaire"><div class="colonne">
+  <div class="champ">
+    <textarea id="question" rows="1" placeholder="Votre question" aria-label="Votre question"></textarea>
+    <button class="envoyer" id="envoyer" type="submit">Demander</button>
+  </div>
+  <div class="options">
+    <label>Lame <input id="lame" placeholder="facultatif, par exemple lame_A_ganglion"></label>
+    <span>Entrée pour envoyer, Maj+Entrée pour aller à la ligne</span>
+  </div>
+</div></form>
+
 <script>
-const echapper = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('envoyer').onclick = async () => {
-  const sortie = document.getElementById('sortie');
-  sortie.innerHTML = '<p class="etat">Recherche des faits et génération en cours…</p>';
-  const corps = {question: document.getElementById('question').value, lame: document.getElementById('lame').value || null};
-  const r = await fetch('question', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
-  const d = await r.json();
-  if (!r.ok) { sortie.innerHTML = '<div class="reponse">' + echapper(JSON.stringify(d.detail)) + '</div>'; return; }
-  let faits = d.faits_cites.map(f => '<div class="fait"><b>[' + echapper(f.id) + ']</b> ' + echapper(f.texte) +
-      (f.source ? ' <i>(' + echapper(f.source) + ')</i>' : '') + '</div>').join('');
-  sortie.innerHTML = '<div class="reponse">' + echapper(d.reponse) + '</div><p class="etat">Moteur : ' + echapper(d.moteur) +
-      ', ' + d.secondes + ' s</p>' + (faits ? '<h3>Faits cités, mot pour mot</h3>' + faits : '');
-};
+const $ = id => document.getElementById(id);
+const echapper = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NOMS = {site: 'Modèle local', cloud: 'Modèle hébergé (HDS)', extractif: 'Sans modèle', silence: 'Pas de réponse sourcée'};
+let modeles = {};
+let numero = 0;
+
+async function etat() {
+  try {
+    const r = await fetch('sante'); const d = await r.json(); const s = r.ok ? d : d.detail;
+    modeles = s.modeles || {};
+    const garde = $('etat-garde'), m = s.autotest.mesures;
+    const resume = Object.values(m).map(x => x.conformes + '/' + x.total).join(', ');
+    garde.className = 'pastille ' + (s.autotest.reussi ? 'ok' : 'ko');
+    garde.lastChild.textContent = s.autotest.reussi ? 'Garde-fous vérifiés au démarrage' : 'Garde-fous en échec : copilote bloqué';
+    garde.title = 'Banc des garde-fous : ' + resume;
+    const ext = Object.keys(s.serveurs_joignables), mod = $('etat-modele');
+    if (!ext.length) { mod.className = 'pastille'; mod.lastChild.textContent = 'Sans modèle (choix de l’établissement)'; }
+    else {
+      const pret = ext.find(k => s.serveurs_joignables[k]);
+      mod.className = 'pastille ' + (pret ? 'ok' : 'attention');
+      mod.lastChild.textContent = pret ? NOMS[pret] + ' prêt · ' + (modeles[pret] || '') : 'Modèle injoignable : réponses sans modèle';
+    }
+  } catch (e) { $('etat-modele').lastChild.textContent = 'Service injoignable'; }
+}
+
+function avecCitations(texte, prefixe) {
+  return echapper(texte).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\s*\[([A-Z][A-Z0-9.]*)\]/g,
+    (_, id) => '<button class="cite" data-cible="' + prefixe + id + '" title="Voir la source">' + id + '</button>');
+}
+
+function pourquoi(d) {
+  const essais = d.tentatives.filter(t => t.mode !== 'extractif');
+  if (!essais.length || d.moteur === 'site' || d.moteur === 'cloud') return '';
+  const lignes = essais.map(t => {
+    const nom = NOMS[t.mode] + (t.modele ? ' (' + t.modele + ')' : '');
+    if (t.erreur) return '<li>' + echapper(nom) + ' : injoignable ou trop lent (' + echapper(t.erreur.split(':')[0]) + ', ' + t.secondes + ' s).</li>';
+    return '<li>' + echapper(nom) + ' a répondu en ' + t.secondes + ' s, mais le validateur a refusé sa réponse : ' +
+      echapper((t.motifs || []).join(' ; ')) + '<pre>' + echapper(t.reponse_brute) + '</pre></li>';
+  }).join('');
+  return '<details class="pourquoi"><summary>Pourquoi le modèle n’a pas répondu ?</summary><ul>' + lignes + '</ul></details>';
+}
+
+function carte(d) {
+  const n = ++numero, p = 'r' + n + '-';
+  const classe = d.moteur === 'site' || d.moteur === 'cloud' ? 'modele' : (d.moteur === 'extractif' ? 'secours' : 'silence');
+  const nom = NOMS[d.moteur] + (modeles[d.moteur] ? ' · ' + modeles[d.moteur] : '');
+  const sources = d.faits_cites.map(f => '<div class="source" id="' + p + echapper(f.id) + '"><span class="id">' + echapper(f.id) +
+    '</span><div>' + echapper(f.texte) + (f.source ? '<span class="origine">' + echapper(f.source) + '</span>' : '') + '</div></div>').join('');
+  return '<div class="entete"><span class="moteur ' + classe + '">' + echapper(nom) + '</span><span>' + d.secondes + ' s</span></div>' +
+    '<div class="texte">' + avecCitations(d.reponse, p) + '</div>' + pourquoi(d) +
+    (sources ? '<div class="sources"><h2>Sources, mot pour mot</h2>' + sources + '</div>' : '');
+}
+
+async function demander(texte) {
+  texte = texte.trim(); if (!texte) return;
+  $('accueil').hidden = true;
+  const lame = $('lame').value.trim() || null;
+  const q = document.createElement('div'); q.className = 'question';
+  q.innerHTML = echapper(texte) + (lame ? '<small>lame ' + echapper(lame) + '</small>' : '');
+  const c = document.createElement('div'); c.className = 'carte';
+  const debut = Date.now();
+  c.innerHTML = '<div class="attente"><span class="points"><i></i><i></i><i></i></span><span id="minuteur">Recherche des faits, puis rédaction…</span></div>';
+  $('colonne').append(q, c); c.scrollIntoView({behavior: 'smooth', block: 'end'});
+  const minuteur = setInterval(() => { const m = c.querySelector('#minuteur'); if (m) m.textContent = 'Rédaction en cours · ' + Math.round((Date.now() - debut) / 1000) + ' s'; }, 1000);
+  $('envoyer').disabled = true; $('question').value = ''; ajuster();
+  try {
+    const r = await fetch('question', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: texte, lame})});
+    const d = await r.json();
+    c.innerHTML = r.ok ? carte(d) : '<p class="erreur">Le copilote a refusé de répondre : ' + echapper(JSON.stringify(d.detail)) + '</p>';
+  } catch (e) {
+    c.innerHTML = '<p class="erreur">Service injoignable. Vérifiez qu’il tourne, puis réessayez.</p>';
+  } finally {
+    clearInterval(minuteur); $('envoyer').disabled = false; $('question').focus();
+    c.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+}
+
+function ajuster() { const t = $('question'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+
+$('formulaire').addEventListener('submit', e => { e.preventDefault(); demander($('question').value); });
+$('question').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!$('envoyer').disabled) demander($('question').value); } });
+$('question').addEventListener('input', ajuster);
+// Une question sur « la lame » n'a de faits à citer que si une lame est désignée : l'exemple la renseigne.
+document.querySelectorAll('.exemple').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.lame) $('lame').value = b.dataset.lame;
+  demander(b.textContent);
+}));
+$('colonne').addEventListener('click', e => {
+  const b = e.target.closest('.cite'); if (!b) return;
+  const cible = document.getElementById(b.dataset.cible); if (!cible) return;
+  cible.scrollIntoView({behavior: 'smooth', block: 'center'});
+  cible.classList.add('eclaire'); setTimeout(() => cible.classList.remove('eclaire'), 1400);
+});
+etat(); $('question').focus();
 </script></body></html>"""
 
 
 @app.get('/', response_class=HTMLResponse)
 def accueil():
-    etat = 'réussi' if AUTOTEST['reussi'] else 'ÉCHEC, le copilote ne répondra pas'
-    return PAGE.replace('__MODES__', html.escape(' puis '.join(MODES))).replace('__AUTOTEST__', html.escape(etat))
+    return PAGE
