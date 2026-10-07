@@ -1,54 +1,128 @@
-# Pathos Pro : deploiement sur un poste de laboratoire.
+# Pathos Pro : la pile complète sur un seul serveur (hôpital) ou un portable (démonstration).
 #
-#   docker compose up -d
-#   http://127.0.0.1:8000
+#   docker compose up -d                   logiciel + copilote sans modèle (moteur extractif)
+#   docker compose --profile cpu up -d     + modèle de langage sur processeur (llama.cpp)
+#   docker compose --profile gpu up -d     + modèle de langage sur GPU NVIDIA (vLLM, non testé ici)
 #
-# Trois volumes montes, aucun contenu sensible dans l'image.
+#   http://127.0.0.1:8000   visionneuse Pathos Pro
+#   http://127.0.0.1:8100   copilote (page de démonstration, /sante pour l'autotest)
+#
+# Réseaux : seul le proxy touche le réseau de l'hôte. Le logiciel, le copilote et le modèle sont sur un
+# réseau interne SANS sortie : aucune donnée ne peut quitter la machine, même par erreur de code.
+# Aucun contenu sensible dans les images : lames, poids et journaux sont montés.
+#
+# Variables (fichier .env à côté de ce fichier, ou environnement) :
+#   MODELES_LLM   dossier des modèles de langage (défaut ../modeles_llm, hors du dépôt)
+#   MODELE_CPU    fichier GGUF pour llama.cpp (défaut Ministral 3 3B, Apache 2.0)
+
+name: pathos-pro
 
 services:
-  pathos:
-    build: .
-    image: pathos-pro:0.1.0
-    container_name: pathos-pro
-
-    # LE POINT QUI COMPTE. `127.0.0.1:8000:8000` publie le port sur la boucle locale
-    # de l'hote UNIQUEMENT. Ecrire `8000:8000` exposerait le serveur au reseau de
-    # l'etablissement, ce qui changerait la nature du traitement : le logiciel
-    # deviendrait un hebergement pour le compte d'un tiers, et l'obligation de
-    # certification de l'article L.1111-8 du code de la sante publique s'appliquerait.
-    # Ne modifiez cette ligne qu'apres une decision explicite.
+  proxy:
+    image: caddy:2.8-alpine
+    # LE POINT QUI COMPTE. « 127.0.0.1:… » publie sur la boucle locale de l'hôte UNIQUEMENT. Écrire
+    # « 8000:8000 » exposerait le logiciel au réseau de l'établissement : cela change la nature du
+    # traitement (article L.1111-8 du code de la santé publique). Ne modifier qu'après décision explicite.
     ports:
       - "127.0.0.1:8000:8000"
-
+      - "127.0.0.1:8100:8100"
     volumes:
-      # Les lames, en LECTURE SEULE. Le logiciel n'a aucune raison d'ecrire dans le
-      # dossier d'origine des donnees, et le lui interdire evite qu'un defaut le fasse.
-      - ./lames_demo:/app/lames:ro
-
-      # Les poids du modele, en lecture seule. Ils ne sont pas dans l'image : ils
-      # pesent 113 Mo, ils vivent hors du depot, et une image se copie trop facilement.
-      - ./kaggle_v2/evaluation_pro/results:/app/kaggle_v2/evaluation_pro/results:ro
-
-      # Le journal d'audit, en ECRITURE, et le seul. Il doit survivre au conteneur :
-      # detruire un conteneur ne doit jamais detruire la trace des decisions.
-      - ./journal:/app/journal
-
-    # Aucun acces reseau sortant necessaire : tout s'execute en local. Retirer cette
-    # ligne serait le seul moyen de laisser des donnees quitter le poste.
-    network_mode: bridge
-
+      - ./deploiement/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [exposition, interne]
+    depends_on: [pathos, copilote]
     restart: unless-stopped
+    read_only: true
+    tmpfs: [/data, /config]
+    security_opt: ["no-new-privileges:true"]
 
-    # Garde-fous d'execution. Le logiciel ne monte pas en privilege et ne peut pas
-    # ecrire hors de ses volumes.
-    read_only: false
-    security_opt:
-      - no-new-privileges:true
-
-    # L'inference occupe tous les coeurs disponibles ; sans plafond, elle peut rendre
-    # le poste inutilisable pendant une analyse longue.
+  pathos:
+    build: .
+    image: pathos-pro:0.2.0
+    volumes:
+      # Les lames, en LECTURE SEULE : le logiciel n'a aucune raison d'écrire dans le dossier d'origine.
+      - ./lames_demo:/app/lames:ro
+      # Les poids, en lecture seule : 113 Mo, hors du dépôt, une image se copie trop facilement.
+      - ./kaggle_v2/evaluation_pro/results:/app/kaggle_v2/evaluation_pro/results:ro
+      # Le journal d'audit, seul volume en écriture : il doit survivre au conteneur.
+      - ./journal:/app/journal
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks: [interne]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
     deploy:
       resources:
-        limits:
-          cpus: "4.0"
-          memory: 6G
+        limits: {cpus: "4.0", memory: 6G}
+
+  copilote:
+    build:
+      context: .
+      dockerfile: deploiement/copilote/Dockerfile
+    image: pathos-copilote:0.1.0
+    environment:
+      # Ordre des modes : le modèle de l'hôpital, puis le moteur sans modèle. Ajouter « cloud » (et ses
+      # COPILOTE_URL_CLOUD, COPILOTE_CLE_CLOUD) seulement sur décision écrite de l'établissement.
+      COPILOTE_MODES: site,extractif
+      COPILOTE_URL_SITE: http://inference:8080/v1
+      COPILOTE_MODELE_SITE: ${MODELE_LLM_NOM:-ministral-3-3b}
+    volumes:
+      - ./journal:/app/journal:ro                 # le copilote LIT le journal d'audit, il n'y écrit jamais
+      - copilote_journal:/var/lib/copilote        # son propre journal
+    networks: [interne]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 512M}
+
+  inference-cpu:
+    profiles: [cpu]
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["-m", "/modeles/${MODELE_CPU:-Ministral-3-3B-Instruct-2512-Q4_K_M.gguf}", "--host", "0.0.0.0",
+              "--port", "8080", "-c", "8192", "--jinja", "--alias", "${MODELE_LLM_NOM:-ministral-3-3b}",
+              "--threads", "${THREADS_CPU:-6}", "--parallel", "1"]
+    volumes:
+      - ${MODELES_LLM:-../modeles_llm}:/modeles:ro
+    networks:
+      interne:
+        aliases: [inference]
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: {cpus: "${THREADS_CPU:-6}", memory: 6G}
+
+  inference-gpu:
+    profiles: [gpu]
+    # Non testé sur ce poste (pas de GPU). Ministral 3 8B en FP8 tient sur un GPU de 24 Go (L4).
+    # Les poids sont téléchargés à l'avance dans MODELES_LLM : l'hôpital n'a pas besoin d'Internet.
+    image: vllm/vllm-openai:latest
+    command: ["--model", "/modeles/Ministral-3-8B-Instruct-2512", "--served-model-name", "${MODELE_LLM_NOM:-ministral-3-8b}",
+              "--tokenizer-mode", "mistral", "--config-format", "mistral", "--load-format", "mistral",
+              "--max-model-len", "8192"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - ${MODELES_LLM:-../modeles_llm}:/modeles:ro
+    networks:
+      interne:
+        aliases: [inference]
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+networks:
+  exposition: {}
+  interne:
+    internal: true          # pas de passerelle vers l'extérieur
+
+volumes:
+  copilote_journal: {}

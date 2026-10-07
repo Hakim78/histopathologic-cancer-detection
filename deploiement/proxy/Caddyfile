@@ -1,0 +1,17 @@
+# Seule porte d'entrée de la pile : les autres conteneurs sont sur un réseau interne sans sortie.
+#
+# Sur un poste (démonstration) : HTTP sur la boucle locale, voir les ports du docker-compose.
+# À l'hôpital : remplacer « :8000 » par le nom du serveur (par exemple pathos.chu.local) et ajouter
+# « tls internal » ou le certificat de l'établissement, pour que tout passe en HTTPS.
+
+{
+	admin off
+}
+
+:8000 {
+	reverse_proxy pathos:8000
+}
+
+:8100 {
+	reverse_proxy copilote:8100
+}

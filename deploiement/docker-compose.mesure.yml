@@ -1,0 +1,11 @@
+# Surcharge de MESURE seulement : publie le serveur de modèle sur la boucle locale pour que evaluer.py
+# (lancé sur l'hôte) l'interroge directement. Ne pas utiliser à l'hôpital : le modèle quitterait le
+# réseau interne.
+#
+#   docker compose -f docker-compose.yml -f deploiement/docker-compose.mesure.yml --profile cpu up -d inference-cpu
+
+services:
+  inference-cpu:
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks: [interne, exposition]

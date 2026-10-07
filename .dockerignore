@@ -1,37 +1,30 @@
-# Tout ce qui ne doit pas entrer dans une couche d'image.
+# Liste BLANCHE : seul ce qui est nommé ici entre dans le contexte de construction.
+#
+# Le dépôt contient des lames (plusieurs gigaoctets), des poids, un journal d'audit et des documents
+# personnels. Une liste noire finit toujours par en oublier un ; une liste blanche n'embarque que ce
+# qu'on a choisi.
 
-# Donnees de patients et lames : jamais dans une image, qui se copie et se pousse.
-donnees/
-lames_demo/
-exemple_image/
-kaggle_v2/
-*.svs
-*.ndpi
-*.mrxs
+*
 
-# Poids : montes a l'execution, pas empaquetes.
-*.pth
-*.pt
-*.ckpt
+# Image du logiciel (Dockerfile)
+!pathos/
+!model.py
+!requirements-serveur.txt
 
-# Journal d'audit : etat d'execution, propre a chaque installation.
-journal/
+# Image du copilote (deploiement/copilote/Dockerfile)
+!experiments/copilote_llm/prototype/copilote.py
+!experiments/copilote_llm/prototype/savoir.py
+!experiments/copilote_llm/prototype/banc_validateur.py
+!experiments/copilote_llm/prototype/banc_validateur.jsonl
+!experiments/copilote_llm/prototype/lot_evaluation.json
+!experiments/copilote_llm/prototype/reference_garde_fous.json
+!experiments/copilote_llm/prototype/service.py
+!experiments/copilote_llm/prototype/referentiels/
 
-# Materiel de tiers et documents personnels.
-etude_paige/
-owkin/
-memoire*.pdf
-rules_school_exemple_memoire/
-
-# Artefacts.
-.git/
-__pycache__/
-*.pyc
-node_modules/
-export/
-regen_*/
-figures_v1_archive/
-memoire_annexes/
-dist/
-.venv/
-venv/
+# Même dans les dossiers admis : jamais de cache, de journal ni de poids
+**/__pycache__/
+**/*.pyc
+**/*.pth
+**/*.pt
+**/*.db
+**/*.jsonl.lock

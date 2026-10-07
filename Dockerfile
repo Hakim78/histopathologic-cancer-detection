@@ -30,12 +30,15 @@ WORKDIR /app
 
 # PyTorch depuis l'index CPU : la roue CUDA pese plusieurs gigaoctets et ne sert a rien
 # ici, le moteur d'inference etant explicitement configure pour le processeur.
-COPY requirements.txt .
+# requirements-serveur.txt et non requirements.txt : ce dernier sert a l'entrainement et ne
+# contient ni FastAPI ni uvicorn (l'image ne demarrait pas, audit du 5 octobre 2026).
+COPY requirements-serveur.txt .
 RUN pip install --no-cache-dir \
         --extra-index-url https://download.pytorch.org/whl/cpu \
-        -r requirements.txt \
-    && pip install --no-cache-dir openslide-python openslide-bin
+        -r requirements-serveur.txt
 
+# model.py definit l'architecture que charge pathos/modele.py.
+COPY model.py ./
 COPY pathos/ ./pathos/
 
 # Utilisateur non privilegie. Un logiciel qui lit des donnees de sante ne tourne pas
