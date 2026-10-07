@@ -1716,3 +1716,59 @@ label.licence { margin: 8px 0 10px; font-size: 11.5px; }
 .liste-travail li.absente .vignette { opacity: .35; filter: grayscale(1); }
 .liste-travail li.absente .nom { color: var(--texte-tertiaire); font-style: italic; }
 .liste-travail li.absente .nom::after { content: ' · absente'; font-style: normal; font-size: 10.5px; }
+
+/* ---------------------------------------------------------------- copilote */
+
+/* Une colonne de 22 % : pas de bulles larges, des cartes serrees. La reponse est en
+   corps de texte, les sources en dessous, en plus petit, recopiees mot pour mot. */
+.copilote-avis { margin-top: 0; }
+.copilote-avis strong { color: var(--texte); font-weight: 600; }
+.copilote-etat { display: flex; align-items: center; gap: 6px; margin: var(--e2) 0 var(--e3);
+  font-size: 11px; color: var(--texte-second); }
+.copilote-etat i { width: 7px; height: 7px; border-radius: 50%; background: var(--texte-tertiaire); flex: none; }
+.copilote-etat.ok i { background: var(--valide); }
+.copilote-etat.attention i { background: var(--alerte); }
+.copilote-etat.ko i { background: var(--rejete); }
+
+.copilote-fil { display: flex; flex-direction: column; gap: var(--e2); }
+.copilote-question { align-self: flex-end; max-width: 92%; margin: 0; padding: 6px 10px;
+  border-radius: var(--rayon-interne); background: var(--fond-creux); font-size: 12.5px; white-space: pre-wrap; }
+.copilote-carte { padding: var(--e3); border-radius: var(--rayon-interne); background: var(--fond-panneau);
+  border: 1px solid var(--bordure-douce); }
+.copilote-entete { display: flex; align-items: center; gap: var(--e2); flex-wrap: wrap; margin-bottom: 6px;
+  font-size: 10.5px; color: var(--texte-tertiaire); }
+.copilote-moteur { padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+.copilote-moteur.modele { background: rgba(91, 63, 184, .10); color: var(--selection); }
+.copilote-moteur.secours { background: rgba(185, 114, 15, .12); color: var(--alerte); }
+.copilote-moteur.silence { background: var(--fond-creux); color: var(--texte-second); }
+.copilote-texte { margin: 0; font-size: 13px; line-height: 1.6; }
+.copilote-texte .cite { margin-left: 2px; padding: 0 5px; vertical-align: 1px; min-height: 0;
+  border: 1px solid var(--bordure); border-radius: 5px; background: var(--fond-bloc);
+  color: var(--selection); font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; }
+.copilote-texte .cite:hover { border-color: var(--selection); }
+.copilote-sources { list-style: none; margin: var(--e3) 0 0; padding: var(--e2) 0 0;
+  border-top: 1px solid var(--bordure-douce); }
+.copilote-sources li { display: grid; grid-template-columns: auto 1fr; gap: var(--e2); padding: 4px;
+  border-radius: 6px; font-size: 11px; line-height: 1.5; color: var(--texte-second); transition: background-color .6s; }
+.copilote-sources li.eclaire { background: rgba(91, 63, 184, .10); }
+.copilote-sources .id { font-weight: 600; color: var(--selection); }
+.copilote-sources em { display: block; font-style: normal; color: var(--texte-tertiaire); }
+.copilote-pourquoi { margin-top: var(--e2); padding: 6px var(--e2); border-radius: 6px;
+  background: rgba(185, 114, 15, .08); font-size: 11px; }
+.copilote-pourquoi summary { cursor: pointer; color: var(--alerte); font-weight: 600; }
+.copilote-pourquoi ul { margin: 6px 0 0; padding-left: var(--e4); }
+.copilote-pourquoi pre { margin: 4px 0 0; padding: 6px; white-space: pre-wrap; border-radius: 4px;
+  background: var(--fond-panneau); font: 10.5px/1.5 ui-monospace, Consolas, monospace; }
+.copilote-attente { margin: 0; font-size: 12px; color: var(--texte-second); }
+.copilote-erreur { margin: 0; font-size: 12px; color: var(--rejete); }
+
+.copilote-exemples { display: flex; flex-direction: column; gap: 6px; }
+.copilote-exemples button { padding: 6px 10px; text-align: left; border: 1px solid var(--bordure);
+  border-radius: var(--rayon-interne); background: var(--fond-panneau); color: var(--texte);
+  font: inherit; font-size: 12px; cursor: pointer; }
+.copilote-exemples button:hover { border-color: var(--selection); }
+.copilote-saisie { display: flex; flex-direction: column; gap: 6px; margin-top: var(--e3); }
+.copilote-saisie textarea { width: 100%; resize: vertical; padding: 8px; border: 1px solid var(--bordure);
+  border-radius: var(--rayon-interne); background: var(--fond-panneau); color: var(--texte); font: inherit; font-size: 12.5px; }
+.copilote-saisie textarea:focus { outline: none; border-color: var(--selection); }
+@media (prefers-reduced-motion: reduce) { .copilote-sources li { transition: none; } }

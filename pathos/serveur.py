@@ -914,6 +914,57 @@ def lire_audit(analyse_id: int):
     return piste
 
 
+# --------------------------------------------------------------------------------------
+# Copilote
+# --------------------------------------------------------------------------------------
+
+# Le copilote est un service a part (experiments/copilote_llm/prototype/service.py) qui lit
+# le meme journal. La visionneuse relaie la question avec l'analyse ouverte : le navigateur
+# ne parle qu'a une origine, et dans Docker le copilote reste sur le reseau interne.
+# Bibliotheque standard seulement : le serveur n'embarque pas de client HTTP de plus.
+COPILOTE_URL = os.environ.get('PATHOS_COPILOTE_URL', 'http://127.0.0.1:8100').rstrip('/')
+# Un modele sur processeur seul depasse deux minutes a la premiere question d'une lame.
+COPILOTE_DELAI = float(os.environ.get('PATHOS_COPILOTE_DELAI', '330'))
+
+
+class QuestionCopilote(BaseModel):
+    question: str
+    analyse_id: int | None = None
+
+
+def _appeler_copilote(chemin, corps=None, delai=10.0):
+    import urllib.error
+    import urllib.request
+    donnees = json.dumps(corps).encode('utf-8') if corps is not None else None
+    requete = urllib.request.Request(f'{COPILOTE_URL}{chemin}', data=donnees,
+                                     headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(requete, timeout=delai) as reponse:
+            return json.loads(reponse.read().decode('utf-8'))
+    except urllib.error.HTTPError as erreur:
+        try:
+            detail = json.loads(erreur.read().decode('utf-8')).get('detail')
+        except ValueError:
+            detail = None
+        raise HTTPException(erreur.code, detail or 'le copilote a refusé la question')
+    except (urllib.error.URLError, TimeoutError, OSError) as erreur:
+        raise HTTPException(503, f'copilote injoignable ({type(erreur).__name__})')
+
+
+@application.get('/api/copilote/sante')
+def sante_copilote():
+    return _appeler_copilote('/sante')
+
+
+@application.post('/api/copilote')
+def questionner_copilote(entree: QuestionCopilote):
+    """La question porte sur l'analyse ouverte : c'est son identifiant qui choisit la fiche de faits."""
+    if not entree.question.strip():
+        raise HTTPException(400, 'question vide')
+    return _appeler_copilote('/question', {'question': entree.question.strip(), 'analyse_id': entree.analyse_id},
+                             delai=COPILOTE_DELAI)
+
+
 @application.get('/api/journal')
 def lire_journal():
     return etat['journal'].statistiques()

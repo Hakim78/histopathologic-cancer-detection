@@ -438,6 +438,7 @@
     <nav id="onglets" hidden>
       <button data-onglet="resultat" class="actif">Résultat</button>
       <button data-onglet="explication">Explication</button>
+      <button data-onglet="questions">Questions</button>
       <button data-onglet="decision">Décision</button>
     </nav>
 
@@ -614,6 +615,30 @@
         <ul id="liste-similaires" class="liste-similaires"></ul>
         <p class="note" id="similaires-lecture">…</p>
       </div>
+    </section>
+
+    <!-- Copilote : il explique le journal de cette analyse et les referentiels, chaque
+         phrase avec sa source, sinon elle est effacee. Avant la decision enregistree, les
+         resultats de l'algorithme ne sont pas dans sa fiche : il ne peut pas les devoiler.
+         Mention de l'article 50 du reglement sur l'IA : l'utilisateur sait qu'il echange
+         avec un systeme d'IA. -->
+    <section class="bloc" id="bloc-copilote" hidden>
+      <h2>Questions sur cette analyse</h2>
+      <p class="note copilote-avis"><strong>Système d'intelligence artificielle.</strong>
+        Chaque phrase cite le journal ou un référentiel, sinon elle est effacée. Ni
+        diagnostic, ni stade, ni traitement.</p>
+      <p class="copilote-etat" id="copilote-etat"><i></i><span>Copilote : vérification…</span></p>
+      <div class="copilote-fil" id="copilote-fil" aria-live="polite"></div>
+      <div class="copilote-exemples" id="copilote-exemples">
+        <button type="button">Combien de tuiles ont été examinées et combien ont été retenues ?</button>
+        <button type="button">Une cellule tumorale isolée a-t-elle pu échapper au balayage en deux passes ?</button>
+        <button type="button">Quelle méthode de normalisation de la coloration a été utilisée ?</button>
+      </div>
+      <form class="copilote-saisie" id="copilote-formulaire">
+        <textarea id="copilote-question" rows="2" placeholder="Votre question sur cette analyse"
+                  aria-label="Votre question sur cette analyse"></textarea>
+        <button type="submit" class="primaire" id="copilote-envoyer">Demander</button>
+      </form>
     </section>
 
     <!-- Les trois issues de la notice Ibex, reprises telles quelles. -->

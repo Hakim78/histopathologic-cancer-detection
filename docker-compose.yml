@@ -48,6 +48,8 @@ services:
     environment:
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
+      # L'onglet Questions relaie au copilote, sur le reseau interne.
+      PATHOS_COPILOTE_URL: http://copilote:8100
     networks: [interne]
     restart: unless-stopped
     read_only: true

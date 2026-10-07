@@ -134,10 +134,11 @@ def question(entree: Question):
             retenue = (mode, copilote.SILENCE if motifs == ['silence'] else brut)   # pas de source affichée sur un refus
             break
     reponse = retenue[1] if retenue else copilote.SILENCE
-    cites = sorted(set(copilote.CITATION.findall(reponse)) & set(index)) if retenue else []
+    cites = sorted(set(copilote.citations(reponse)) & set(index)) if retenue else []
     resultat = {
         'reponse': reponse,
         'moteur': retenue[0] if retenue else 'silence',
+        'silence': reponse == copilote.SILENCE,
         'faits_cites': [{'id': c, 'texte': index[c].texte, 'source': index[c].source} for c in cites],
         'tentatives': tentatives,
         'secondes': round(time.perf_counter() - debut, 2),
@@ -306,8 +307,9 @@ async function etat() {
 }
 
 function avecCitations(texte, prefixe) {
-  return echapper(texte).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\s*\[([A-Z][A-Z0-9.]*)\]/g,
-    (_, id) => '<button class="cite" data-cible="' + prefixe + id + '" title="Voir la source">' + id + '</button>');
+  return echapper(texte).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\s*\[([A-Z][A-Z0-9.]*(?:\s*[,;]\s*[A-Z][A-Z0-9.]*)*)\]/g, (_, groupe) => groupe.split(/\s*[,;]\s*/)
+      .map(id => '<button class="cite" data-cible="' + prefixe + id + '" title="Voir la source">' + id + '</button>').join(''));
 }
 
 function pourquoi(d) {

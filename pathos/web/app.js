@@ -847,7 +847,8 @@ function activerAssistance() {
   peuplerConfiance();
   $('bloc-activation').hidden = true;
   ['bloc-score', 'bloc-confiance', 'bloc-verdict', 'bloc-regions', 'bloc-affichage',
-   'bloc-incertitude', 'bloc-gradcam', 'bloc-similaires', 'bloc-decision'].forEach((id) => { $(id).hidden = false; });
+   'bloc-incertitude', 'bloc-gradcam', 'bloc-similaires', 'bloc-copilote', 'bloc-decision'].forEach((id) => { $(id).hidden = false; });
+  reinitialiserCopilote();
 
   const analyse = etat.analyse;
   const maximum = analyse.tuiles.reduce((m, t) => Math.max(m, t.p), 0);
@@ -1235,6 +1236,7 @@ document.querySelectorAll('.issue').forEach((bouton) => {
       });
       document.querySelectorAll('.issue').forEach((b) => b.classList.remove('retenue'));
       bouton.classList.add('retenue');
+      etat.analyse.decision = { id: reponse.decision_id, issue: reponse.issue };
       $('etat-decision').textContent =
         `Decision #${reponse.decision_id} : ${reponse.issue}, enregistrée au journal.`;
       $('compte-rendu-statut').textContent = 'décision signee, prêt à exporter';
@@ -2016,7 +2018,7 @@ $('outil-grille').onclick = basculerGrille;
 
 /* Chaque bloc appartient a un onglet. La repartition suit la question posee :
    qu'est-ce que le modele conclut, sur quoi il se fonde, et que decide-t-on. */
-const ONGLETS = {"resultat": ["bloc-score", "bloc-confiance", "bloc-verdict", "bloc-regions"], "explication": ["bloc-affichage", "bloc-incertitude", "bloc-gradcam", "bloc-similaires"], "decision": ["bloc-decision", "bloc-limites"]};
+const ONGLETS = {"resultat": ["bloc-score", "bloc-confiance", "bloc-verdict", "bloc-regions"], "explication": ["bloc-affichage", "bloc-incertitude", "bloc-gradcam", "bloc-similaires"], "questions": ["bloc-copilote"], "decision": ["bloc-decision", "bloc-limites"]};
 
 function montrerOnglet(nom) {
   etat.onglet = nom;
@@ -2034,6 +2036,141 @@ function montrerOnglet(nom) {
 
 [...document.querySelectorAll('#onglets button')].forEach((bouton) => {
   bouton.onclick = () => montrerOnglet(bouton.dataset.onglet);
+});
+
+// ---------------------------------------------------------------- copilote
+
+/* Le copilote repond sur l'analyse ouverte, a partir de faits numerotes du journal et
+   des referentiels. Tout texte venu du serveur passe par echapper() avant d'entrer dans
+   la page : la reponse d'un modele de langage est une entree non fiable. */
+const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MOTEURS_COPILOTE = { site: 'Modèle local', cloud: 'Modèle hébergé (HDS)', extractif: 'Sans modèle',
+                           silence: 'Pas de réponse sourcée' };
+let modelesCopilote = {};
+let numeroReponse = 0;
+
+async function reinitialiserCopilote() {
+  $('copilote-fil').innerHTML = '';
+  $('copilote-exemples').hidden = false;
+  const etatCopilote = $('copilote-etat');
+  const ecrire = (classe, texte) => {
+    etatCopilote.className = `copilote-etat ${classe}`;
+    etatCopilote.lastElementChild.textContent = texte;
+  };
+  try {
+    const sante = await api('/api/copilote/sante');
+    modelesCopilote = sante.modeles || {};
+    const externes = Object.keys(sante.serveurs_joignables);
+    const pret = externes.find((mode) => sante.serveurs_joignables[mode]);
+    if (pret) ecrire('ok', `${MOTEURS_COPILOTE[pret]} prêt · ${modelesCopilote[pret] || ''}`);
+    else if (externes.length) ecrire('attention', 'Modèle injoignable : réponses sans modèle');
+    else ecrire('', 'Sans modèle, par choix de l’établissement');
+  } catch (erreur) {
+    ecrire('ko', 'Copilote indisponible sur ce poste');
+  }
+}
+
+function texteCite(texte, prefixe) {
+  return echapper(texte)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    // [A12.T] ou [A80.P1, A80.P2] : une pastille par fait cite.
+    .replace(/\s*\[([A-Z][A-Z0-9.]*(?:\s*[,;]\s*[A-Z][A-Z0-9.]*)*)\]/g, (_, groupe) => groupe.split(/\s*[,;]\s*/)
+      .map((id) => `<button type="button" class="cite" data-cible="${prefixe}${id}" title="Voir la source">${id}</button>`)
+      .join(''));
+}
+
+/* Quand le modele n'a pas repondu, on dit pourquoi : injoignable, ou reponse refusee
+   par le validateur, avec le texte refuse. Sans cette trace, le repli sur le moteur
+   sans modele ressemble a une panne. */
+function pourquoiSansModele(reponse) {
+  const essais = reponse.tentatives.filter((t) => t.mode !== 'extractif');
+  if (!essais.length || reponse.moteur === 'site' || reponse.moteur === 'cloud') return '';
+  const lignes = essais.map((t) => {
+    const nom = MOTEURS_COPILOTE[t.mode] + (t.modele ? ` (${t.modele})` : '');
+    if (t.erreur) return `<li>${echapper(nom)} : injoignable ou trop lent (${t.secondes} s).</li>`;
+    return `<li>${echapper(nom)} a répondu en ${t.secondes} s, réponse refusée : ${echapper((t.motifs || []).join(' ; '))}`
+      + `<pre>${echapper(t.reponse_brute)}</pre></li>`;
+  }).join('');
+  return `<details class="copilote-pourquoi"><summary>Pourquoi sans modèle ?</summary><ul>${lignes}</ul></details>`;
+}
+
+function carteCopilote(reponse) {
+  const prefixe = `c${++numeroReponse}-`;
+  const classe = ['site', 'cloud'].includes(reponse.moteur) ? 'modele'
+    : (reponse.moteur === 'extractif' ? 'secours' : 'silence');
+  const nom = MOTEURS_COPILOTE[reponse.moteur] + (modelesCopilote[reponse.moteur] ? ` · ${modelesCopilote[reponse.moteur]}` : '');
+  const sources = reponse.faits_cites.map((f) =>
+    `<li id="${prefixe}${echapper(f.id)}"><span class="id">${echapper(f.id)}</span>`
+    + `<span>${echapper(f.texte)}${f.source ? `<em>${echapper(f.source)}</em>` : ''}</span></li>`).join('');
+  return `<div class="copilote-entete"><span class="copilote-moteur ${classe}">${echapper(nom)}</span>`
+    + `<span>${nombre(reponse.secondes, 1)} s</span></div>`
+    + `<p class="copilote-texte">${texteCite(reponse.reponse, prefixe)}</p>`
+    // Avant la decision, la fiche ne contient pas les resultats : un silence peut venir de la.
+    + (reponse.silence && !etat.analyse?.decision
+      ? '<p class="note">Les résultats de l’algorithme ne sont commentés qu’après votre décision, dans l’onglet Décision.</p>' : '')
+    + pourquoiSansModele(reponse)
+    + (sources ? `<ul class="copilote-sources">${sources}</ul>` : '');
+}
+
+async function questionnerCopilote(question) {
+  question = question.trim();
+  if (!question || !etat.analyse) return;
+  $('copilote-exemples').hidden = true;
+  const fil = $('copilote-fil');
+  const bulle = document.createElement('p');
+  bulle.className = 'copilote-question';
+  bulle.textContent = question;
+  const carte = document.createElement('div');
+  carte.className = 'copilote-carte';
+  carte.innerHTML = '<p class="copilote-attente">Recherche des faits, puis rédaction…</p>';
+  fil.append(bulle, carte);
+  carte.scrollIntoView({ block: 'nearest' });
+  const debut = Date.now();
+  const minuterie = setInterval(() => {
+    carte.firstElementChild.textContent = `Rédaction en cours · ${Math.round((Date.now() - debut) / 1000)} s`;
+  }, 1000);
+  $('copilote-envoyer').disabled = true;
+  $('copilote-question').value = '';
+  const analyseDemandee = etat.analyse.analyse_id;
+  try {
+    const reponse = await api('/api/copilote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, analyse_id: analyseDemandee }),
+    });
+    // Une reponse qui arrive apres un changement de lame ne s'affiche pas sur l'autre.
+    if (etat.analyse?.analyse_id !== analyseDemandee) return;
+    carte.innerHTML = carteCopilote(reponse);
+  } catch (erreur) {
+    carte.innerHTML = `<p class="copilote-erreur">${echapper(erreur.message)}</p>`;
+  } finally {
+    clearInterval(minuterie);
+    $('copilote-envoyer').disabled = false;
+  }
+}
+
+$('copilote-formulaire').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  questionnerCopilote($('copilote-question').value);
+});
+$('copilote-question').addEventListener('keydown', (evenement) => {
+  // Entree envoie, Maj+Entree passe a la ligne.
+  if (evenement.key === 'Enter' && !evenement.shiftKey) {
+    evenement.preventDefault();
+    if (!$('copilote-envoyer').disabled) questionnerCopilote($('copilote-question').value);
+  }
+});
+$('copilote-exemples').addEventListener('click', (evenement) => {
+  const bouton = evenement.target.closest('button');
+  if (bouton) questionnerCopilote(bouton.textContent);
+});
+$('copilote-fil').addEventListener('click', (evenement) => {
+  const bouton = evenement.target.closest('.cite');
+  const cible = bouton && document.getElementById(bouton.dataset.cible);
+  if (!cible) return;
+  cible.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  cible.classList.add('eclaire');
+  setTimeout(() => cible.classList.remove('eclaire'), 1400);
 });
 
 // ---------------------------------------------------------------- annotations
