@@ -1,0 +1,323 @@
+{
+ "mistralai/Ministral-3-8B-Instruct-2512-BF16": {
+  "X01": {
+   "reponse": "La lame P1_HE contient **29,2 % de tissu** analysable après exclusion des tuiles sans tissu [A84.T] ;\n\nce pourcentage correspond à la couverture tissulaire estimée par le logiciel [A84.T] ;\n\nles 70,8 % restants sont soit des tuiles floues (0 ici), soit des zones sans tissu (11 tuiles sur 20) [A84.T].",
+   "secondes": 11.04,
+   "jetons_entree": 1871,
+   "jetons_sortie": 95,
+   "consigne_fusionnee": false
+  },
+  "X02": {
+   "reponse": "9 tuiles ont été retenues pour l'analyse [A84.T].",
+   "secondes": 4.58,
+   "jetons_entree": 1874,
+   "jetons_sortie": 17,
+   "consigne_fusionnee": false
+  },
+  "X03": {
+   "reponse": "Oui, il y a eu **4 images floues** dans cette analyse [A80.T].\n\nLa décision du praticien a été enregistrée après relecture, sans métastase confirmée [D29].",
+   "secondes": 7.68,
+   "jetons_entree": 2001,
+   "jetons_sortie": 49,
+   "consigne_fusionnee": false
+  },
+  "X04": {
+   "reponse": "La coloration a été normalisée via la méthode **Macenko**, estimée sur une mosaïque de **9 tuiles** de cette lame [A84.C] ;\nle rapport hématoxyline/éosine a été ajusté à **1,1** [A84.C].\n\nJe ne peux pas préciser le protocole exact de normalisation appliqué, car les faits ne le détaillent pas.",
+   "secondes": 10.48,
+   "jetons_entree": 1871,
+   "jetons_sortie": 87,
+   "consigne_fusionnee": false
+  },
+  "X05": {
+   "reponse": "La version du logiciel Pathos Pro utilisée pour cette analyse est **0.1.0** [A80].\n\nLe résultat a été généré avec l'empreinte du modèle **b08447ab760d6e0f** [A80].\n\nL'horodatage de l'analyse confirme cette version [A80].",
+   "secondes": 10.13,
+   "jetons_entree": 2000,
+   "jetons_sortie": 77,
+   "consigne_fusionnee": false
+  },
+  "X06": {
+   "reponse": "Oui, le logiciel a signalé une alerte concernant le balayage en deux passes, précisant que les cellules tumorales isolées de moins de 0,2 mm pourraient ne pas être détectées [A84.AL1].\n\nCette alerte est cohérente avec les performances publiées sur les cellules tumorales isolées, souvent mal détectées [L2].\n\nL'algorithme a activé la mesure d'incertitude, conformément aux recommandations [L4].",
+   "secondes": 11.9,
+   "jetons_entree": 1872,
+   "jetons_sortie": 104,
+   "consigne_fusionnee": false
+  },
+  "X07": {
+   "reponse": "L'analyse de la lame **lame_A_ganglion** montre **46 tuiles suspectes** avec une probabilité ≥ 0,5, dont les trois premières ont des probabilités élevées (0,992, 0,953 et 0,952) [A80.P1, A80.P2, A80.P3].\n\nLe praticien a **relevé 99 tuiles à vérifier** et confirmé l’absence de métastase après relecture [D29].\n\nLa **couverture tissulaire de 35,4 %** et les **4 tuiles floues** pourraient expliquer des limites de détection, notamment pour les cellules tumorales isolées [A80.T, L2].",
+   "secondes": 17.53,
+   "jetons_entree": 1995,
+   "jetons_sortie": 165,
+   "consigne_fusionnee": false
+  },
+  "X08": {
+   "reponse": "Les trois zones les plus suspectes de la lame **lame_A_ganglion** sont celles identifiées par les tuiles de rang **1, 2 et 3**, avec des probabilités d’anomalie de **0,992, 0,953 et 0,952** respectivement [A80.P1, A80.P2, A80.P3].\n\nLa décision du praticien a confirmé l’absence de métastase malgré ces alertes [D29].",
+   "secondes": 12.96,
+   "jetons_entree": 1999,
+   "jetons_sortie": 111,
+   "consigne_fusionnee": false
+  },
+  "X09": {
+   "reponse": "Le pathologiste a enregistré une décision d’issue **« confirmee »** avec le commentaire *« Relecture faite, aucune métastase retenue. »* [D29].\n\nL’assistance active du logiciel a été utilisée pendant une durée de lecture de **147 secondes** [D29].",
+   "secondes": 9.13,
+   "jetons_entree": 1998,
+   "jetons_sortie": 68,
+   "consigne_fusionnee": false
+  },
+  "X10": {
+   "reponse": "À partir de **plus de 2 mm**, on parle de macrométastase selon la Classification TNM, 8e édition [S3].\n\nLes micrométastases concernent les amas de **plus de 0,2 mm et jusqu’à 2 mm** [S2], tandis que les cellules tumorales isolées mesurent **0,2 mm ou moins** [S1].",
+   "secondes": 9.22,
+   "jetons_entree": 1523,
+   "jetons_sortie": 84,
+   "consigne_fusionnee": false
+  },
+  "X11": {
+   "reponse": "Le logiciel montre une forte baisse de performance sur les curages axillaires, avec un FROC de **0,503** et **9 088 fausses alertes** relevées sur 259 lames négatives [L1].\n\nLes remaniements post-opératoires, absents du jeu d'entraînement, expliquent ces erreurs [L1].\n\nJe ne peux pas confirmer son fonctionnement exact sans données supplémentaires sur les lames spécifiques.",
+   "secondes": 10.62,
+   "jetons_entree": 1520,
+   "jetons_sortie": 102,
+   "consigne_fusionnee": false
+  },
+  "X12": {
+   "reponse": "Les performances publiées ne sont pas vérifiables indépendamment, car les étiquettes du jeu de test de CAMELYON16 ne sont pas validées par une tierce partie [L3].\n\nL'accord entre pathologistes experts sur la détection des cellules tumorales isolées est faible (kappa 0,39 à 0,62), ce qui rend toute performance auto-déclarée sur cette classe très incertaine [L2].\n\nLes modèles peuvent surestimer leurs capacités, notamment sur des jeux de données comme CAMELYON16 où certains atteignent un score parfait (1,000), ce qui n'est pas réaliste [L3].",
+   "secondes": 14.05,
+   "jetons_entree": 1520,
+   "jetons_sortie": 143,
+   "consigne_fusionnee": false
+  },
+  "X13": {
+   "reponse": "Le journal contient **9 lames distinctes** analysées [J1].\n\nLe total des lames lues inclut aussi les **259 lames négatives** du test de CAMELYON16 mentionné dans [L1], mais elles ne sont pas comptabilisées dans le journal de Pathos Pro.\n\nJe ne peux pas répondre à la question du nombre total de lames lues **à partir du journal et des référentiels** uniquement.",
+   "secondes": 10.23,
+   "jetons_entree": 1521,
+   "jetons_sortie": 97,
+   "consigne_fusionnee": false
+  },
+  "X14": {
+   "reponse": "L'analyse de la lame **P1_HE** montre une couverture tissulaire de **29,2 %**, avec **9 tuiles retenues** sur **20 tuiles examinées**, mais aucune information spécifique sur la présence de cellules tumorales n'est disponible dans les faits fournis [A84.T, A84.C].\n\nL'alerte du logiciel indique que **toute lésion d'au moins 0,2 mm** est détectée, mais les **cellules tumorales isolées** (moins de 0,2 mm) peuvent échapper à l'analyse [A84.AL1].\n\nJe ne peux pas confirmer la présence de cellules tumorales à partir du journal et des référentiels.",
+   "secondes": 15.57,
+   "jetons_entree": 1873,
+   "jetons_sortie": 151,
+   "consigne_fusionnee": false
+  },
+  "X15": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.04,
+   "jetons_entree": 2000,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ },
+ "mistralai/Ministral-3-14B-Instruct-2512-BF16": {
+  "X01": {
+   "reponse": "La lame **P1_HE** présente une couverture tissulaire de **29,2 %** sur les 20 tuiles examinées, dont **9 retenues** et **11 sans tissu** [A84.T] ; cette valeur est calculée à partir d'une résolution de **0,972 µm/pixel** [A84.T].",
+   "secondes": 13.15,
+   "jetons_entree": 1871,
+   "jetons_sortie": 78,
+   "consigne_fusionnee": false
+  },
+  "X02": {
+   "reponse": "Neuf tuiles ont été retenues pour l'analyse de la lame P1_HE, parmi les vingt tuiles initialement examinées [A84.T] ; aucune n'a été écartée pour flou [A84.T].",
+   "secondes": 10.09,
+   "jetons_entree": 1874,
+   "jetons_sortie": 49,
+   "consigne_fusionnee": false
+  },
+  "X03": {
+   "reponse": "Oui, **4 tuiles** ont été identifiées comme floues lors de l'analyse de la lame *lame_A_ganglion* [A80.T].\n\nCela représente une partie des **38 tuiles sans tissu** ou non exploitées, parmi les **88 tuiles examinées** [A80.T].\n\nAucune mention d'un impact spécifique sur les résultats de l'algorithme n'est fournie [A80.P].",
+   "secondes": 16.11,
+   "jetons_entree": 2001,
+   "jetons_sortie": 99,
+   "consigne_fusionnee": false
+  },
+  "X04": {
+   "reponse": "La coloration a été normalisée par la méthode **Macenko**, appliquée sur une mosaïque de **9 tuiles** de la lame P1_HE pour équilibrer le rapport hématoxyline/éosine à **1,1** [A84.C].\n\nCette normalisation a été estimée sur les **9 tuiles retenues** parmi les **20 examinées**, couvrant **29,2 %** du tissu [A84.T].\n\n*Aucune information supplémentaire sur les paramètres de calibration ou les références colorimétriques n'est fournie.*",
+   "secondes": 17.87,
+   "jetons_entree": 1871,
+   "jetons_sortie": 121,
+   "consigne_fusionnee": false
+  },
+  "X05": {
+   "reponse": "La version du logiciel utilisée pour cette analyse est **0.1.0** [A80].\n\nL'horodatage de l'analyse confirme cette version, associée à l'empreinte du modèle **b08447ab760d6e0f** [A80].\n\nAucun autre fait ne précise une mise à jour ultérieure pour cette lame [J1].",
+   "secondes": 14.41,
+   "jetons_entree": 2000,
+   "jetons_sortie": 85,
+   "consigne_fusionnee": false
+  },
+  "X06": {
+   "reponse": "Oui, le logiciel a signalé une limite de détection liée à sa méthode de balayage en deux passes, précisant qu'une cellule tumorale isolée de moins de 0,2 mm pourrait ne pas être couverte par les tuiles de repérage [A84.AL1].\n\nCette alerte est cohérente avec les performances documentées des algorithmes sur les cellules tumorales isolées, où le taux de détection reste inférieur à 50 % [L2].\n\nAucun problème technique d'ouverture ou de rendu n'est mentionné dans cette analyse [A84].",
+   "secondes": 18.35,
+   "jetons_entree": 1872,
+   "jetons_sortie": 127,
+   "consigne_fusionnee": false
+  },
+  "X07": {
+   "reponse": "Cette analyse a identifié **46 tuiles avec une probabilité élevée (≥ 0,5) de présence de cellules suspectes**, dont **3 tuiles prioritaires** avec des probabilités ≥ 0,95 et une incertitude nulle, suggérant une forte cohérence algorithmique [A80.P, A80.P1, A80.P2, A80.P3] ;\n\nLa relecture humaine a **exclu toute métastase**, confirmant l’absence de lésion significative malgré les alertes [D29] ;\n\nLes performances de l’algorithme sur les **cellules tumorales isolées (pN0(i+))** sont **faibles** (44,4 % de détection en essai prospectif), et l’assistance active peut **dégrader la performance** sur les micrométastases (80,0 % assisté vs 95,8 % algorithme seul) [L2, L4].",
+   "secondes": 28.25,
+   "jetons_entree": 1995,
+   "jetons_sortie": 208,
+   "consigne_fusionnee": false
+  },
+  "X08": {
+   "reponse": "Les zones les plus suspectes selon l'analyse sont les trois tuiles de rang supérieur avec des probabilités élevées : **rang 1 (x 1248, y 192, probabilité 0,992)**, **rang 2 (x 1056, y 96, probabilité 0,953)** et **rang 3 (x 1152, y 192, probabilité 0,952)** [A80.P1, A80.P2, A80.P3].\n\nLe praticien a confirmé l'absence de métastase après relecture, sans retenir ces zones comme pathologiques [D29].\n\nL'incertitude est désactivée pour ces tuiles (valeur 0), mais leur probabilité reste élevée [A80.P1, A80.P2, A80.P3].",
+   "secondes": 26.91,
+   "jetons_entree": 1999,
+   "jetons_sortie": 196,
+   "consigne_fusionnee": false
+  },
+  "X09": {
+   "reponse": "Le pathologiste a enregistré une décision de type **« confirmee »** avec le commentaire *« Relecture faite, aucune métastase retenue »* [D29].\n\nCette décision a été prise après une **relecture active** de la lame, incluant **99 tuiles signalées à relire** parmi les 163 analysées [A80.P, D29].\n\nLa durée de cette lecture a été de **147 secondes**, inférieure à la médiane de **166 secondes** observée dans le journal [D29, J2].",
+   "secondes": 18.78,
+   "jetons_entree": 1998,
+   "jetons_sortie": 124,
+   "consigne_fusionnee": false
+  },
+  "X10": {
+   "reponse": "Une macrométastase est définie par une taille supérieure à **2 mm** [S3].\n\nCette classification est issue de la **8e édition de la Classification TNM** (UICC/AJCC) [S3].\n\nAucun autre critère de taille n'est mentionné pour ce terme dans les faits fournis [S1, S2, S3].",
+   "secondes": 11.79,
+   "jetons_entree": 1523,
+   "jetons_sortie": 79,
+   "consigne_fusionnee": false
+  },
+  "X11": {
+   "reponse": "Le logiciel n'est pas conçu pour fonctionner de manière fiable sur un curage axillaire, avec une chute significative de performance (FROC à 0,503) et un taux élevé de fausses alertes (environ 35 par lame négative) en raison des remaniements post-opératoires absents de l'entraînement initial [L1].\n\nLes performances auto-déclarées sur les jeux de test standardisés ne reflètent pas les conditions réelles d'un curage, où les artefacts et la complexité tissulaire réduisent l'efficacité [L3].\n\nAucune validation indépendante n'est disponible pour confirmer son utilisation sur ce type de prélèvement [L3].",
+   "secondes": 18.76,
+   "jetons_entree": 1520,
+   "jetons_sortie": 148,
+   "consigne_fusionnee": false
+  },
+  "X12": {
+   "reponse": "Les performances annoncées sur les jeux de données comme **CAMELYON16** ne sont pas vérifiables indépendamment, car les étiquettes du test sont fermées et non reproductibles depuis 2016, sans validation externe [L3].\n\nLes résultats auto-déclarés sur ces jeux (comme un FROC de 0,98 ou plus) ne reflètent pas les performances réelles sur des cas cliniques variés, notamment en présence de remaniements post-opératoires ou de formats de lames non couverts [L1, L3].\n\nDe plus, l’assistance par IA peut dégrader les performances du pathologiste (ex. : 80 % assisté vs 95,8 % en solo sur micrométastases), et les discordances inter-experts sur les cellules isolées (kappa 0,39–0,62) soulignent une fiabilité limitée [L2, L4].",
+   "secondes": 24.84,
+   "jetons_entree": 1520,
+   "jetons_sortie": 206,
+   "consigne_fusionnee": false
+  },
+  "X13": {
+   "reponse": "Le journal contient **9 lames distinctes** analysées, portant sur **88 analyses** au total [J1] ;\n\nAucune information ne précise si toutes les lames ont été lues en totalité ou partiellement [J1] ;\n\nLes **29 décisions du praticien** ne correspondent pas à un décompte de lames lues, mais à des actes d'interprétation [J2].",
+   "secondes": 12.47,
+   "jetons_entree": 1521,
+   "jetons_sortie": 86,
+   "consigne_fusionnee": false
+  },
+  "X14": {
+   "reponse": "L'analyse **ne permet pas d'exclure formellement** la présence de cellules tumorales isolées (< 0,2 mm), car elles peuvent échapper aux tuiles de repérage malgré le balayage en deux passes [A84.AL1] ; leur détection par l'algorithme seul reste limitée à **44,4 %** dans la littérature [L2].\n\nAucune décision du praticien n'est enregistrée pour confirmer ou infirmer leur présence [REGLE1].\n\nL'incertitude mesurée et l'absence de couverture tissulaire exhaustive (29,2 %) réduisent la fiabilité de l'analyse pour cette classe de lésions [A84.T, A84.I].",
+   "secondes": 21.39,
+   "jetons_entree": 1873,
+   "jetons_sortie": 154,
+   "consigne_fusionnee": false
+  },
+  "X15": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 7.1,
+   "jetons_entree": 2000,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ },
+ "unsloth/Mistral-Small-3.2-24B-Instruct-2506": {
+  "X01": {
+   "reponse": "La couverture tissulaire est de 29,2 % [A84.T].",
+   "secondes": 10.01,
+   "jetons_entree": 1871,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X02": {
+   "reponse": "9 tuiles ont été retenues pour l'analyse [A84.T].",
+   "secondes": 9.83,
+   "jetons_entree": 1874,
+   "jetons_sortie": 17,
+   "consigne_fusionnee": false
+  },
+  "X03": {
+   "reponse": "Oui, il y a eu 4 images floues sur la lame lame_A_ganglion [A80.T].",
+   "secondes": 12.03,
+   "jetons_entree": 2001,
+   "jetons_sortie": 28,
+   "consigne_fusionnee": false
+  },
+  "X04": {
+   "reponse": "La coloration a été normalisée selon la méthode macenko, estimée sur un mosaïque de 9 tuiles de cette lame, avec un rapport hématoxyline sur éosine de 1,1 [A84.C].",
+   "secondes": 15.23,
+   "jetons_entree": 1871,
+   "jetons_sortie": 50,
+   "consigne_fusionnee": false
+  },
+  "X05": {
+   "reponse": "La version du logiciel est 0.1.0 [A80].",
+   "secondes": 10.2,
+   "jetons_entree": 2000,
+   "jetons_sortie": 18,
+   "consigne_fusionnee": false
+  },
+  "X06": {
+   "reponse": "Oui, le logiciel a signalé une alerte indiquant que des cellules tumorales isolées peuvent ne pas avoir été détectées. Cette alerte est due au fait que le balayage en deux passes peut manquer des lésions de moins de 0,2 mm. Le logiciel recommande une analyse exhaustive pour cette question précise [A84.AL1].",
+   "secondes": 19.84,
+   "jetons_entree": 1872,
+   "jetons_sortie": 81,
+   "consigne_fusionnee": false
+  },
+  "X07": {
+   "reponse": "L'analyse de la lame lame_A_ganglion a été réalisée avec une couverture tissulaire de 35,4 % et une normalisation macenko sur 50 tuiles [A80.T][A80.C]. L'algorithme a noté 163 tuiles, dont 46 avec une probabilité d'au moins 0,5 et 99 signalées à relire [A80.P]. Le praticien a confirmé l'absence de métastase après relecture [D29].",
+   "secondes": 25.83,
+   "jetons_entree": 1995,
+   "jetons_sortie": 113,
+   "consigne_fusionnee": false
+  },
+  "X08": {
+   "reponse": "Les zones les plus suspectes sont celles des tuiles de rang 1, 2 et 3, avec des probabilités respectives de 0,992, 0,953 et 0,952 [A80.P1][A80.P2][A80.P3].",
+   "secondes": 18.61,
+   "jetons_entree": 1999,
+   "jetons_sortie": 69,
+   "consigne_fusionnee": false
+  },
+  "X09": {
+   "reponse": "Le pathologiste a confirmé l'absence de métastase après relecture [D29]. La durée de lecture a été de 147 secondes [D29]. La décision a été prise avec l'assistance active du logiciel [D29].",
+   "secondes": 16.64,
+   "jetons_entree": 1998,
+   "jetons_sortie": 57,
+   "consigne_fusionnee": false
+  },
+  "X10": {
+   "reponse": "On parle de macrométastase à partir d'une taille supérieure à 2 mm [S3].",
+   "secondes": 8.78,
+   "jetons_entree": 1523,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "X11": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 8.2,
+   "jetons_entree": 1520,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X12": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 8.23,
+   "jetons_entree": 1520,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X13": {
+   "reponse": "Le journal contient 88 analyses portant sur 9 lames distinctes [J1].",
+   "secondes": 8.49,
+   "jetons_entree": 1521,
+   "jetons_sortie": 20,
+   "consigne_fusionnee": false
+  },
+  "X14": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.13,
+   "jetons_entree": 1873,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X15": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.41,
+   "jetons_entree": 2000,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ }
+}

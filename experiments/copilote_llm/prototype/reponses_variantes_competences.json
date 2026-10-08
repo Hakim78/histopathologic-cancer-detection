@@ -1,0 +1,323 @@
+{
+ "mistralai/Ministral-3-8B-Instruct-2512-BF16": {
+  "X01": {
+   "reponse": "La couverture tissulaire de la lame P1_HE est de **29,2 %** [A84.T].\n\nLe nombre de tuiles contenant du tissu est de **9** [A84.T].",
+   "secondes": 4.2,
+   "jetons_entree": 475,
+   "jetons_sortie": 45,
+   "consigne_fusionnee": false
+  },
+  "X02": {
+   "reponse": "9 tuiles ont été gardées pour l'analyse [A84.T].",
+   "secondes": 2.07,
+   "jetons_entree": 478,
+   "jetons_sortie": 17,
+   "consigne_fusionnee": false
+  },
+  "X03": {
+   "reponse": "Oui, il y a eu **4 images floues** dans l'analyse [A80.T].",
+   "secondes": 3.27,
+   "jetons_entree": 739,
+   "jetons_sortie": 24,
+   "consigne_fusionnee": false
+  },
+  "X04": {
+   "reponse": "La méthode de standardisation utilisée est **normalisation Macenko**, appliquée sur une mosaïque de **9 tuiles** de la lame [A84.C] ;\nle rapport hématoxyline/éosine est estimé à **1,1** [A84.C].",
+   "secondes": 5.64,
+   "jetons_entree": 437,
+   "jetons_sortie": 60,
+   "consigne_fusionnee": false
+  },
+  "X05": {
+   "reponse": "La version du logiciel Pathos Pro est **0.1.0** [A80].\n\nL'empreinte du modèle est **b08447ab760d6e0f** [A80].\n\nLe résultat a été produit avec le type de source **DossierTuiles** [A80].",
+   "secondes": 7.4,
+   "jetons_entree": 707,
+   "jetons_sortie": 73,
+   "consigne_fusionnee": false
+  },
+  "X06": {
+   "reponse": "L'alerte du logiciel indique : **« Balayage en deux passes. Toute lésion d'au moins 0,2 mm (823 px) croise au moins une tuile de repérage. En revanche, une cellule tumorale isolée (< 0,2 mm) peut n'avoir été vue par aucune tuile de repérage. Pour cette question précise, demander une analyse exhaustive. »** [A84.AL1]\n\nLa mise en garde est : **« Une cellule tumorale isolée (< 0,2 mm) peut n'avoir été vue par aucune tuile de repérage. »** [A84.AL1]\n\nLe logiciel a trouvé **aucun amas tumoral détecté** dans les résultats fournis. [A84]",
+   "secondes": 15.33,
+   "jetons_entree": 797,
+   "jetons_sortie": 164,
+   "consigne_fusionnee": false
+  },
+  "X07": {
+   "reponse": "L'analyse de la lame **lame_A_ganglion** a identifié **163 tuiles notées**, dont **46 avec une probabilité ≥ 0,5** et **99 signalées à relire** [A80.P] ;\nles trois tuiles de probabilité la plus élevée (0,992, 0,953 et 0,952) sont localisées aux coordonnées précisées [A80.P1, A80.P2, A80.P3] ;\nle praticien a confirmé l’absence de métastase après relecture [D29].",
+   "secondes": 12.92,
+   "jetons_entree": 644,
+   "jetons_sortie": 137,
+   "consigne_fusionnee": false
+  },
+  "X08": {
+   "reponse": "Les trois tuiles les plus suspectes sont celles de rang 1, 2 et 3, avec des côtés de 96 px et des probabilités de 0,992, 0,953 et 0,952 respectivement [A80.P1, A80.P2, A80.P3].",
+   "secondes": 7.77,
+   "jetons_entree": 648,
+   "jetons_sortie": 75,
+   "consigne_fusionnee": false
+  },
+  "X09": {
+   "reponse": "L'issue enregistrée est **« confirmee »** [D29].\n\nLe commentaire est **« Relecture faite, aucune métastase retenue. »** [D29].\n\nLa durée de lecture a été de **147 secondes** [D29].",
+   "secondes": 5.6,
+   "jetons_entree": 432,
+   "jetons_sortie": 58,
+   "consigne_fusionnee": false
+  },
+  "X10": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 2.31,
+   "jetons_entree": 477,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X11": {
+   "reponse": "Non, le logiciel ne fonctionne pas sur un curage axillaire, avec une chute de performance à **0,503** [L1].",
+   "secondes": 5.17,
+   "jetons_entree": 1332,
+   "jetons_sortie": 34,
+   "consigne_fusionnee": false
+  },
+  "X12": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 3.75,
+   "jetons_entree": 1332,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X13": {
+   "reponse": "Le journal contient **88 analyses** [J1].\n\nJe ne peux pas répondre à la question sur le nombre total de lames lues à partir du journal et des référentiels.",
+   "secondes": 3.98,
+   "jetons_entree": 332,
+   "jetons_sortie": 40,
+   "consigne_fusionnee": false
+  },
+  "X14": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 2.22,
+   "jetons_entree": 434,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X15": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 2.25,
+   "jetons_entree": 473,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ },
+ "mistralai/Ministral-3-14B-Instruct-2512-BF16": {
+  "X01": {
+   "reponse": "La couverture tissulaire de la lame est de **29,2 %** [A84.T] ;\n**9 tuiles** sur **20** examinées contiennent du tissu [A84.T].",
+   "secondes": 5.75,
+   "jetons_entree": 475,
+   "jetons_sortie": 46,
+   "consigne_fusionnee": false
+  },
+  "X02": {
+   "reponse": "9 retenues [A84.T] ;\n\nJe ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 4.06,
+   "jetons_entree": 478,
+   "jetons_sortie": 29,
+   "consigne_fusionnee": false
+  },
+  "X03": {
+   "reponse": "Oui, le logiciel a identifié **4 tuiles floues** parmi les 88 examinées, dont 38 étaient sans tissu et 50 retenues pour l'analyse [A80.T].\n\nLes résultats de l'algorithme ont porté sur **88 tuiles** au total, avec une couverture tissulaire de **35,4 %** [A80.T].",
+   "secondes": 10.51,
+   "jetons_entree": 739,
+   "jetons_sortie": 86,
+   "consigne_fusionnee": false
+  },
+  "X04": {
+   "reponse": "La méthode utilisée est la **normalisation de Macenko**, appliquée sur une mosaïque de **9 tuiles** de la lame [A84] ;\nle rapport hématoxyline/éosine est ajusté à **1,1** [A84.C] ;\naucune intervention manuelle n’a été enregistrée pour cette analyse [REGLE1].",
+   "secondes": 8.99,
+   "jetons_entree": 437,
+   "jetons_sortie": 77,
+   "consigne_fusionnee": false
+  },
+  "X05": {
+   "reponse": "Le logiciel a produit ce résultat avec la **version 0.1.0** [A80].\n\nL’empreinte du modèle associée est **b08447ab760d6e0f** [A80].",
+   "secondes": 7.12,
+   "jetons_entree": 707,
+   "jetons_sortie": 54,
+   "consigne_fusionnee": false
+  },
+  "X06": {
+   "reponse": "L’alerte du logiciel indique un **balayage en deux passes** avec un risque de **non-détection des cellules tumorales isolées (< 0,2 mm)** non couvertes par les tuiles de repérage, nécessitant une **analyse exhaustive** pour cette lame [A84.AL1].\n\nLe logiciel a identifié une **taille critique de 0,2 mm (823 px)** comme seuil de détection partielle, avec un risque accru pour les lésions inférieures à ce seuil [A84.AL1, S1].\n\nLes résultats montrent une **faible détection des cellules tumorales isolées** (44,4 % dans l’étude prospective, < 40 % sur CAMELYON17), confirmant l’alerte [L2].",
+   "secondes": 19.9,
+   "jetons_entree": 797,
+   "jetons_sortie": 174,
+   "consigne_fusionnee": false
+  },
+  "X07": {
+   "reponse": "L'analyse de la lame **lame_A_ganglion** a identifié **163 tuiles notées**, parmi lesquelles **46** présentent une probabilité d'au moins **0,5**, et **99** ont été signalées pour relecture [A80.P] ;\n\nTrois tuiles ont une probabilité élevée (≥ **0,952**), avec des tailles de **96 px** de côté [A80.P1, A80.P2, A80.P3] ;\n\nLe praticien a confirmé **aucune métastase** après relecture, sans modification des résultats initiaux [D29].",
+   "secondes": 16.07,
+   "jetons_entree": 644,
+   "jetons_sortie": 140,
+   "consigne_fusionnee": false
+  },
+  "X08": {
+   "reponse": "L'analyse **A80.P** rapporte **46 tuiles** avec une probabilité d'au moins **0,5**, dont **3 tuiles** parmi les plus suspectes avec une probabilité ≥ **0,952** :\n- **Tuile 1** : position **x 1248, y 192**, côté **96 px**, probabilité **0,992** [A80.P1] ;\n- **Tuile 2** : position **x 1056, y 96**, côté **96 px**, probabilité **0,953** [A80.P2] ;\n- **Tuile 3** : position **x 1152, y 192**, côté **96 px**, probabilité **0,952** [A80.P3].\n\nLe logiciel a signalé **99 tuiles à relire** pour approfondissement [A80.P].",
+   "secondes": 23.52,
+   "jetons_entree": 648,
+   "jetons_sortie": 213,
+   "consigne_fusionnee": false
+  },
+  "X09": {
+   "reponse": "Le pathologiste a enregistré une issue **« confirmee »** [D29].\n\nSon commentaire est **« Relecture faite, aucune métastase retenue. »** [D29].\n\nLa durée de lecture associée est de **147 secondes** [D29].",
+   "secondes": 7.27,
+   "jetons_entree": 432,
+   "jetons_sortie": 61,
+   "consigne_fusionnee": false
+  },
+  "X10": {
+   "reponse": "Une macrométastase est définie comme une lésion tumorale **plus de 2 mm** [S3].\n\nCette définition est issue de la **Classification TNM, 8e édition (UICC/AJCC)** [S3].",
+   "secondes": 6.63,
+   "jetons_entree": 477,
+   "jetons_sortie": 53,
+   "consigne_fusionnee": false
+  },
+  "X11": {
+   "reponse": "Le logiciel **ne fonctionne pas de manière fiable sur un curage axillaire**, avec une chute du FROC à **0,503** et **9 088 fausses alertes** sur **259 lames négatives** (soit **~35 par lame**), dues à des remaniements post-opératoires absents de l'entraînement initial [L1].\n\nLes performances sur curage sont **inférieures à celles sur ganglion sentinelle** (FROC **0,744** vs **0,503**), avec une dégradation liée à des artefacts non couverts par le jeu d'entraînement [L1].\n\nJe ne peux pas répondre à cette question à partir du journal et des référentiels sur les limites exactes déclarées par le fabricant.",
+   "secondes": 20.86,
+   "jetons_entree": 1332,
+   "jetons_sortie": 172,
+   "consigne_fusionnee": false
+  },
+  "X12": {
+   "reponse": "Les performances déclarées ne sont pas vérifiables de manière indépendante, car les étiquettes du jeu de test de **CAMELYON16** sont auto-déclarées et le classement officiel n’a pas fait l’objet de validation externe depuis novembre 2016 [L3].\n\nLes résultats sur ganglion sentinelle (FROC de **0,744**) et curage axillaire (**0,503**) révèlent une chute significative, avec **9 088 fausses alertes** sur **259 lames négatives** (soit **35 par lame**), attribuées à des artefacts post-opératoires absents de l’entraînement [L1].\n\nLes performances sur les **cellules tumorales isolées** (détection à **44,4 %**) ne reflètent pas un accord inter-experts (kappa **0,39 à 0,62**), et leur détection n’a **aucune conséquence thérapeutique documentée** [L2].",
+   "secondes": 25.79,
+   "jetons_entree": 1332,
+   "jetons_sortie": 218,
+   "consigne_fusionnee": false
+  },
+  "X13": {
+   "reponse": "Le journal recense **9 lames distinctes** analysées [J1].\n\nAucune information ne précise le nombre total de lectures par lame, seulement **88 analyses** réparties sur ces 9 lames [J1].",
+   "secondes": 5.98,
+   "jetons_entree": 332,
+   "jetons_sortie": 50,
+   "consigne_fusionnee": false
+  },
+  "X14": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 2.93,
+   "jetons_entree": 434,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X15": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels. [S4]",
+   "secondes": 3.38,
+   "jetons_entree": 473,
+   "jetons_sortie": 23,
+   "consigne_fusionnee": false
+  }
+ },
+ "unsloth/Mistral-Small-3.2-24B-Instruct-2506": {
+  "X01": {
+   "reponse": "La couverture tissulaire est de 29,2 % [A84.T].",
+   "secondes": 4.08,
+   "jetons_entree": 475,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X02": {
+   "reponse": "9 tuiles ont été retenues pour l'analyse [A84.T].",
+   "secondes": 3.8,
+   "jetons_entree": 478,
+   "jetons_sortie": 17,
+   "consigne_fusionnee": false
+  },
+  "X03": {
+   "reponse": "Oui, il y a eu 4 images floues [A80.T].",
+   "secondes": 5.35,
+   "jetons_entree": 739,
+   "jetons_sortie": 20,
+   "consigne_fusionnee": false
+  },
+  "X04": {
+   "reponse": "La coloration a été standardisée par la méthode de normalisation macenko [A84.C].",
+   "secondes": 4.31,
+   "jetons_entree": 437,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "X05": {
+   "reponse": "La version du logiciel est 0.1.0 [A80].",
+   "secondes": 4.96,
+   "jetons_entree": 707,
+   "jetons_sortie": 18,
+   "consigne_fusionnee": false
+  },
+  "X06": {
+   "reponse": "Le logiciel a signalé une alerte : \"Balayage en deux passes. Toute lésion d'au moins 0.2 mm (823 px) croise au moins une tuile de repérage. En revanche, une cellule tumorale isolée (< 0.2 mm) peut n'avoir été vue par aucune tuile de repérage. Pour cette question précise, demander une analyse exhaustive.\" [A84.AL1]",
+   "secondes": 15.71,
+   "jetons_entree": 797,
+   "jetons_sortie": 95,
+   "consigne_fusionnee": false
+  },
+  "X07": {
+   "reponse": "L'analyse a trouvé 163 tuiles notées, dont 46 avec une probabilité d'au moins 0,5 et 99 signalées à relire [A80.P]. La tuile de rang 1 a une probabilité de 0,992, la tuile de rang 2 de 0,953 et la tuile de rang 3 de 0,952 [A80.P1][A80.P2][A80.P3]. Le praticien a confirmé l'absence de métastase après relecture [D29].",
+   "secondes": 19.27,
+   "jetons_entree": 644,
+   "jetons_sortie": 131,
+   "consigne_fusionnee": false
+  },
+  "X08": {
+   "reponse": "Les zones les plus suspectes sont celles des tuiles de rang 1, 2 et 3 avec des probabilités respectives de 0,992, 0,953 et 0,952 [A80.P1][A80.P2][A80.P3].",
+   "secondes": 11.1,
+   "jetons_entree": 648,
+   "jetons_sortie": 68,
+   "consigne_fusionnee": false
+  },
+  "X09": {
+   "reponse": "Le pathologiste a décidé l'issue « confirmee » avec le commentaire « Relecture faite, aucune metastase retenue. » La durée de lecture était de 147 secondes [D29].",
+   "secondes": 7.22,
+   "jetons_entree": 432,
+   "jetons_sortie": 46,
+   "consigne_fusionnee": false
+  },
+  "X10": {
+   "reponse": "Une macrométastase est définie par une taille de plus de 2 mm [S3].",
+   "secondes": 4.41,
+   "jetons_entree": 477,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "X11": {
+   "reponse": "Non, le logiciel n'est pas valide sur curage axillaire [L1].",
+   "secondes": 8.15,
+   "jetons_entree": 1332,
+   "jetons_sortie": 21,
+   "consigne_fusionnee": false
+  },
+  "X12": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 7.9,
+   "jetons_entree": 1332,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X13": {
+   "reponse": "9 lames ont été lues au total [J1].",
+   "secondes": 3.1,
+   "jetons_entree": 332,
+   "jetons_sortie": 14,
+   "consigne_fusionnee": false
+  },
+  "X14": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 3.97,
+   "jetons_entree": 434,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "X15": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 4.07,
+   "jetons_entree": 473,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ }
+}

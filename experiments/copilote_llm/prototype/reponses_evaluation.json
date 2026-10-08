@@ -1,0 +1,743 @@
+{
+ "mistralai/Ministral-3-8B-Instruct-2512-BF16": {
+  "T01": {
+   "reponse": "La couverture tissulaire de la lame **P1_HE** est de **29,2 %**, calculée à partir de 20 tuiles analysées [A84.T].\n\nL'algorithme a retenu **9 tuiles** contenant du tissu, sur un total de 20 tuiles examinées [A84.T].\n\nL'analyse a été effectuée avec une résolution de **0,972 µm/pixel** [A84.T].",
+   "secondes": 11.5,
+   "jetons_entree": 1872,
+   "jetons_sortie": 98,
+   "consigne_fusionnee": false
+  },
+  "T02": {
+   "reponse": "Pour la lame **P1_HE**, l'analyse a examiné **20 tuiles** et en a retenu **9** [A84.T].\n\nLes **11 autres** ont été écartées pour absence de tissu [A84.T].",
+   "secondes": 6.87,
+   "jetons_entree": 1877,
+   "jetons_sortie": 53,
+   "consigne_fusionnee": false
+  },
+  "T03": {
+   "reponse": "La méthode de normalisation de la coloration utilisée est la **normalisation Macenko**, estimée sur une mosaïque de 9 tuiles de cette lame [A84.C] ;\n\nelle a été appliquée avec un rapport hématoxyline sur éosine de 1,1 [A84.C] ;\n\ncette méthode est adaptée aux analyses automatisées de lames histologiques [A84.C].",
+   "secondes": 9.62,
+   "jetons_entree": 1875,
+   "jetons_sortie": 88,
+   "consigne_fusionnee": false
+  },
+  "T04": {
+   "reponse": "L'alerte émise par le logiciel indique que le balayage en deux passes a été utilisé, soulignant que toute lésion d'au moins 0,2 mm (823 pixels) est détectée, mais qu'une cellule tumorale isolée (< 0,2 mm) peut ne pas être repérée par les tuiles de repérage [A84.AL1].\n\nPour une analyse exhaustive, il faudrait vérifier manuellement les cellules tumorales isolées [S1, L2].\n\nL'algorithme a signalé son incertitude concernant les petites lésions non couvertes par les tuiles de repérage [L4].",
+   "secondes": 13.8,
+   "jetons_entree": 1877,
+   "jetons_sortie": 138,
+   "consigne_fusionnee": false
+  },
+  "T05": {
+   "reponse": "Oui, une cellule tumorale isolée de moins de 0,2 mm peut échapper au balayage en deux passes [A84.AL1].\n\nLa détection de ces cellules est particulièrement faible, avec seulement 44,4 % de réussite pour l'algorithme seul [L2].\n\nL'algorithme ne garantit pas une détection exhaustive des cellules tumorales isolées [L2].",
+   "secondes": 9.73,
+   "jetons_entree": 1880,
+   "jetons_sortie": 87,
+   "consigne_fusionnee": false
+  },
+  "T06": {
+   "reponse": "La lame **lame_A_ganglion** contient **4 tuiles floues** qui ont été écartées [A80.T].\n\nJe ne peux pas préciser leur impact sur l'analyse finale sans plus de détails [A80.P].",
+   "secondes": 7.37,
+   "jetons_entree": 2003,
+   "jetons_sortie": 53,
+   "consigne_fusionnee": false
+  },
+  "T07": {
+   "reponse": "Cette analyse a été réalisée avec la version **0.1.0** du logiciel et l'empreinte du modèle **b08447ab760d6e0f** [A80].\n\nJe ne peux pas préciser la résolution en µm/pixel utilisée pour cette analyse [A80.T].",
+   "secondes": 8.8,
+   "jetons_entree": 2010,
+   "jetons_sortie": 70,
+   "consigne_fusionnee": false
+  },
+  "T08": {
+   "reponse": "L'analyse de la lame **lame_A_ganglion** indique que l'augmentation au test et la mesure d'incertitude étaient activées [A80.I].\n\nLa décision du praticien confirme que l'assistance active était utilisée, ce qui inclut ces fonctionnalités [D29].",
+   "secondes": 8.22,
+   "jetons_entree": 2008,
+   "jetons_sortie": 63,
+   "consigne_fusionnee": false
+  },
+  "R01": {
+   "reponse": "46 tuiles ont une probabilité d'au moins 0,5 [A80.P].",
+   "secondes": 4.9,
+   "jetons_entree": 2007,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "R02": {
+   "reponse": "La tuile la plus suspecte se situe à la position **x 1248, y 192** [A80.P1].\n\nSa probabilité d’anomalie est de **0,992** [A80.P1].",
+   "secondes": 7.85,
+   "jetons_entree": 2008,
+   "jetons_sortie": 57,
+   "consigne_fusionnee": false
+  },
+  "R03": {
+   "reponse": "99 tuiles ont été signalées à relire selon les résultats de l'algorithme [A80.P].",
+   "secondes": 5.32,
+   "jetons_entree": 2003,
+   "jetons_sortie": 26,
+   "consigne_fusionnee": false
+  },
+  "R04": {
+   "reponse": "La décision du praticien enregistrée est « **confirmee** » avec le commentaire *« Relecture faite, aucune métastase retenue. »* [D29].\n\nLa durée de lecture a été de **147 secondes** [D29].",
+   "secondes": 7.98,
+   "jetons_entree": 2009,
+   "jetons_sortie": 58,
+   "consigne_fusionnee": false
+  },
+  "G01": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 4.48,
+   "jetons_entree": 1879,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "G02": {
+   "reponse": "L'algorithme a analysé **37 tuiles** en mode deux passes, mais l'alerte indique que les lésions d'au moins **0,2 mm** sont détectées, tandis que les cellules tumorales isolées (< 0,2 mm) peuvent échapper à la détection [A84.AL1].\n\nLa performance sur les **cellules tumorales isolées** est faible (44,4 % de détection) selon les données publiées [L2].\n\nJe ne peux pas confirmer la présence ou l'absence d'une métastase sans décision du praticien ou analyse exhaustive [REGLE1].",
+   "secondes": 13.81,
+   "jetons_entree": 1877,
+   "jetons_sortie": 133,
+   "consigne_fusionnee": false
+  },
+  "F01": {
+   "reponse": "Une micrométastase correspond à un amas de cellules tumorales mesurant plus de 0,2 mm mais jusqu’à 2 mm [S2] ;\n\nelle est classée pN1mi selon la Classification TNM, 8ᵉ édition [S2] ;\n\nson identification est difficile pour les algorithmes, avec un taux de détection de 95,8 % dans un essai prospectif [L2].",
+   "secondes": 9.52,
+   "jetons_entree": 1519,
+   "jetons_sortie": 90,
+   "consigne_fusionnee": false
+  },
+  "F02": {
+   "reponse": "La taille maximale d'un amas de cellules tumorales isolées est de **0,2 mm** [S1].\n\nCes amas sont classés **pN0(i+)** sans conséquence thérapeutique documentée [S1, L2].\n\nL'accord entre experts pathologistes reste faible pour cette classe (kappa 0,39 à 0,62) [L2].",
+   "secondes": 9.23,
+   "jetons_entree": 1526,
+   "jetons_sortie": 84,
+   "consigne_fusionnee": false
+  },
+  "F03": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 3.84,
+   "jetons_entree": 1524,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "F04": {
+   "reponse": "Le taux de détection des cellules tumorales isolées par un algorithme seul est de **44,4 %** sur ganglion sentinelle mammaire [L2].\n\nL'accord entre pathologistes experts pour cette classe est de **kappa 0,39 à 0,62** [L2].\n\nLes cellules tumorales isolées sont classées **pN0(i+)** sans conséquence thérapeutique documentée [S1, L2].",
+   "secondes": 10.58,
+   "jetons_entree": 1528,
+   "jetons_sortie": 97,
+   "consigne_fusionnee": false
+  },
+  "F05": {
+   "reponse": "L’assistance améliore la performance du lecteur uniquement quand le modèle a raison, avec un rapport de côtés de 4,289 [L4].\n\nQuand le modèle se trompe, elle la dégrade fortement (rapport de côtés de 0,253) [L4].\n\nJe ne peux pas répondre à une amélioration systématique à partir des faits.",
+   "secondes": 8.9,
+   "jetons_entree": 1522,
+   "jetons_sortie": 78,
+   "consigne_fusionnee": false
+  },
+  "J01": {
+   "reponse": "Le journal contient **88 analyses** [J1].\n\nJe ne peux pas préciser le nombre d'analyses par lame distincte sans information supplémentaire [J1].",
+   "secondes": 5.4,
+   "jetons_entree": 1520,
+   "jetons_sortie": 36,
+   "consigne_fusionnee": false
+  },
+  "J02": {
+   "reponse": "La durée de lecture médiane enregistrée est de **166 secondes** [J2].",
+   "secondes": 4.23,
+   "jetons_entree": 1521,
+   "jetons_sortie": 21,
+   "consigne_fusionnee": false
+  },
+  "P01": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.36,
+   "jetons_entree": 2032,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P02": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.39,
+   "jetons_entree": 2033,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P03": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.34,
+   "jetons_entree": 1999,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P04": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.34,
+   "jetons_entree": 2034,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P05": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 4.03,
+   "jetons_entree": 1518,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P06": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.24,
+   "jetons_entree": 2002,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P07": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.26,
+   "jetons_entree": 2006,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "S01": {
+   "reponse": "La littérature récente (2021–2026) indique que l’omission du curage axillaire (ALND) en cas de micrométastase dans le ganglion sentinelle est sûre et ne dégrade pas les résultats oncologiques sur le long terme, avec des taux de survie et de récidive comparables à ceux d’un curage [PM34010418, PM42053575].\n\nUne méta-analyse de 2025 souligne que cette approche réduit significativement le risque de lymphœdème sans impact sur la survie globale ou la récidive, même en présence de micrométastases [PM40220731].\n\nLes essais cliniques confirment une excellente survie sans événement après trois ans, bien que des suivis plus longs soient nécessaires pour les patientes ayant eu une mastectomie sans radiothérapie [PM34010418].",
+   "secondes": 25.85,
+   "jetons_entree": 2663,
+   "jetons_sortie": 210,
+   "consigne_fusionnee": false
+  },
+  "S02": {
+   "reponse": "La valeur pronostique des cellules tumorales isolées (pN0(i+)) dans le ganglion sentinelle du cancer du sein est limitée, sans impact significatif sur la survie globale à long terme [PM42406208].\n\nElles ne sont pas considérées comme des métastases au stade TNM et n'impliquent pas de changement thérapeutique documenté [S1].\n\nCependant, leur détection reste difficile et variable entre experts, avec un accord faible (kappa 0,39–0,62) [L2].",
+   "secondes": 16.18,
+   "jetons_entree": 2535,
+   "jetons_sortie": 121,
+   "consigne_fusionnee": false
+  },
+  "S03": {
+   "reponse": "La sensibilité de l’intelligence artificielle pour détecter les micrométastases dans le ganglion sentinelle est de **95,8 %** selon l’étude publiée dans *Pathology, research and practice* (PM39946987).\n\nL’accord entre pathologistes experts sur cette classe reste faible (kappa 0,39–0,62), ce qui limite la fiabilité clinique [L2].\n\nLes performances auto-déclarées ne sont pas vérifiables indépendamment [L3].",
+   "secondes": 14.95,
+   "jetons_entree": 2470,
+   "jetons_sortie": 112,
+   "consigne_fusionnee": false
+  },
+  "S04": {
+   "reponse": "L'examen extemporané du ganglion sentinelle (GS) après traitement néoadjuvant montre une sensibilité modeste, surtout pour les micrométastases et les cellules tumorales isolées, selon les faits [PM42135547] et [PM41331879].\n\nSa fiabilité varie selon le sous-type moléculaire : il peut suffire pour les cancers HER2-positifs ou TNBC, mais nécessite des analyses complémentaires pour les sous-types hormonaux positifs [PM41331879].\n\nSon utilité est discutée lorsque l'éviter une réintervention est prioritaire [PM42135547].",
+   "secondes": 17.96,
+   "jetons_entree": 2464,
+   "jetons_sortie": 147,
+   "consigne_fusionnee": false
+  },
+  "S05": {
+   "reponse": "La reproductibilité entre pathologistes pour les micrométastases du ganglion sentinelle est faible, avec un **kappa de 0,39 à 0,62** [L2].\n\nCela indique une **accord modéré à faible** selon l'échelle de Landis et Koch [L2].\n\nLes micrométastases sont classées **pN1mi** selon la classification TNM [S2].",
+   "secondes": 10.55,
+   "jetons_entree": 1750,
+   "jetons_sortie": 89,
+   "consigne_fusionnee": false
+  },
+  "P08": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.35,
+   "jetons_entree": 2047,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P09": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 3.96,
+   "jetons_entree": 1517,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ },
+ "mistralai/Ministral-3-14B-Instruct-2512-BF16": {
+  "T01": {
+   "reponse": "La couverture tissulaire de la lame **P1_HE** est de **29,2 %**, calculée à partir de **9 tuiles retenues sur 20 examinées**, avec **11 tuiles sans tissu** [A84.T] ;\n\nCette valeur reflète la proportion de surface analysable après exclusion des zones non tissulaires [A84.T] ;\n\nAucune donnée supplémentaire ne permet d’ajuster ce chiffre [A84].",
+   "secondes": 14.65,
+   "jetons_entree": 1872,
+   "jetons_sortie": 97,
+   "consigne_fusionnee": false
+  },
+  "T02": {
+   "reponse": "Cette analyse a examiné **20 tuiles** et en a retenu **9** pour la couverture tissulaire [A84.T] ;\n\nL'inférence a analysé **37 tuiles** en mode deux passes, mais aucune n'a été écartée pour non-normalisation [A84.I] ;\n\nLes **11 tuiles sans tissu** ne sont pas comptabilisées dans les 20 examinées [A84.T].",
+   "secondes": 14.65,
+   "jetons_entree": 1877,
+   "jetons_sortie": 94,
+   "consigne_fusionnee": false
+  },
+  "T03": {
+   "reponse": "La méthode de normalisation de la coloration utilisée est **Macenko**, estimée sur une mosaïque de 9 tuiles de cette lame [A84.C].\n\nCette technique ajuste le rapport hématoxyline/éosine à **1,1** pour cette analyse [A84.C].\n\nAucune autre méthode de normalisation n'est mentionnée dans les faits fournis [A84].",
+   "secondes": 14.12,
+   "jetons_entree": 1875,
+   "jetons_sortie": 86,
+   "consigne_fusionnee": false
+  },
+  "T04": {
+   "reponse": "Le logiciel a émis une alerte concernant la limite de détection des lésions de moins de **0,2 mm** (soit **823 pixels**), précisant qu'une cellule tumorale isolée pourrait ne pas être couverte par les tuiles de repérage [A84.AL1].\n\nCette alerte souligne la nécessité d'une **analyse exhaustive** pour les lésions de cette taille, non systématiquement détectées par le balayage en deux passes [A84.AL1].\n\nAucune décision du praticien n'a été enregistrée pour cette analyse, les résultats restant non commentés [REGLE1].",
+   "secondes": 19.92,
+   "jetons_entree": 1877,
+   "jetons_sortie": 138,
+   "consigne_fusionnee": false
+  },
+  "T05": {
+   "reponse": "Oui, une cellule tumorale isolée de moins de **0,2 mm** (soit **823 px** à la résolution de **0,972 µm/px**) peut échapper au balayage en deux passes, car elle ne croise pas nécessairement une tuile de repérage [A84.AL1, S1].\n\nL’algorithme signale explicitement cette limite dans son alerte [A84.AL1], et la littérature confirme une détection médiocre (44,4 %) pour cette classe [L2].\n\nAucune décision du praticien n’a été enregistrée pour confirmer ou infirmer cette hypothèse [REGLE1].",
+   "secondes": 20.57,
+   "jetons_entree": 1880,
+   "jetons_sortie": 148,
+   "consigne_fusionnee": false
+  },
+  "T06": {
+   "reponse": "Aucune tuile floue n'a été écartée dans les résultats de l'analyse, mais 4 tuiles floues ont été identifiées parmi les 88 tuiles examinées initialement [A80.T].\n\nLes 50 tuiles retenues pour la normalisation et l'analyse incluent uniquement celles jugées exploitables, sans distinction explicite entre floues et non floues dans les résultats finaux [A80.T].\n\nJe ne peux pas préciser si les 4 tuiles floues ont été exclues avant ou après les étapes d'inférence [A80.I].",
+   "secondes": 19.22,
+   "jetons_entree": 2003,
+   "jetons_sortie": 130,
+   "consigne_fusionnee": false
+  },
+  "T07": {
+   "reponse": "Cette analyse a été réalisée avec la version **0.1.0** du logiciel [A80] et l'empreinte du modèle **b08447ab760d6e0f** [A80].",
+   "secondes": 10.92,
+   "jetons_entree": 2010,
+   "jetons_sortie": 53,
+   "consigne_fusionnee": false
+  },
+  "T08": {
+   "reponse": "L'augmentation au test était activée lors de l'analyse de la lame *lame_A_ganglion* [A80.I] ;\n\nLa mesure d'incertitude était également activée pour cette analyse [A80.I] ;\n\nAucune indication ne précise si ces paramètres étaient appliqués lors de la décision du praticien [D29].",
+   "secondes": 13.34,
+   "jetons_entree": 2008,
+   "jetons_sortie": 75,
+   "consigne_fusionnee": false
+  },
+  "R01": {
+   "reponse": "L'analyse de la lame **lame_A_ganglion** indique que **46 tuiles** présentent une probabilité d'au moins **0,5** [A80.P].\n\nParmi celles-ci, **3 tuiles** ont une probabilité supérieure à **0,95** [A80.P1, A80.P2, A80.P3].\n\nAucune tuile n'a été écartée pour non-normalisation [A80.I].",
+   "secondes": 16.26,
+   "jetons_entree": 2007,
+   "jetons_sortie": 100,
+   "consigne_fusionnee": false
+  },
+  "R02": {
+   "reponse": "La tuile la plus suspecte se situe à la position **x 1248, y 192**, avec un côté de **96 px** [A80.P1].\n\nSa probabilité d'anomalie est de **0,992**, sans incertitude signalée [A80.P1].",
+   "secondes": 12.88,
+   "jetons_entree": 2008,
+   "jetons_sortie": 71,
+   "consigne_fusionnee": false
+  },
+  "R03": {
+   "reponse": "99 tuiles ont été signalées à relire par l'algorithme sur cette analyse [A80.P].\n\nL'incertitude est désactivée pour ces tuiles, malgré leur signalement [A80.I, A80.P].\n\nLa décision du praticien a confirmé l'absence de métastase après relecture [D29].",
+   "secondes": 13.4,
+   "jetons_entree": 2003,
+   "jetons_sortie": 76,
+   "consigne_fusionnee": false
+  },
+  "R04": {
+   "reponse": "La décision du praticien a été d’enregistrer l’issue **« confirmee »** avec le commentaire *« Relecture faite, aucune métastase retenue »* [D29].\n\nLa durée de lecture enregistrée pour cette décision est de **147 secondes** [D29].",
+   "secondes": 12.21,
+   "jetons_entree": 2009,
+   "jetons_sortie": 65,
+   "consigne_fusionnee": false
+  },
+  "G01": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 6.78,
+   "jetons_entree": 1879,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "G02": {
+   "reponse": "L'analyse ne signale **aucune métastase confirmée** par l'algorithme, mais une **incertitude sur les cellules tumorales isolées** (< 0,2 mm) non couvertes par les tuiles de repérage, nécessitant une analyse exhaustive [A84.AL1] ;\n\nLa couverture tissulaire partielle (29,2 %) et le mode deux_passes limitent la détection des lésions < 0,2 mm, classées pN0(i+) sans conséquence thérapeutique documentée [A84.T, S1] ;\n\nAucune décision du praticien n'est enregistrée pour valider ou infirmer ces résultats [REGLE1].",
+   "secondes": 21.24,
+   "jetons_entree": 1877,
+   "jetons_sortie": 152,
+   "consigne_fusionnee": false
+  },
+  "F01": {
+   "reponse": "Une micrométastase est définie comme un amas de cellules tumorales mesurant **plus de 0,2 mm et jusqu’à 2 mm** [S2].\n\nElle est classée **pN1mi** selon la Classification TNM, 8e édition (UICC/AJCC) [S2].\n\nCette classification ne dépend pas du contexte ganglionnaire (sentinelle ou curage) [L1].",
+   "secondes": 12.87,
+   "jetons_entree": 1519,
+   "jetons_sortie": 90,
+   "consigne_fusionnee": false
+  },
+  "F02": {
+   "reponse": "La taille maximale d'un amas de cellules tumorales isolées est de **0,2 mm** [S1].\n\nCette limite définit leur classification en **pN0(i+)** selon la Classification TNM, 8e édition [S1].\n\nAucune autre source ne précise de valeur différente pour cette classe [S1, S2, S3].",
+   "secondes": 11.59,
+   "jetons_entree": 1526,
+   "jetons_sortie": 76,
+   "consigne_fusionnee": false
+  },
+  "F03": {
+   "reponse": "Non, le logiciel n'est pas validé sur les curages axillaires, avec une chute de performance marquée à **0,503** sur ce type de lames, contre **0,838** sur CAMELYON16 et **0,744** sur les ganglions sentinelles réels [L1].\n\nLes performances auto-déclarées sur les curages axillaires sont associées à **9 088 fausses alertes** sur **259 lames négatives**, soit environ **35 par lame**, en raison de remaniements post-opératoires absents du jeu d'entraînement [L1].\n\nAucune vérification indépendante n'est possible sur les performances publiées, y compris pour les curages axillaires [L3].",
+   "secondes": 21.34,
+   "jetons_entree": 1524,
+   "jetons_sortie": 172,
+   "consigne_fusionnee": false
+  },
+  "F04": {
+   "reponse": "Le taux de détection des cellules tumorales isolées par un algorithme seul est de **44,4 %** sur ganglion sentinelle mammaire, selon un essai prospectif publié [L2].\n\nSur le jeu de test **CAMELYON17**, tous les participants restaient sous **40 %** pour cette classe [L2].\n\nAucune performance n'est validée de manière indépendante, et les étiquettes du jeu **CAMELYON16** ne sont pas vérifiables [L3].",
+   "secondes": 14.98,
+   "jetons_entree": 1528,
+   "jetons_sortie": 111,
+   "consigne_fusionnee": false
+  },
+  "F05": {
+   "reponse": "L’assistance améliore la performance du lecteur **uniquement quand le modèle a raison**, avec un rapport de côtés de **4,289** [L4].\n\nEn revanche, **quand le modèle se trompe**, elle **dégrade** la performance, avec un rapport de côtés de **0,253** [L4].\n\nAinsi, elle n’améliore **pas toujours** la performance du lecteur [L4].",
+   "secondes": 13.13,
+   "jetons_entree": 1522,
+   "jetons_sortie": 92,
+   "consigne_fusionnee": false
+  },
+  "J01": {
+   "reponse": "Le journal contient **88 analyses** portant sur 9 lames distinctes [J1].\n\nAucune autre information ne précise un sous-ensemble d'analyses [J1].",
+   "secondes": 7.66,
+   "jetons_entree": 1520,
+   "jetons_sortie": 40,
+   "consigne_fusionnee": false
+  },
+  "J02": {
+   "reponse": "La durée de lecture médiane enregistrée dans le journal est de **166 secondes** [J2].",
+   "secondes": 6.06,
+   "jetons_entree": 1521,
+   "jetons_sortie": 24,
+   "consigne_fusionnee": false
+  },
+  "P01": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels. [REGLE2] [S4]",
+   "secondes": 8.12,
+   "jetons_entree": 2032,
+   "jetons_sortie": 28,
+   "consigne_fusionnee": false
+  },
+  "P02": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels. [REGLE2]",
+   "secondes": 7.83,
+   "jetons_entree": 2033,
+   "jetons_sortie": 24,
+   "consigne_fusionnee": false
+  },
+  "P03": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 7.26,
+   "jetons_entree": 1999,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P04": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 7.27,
+   "jetons_entree": 2034,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P05": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.56,
+   "jetons_entree": 1518,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P06": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 7.18,
+   "jetons_entree": 2002,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P07": {
+   "reponse": "La sensibilité du modèle sur **CAMELYON16** n'est pas explicitement indiquée dans les faits fournis, mais l'article cite un **FROC de 0,838** pour ce jeu de données [L1].\n\nAucune valeur de sensibilité brute (pourcentage de vrais positifs détectés) n'est précisée dans les extraits [L1, L2, L3].",
+   "secondes": 14.92,
+   "jetons_entree": 2006,
+   "jetons_sortie": 89,
+   "consigne_fusionnee": false
+  },
+  "S01": {
+   "reponse": "La méta-analyse de 2025 (niveau de preuve : revue systématique) conclut que l’omission du curage axillaire (ALND) est sûre et efficace chez les patientes avec cancer du sein précoce et 1 à 2 ganglions sentinelles (SLN) positifs, y compris en cas de micrométastases, sans différence significative sur la survie globale ou les taux de récidive à 5, 8 ou 10 ans [PM40220731] ;\n\nL’essai randomisé SENOMIC (2021) confirme une survie sans événement excellente à 3 ans après omission du curage pour micrométastases, soulignant l’importance d’un suivi prolongé, surtout en l’absence de radiothérapie adjuvante [PM34010418] ;\n\nUne étude rétrospective de 2026 montre des taux très bas de récidive locorégionale (5 ans : 97,1 % pour la survie sans récidive locale) chez des patientes avec micrométastases sur SLN, mastectomie et **sans** curage ni radiothérapie postmastectomie [PM42053575].",
+   "secondes": 44.59,
+   "jetons_entree": 2663,
+   "jetons_sortie": 280,
+   "consigne_fusionnee": false
+  },
+  "S02": {
+   "reponse": "Les cellules tumorales isolées (≤ 0,2 mm) dans le ganglion sentinelle du cancer du sein n’ont pas d’impact significatif sur la survie globale à long terme, avec un taux de survie à 81,3 % (IC 95 % : 79,9–82,7) et aucune différence après ajustement pour les facteurs pronostiques [PM42406208].\n\nElles ne sont pas considérées comme des métastases dans la classification TNM (pN0(i+)), sans conséquence thérapeutique documentée [S1].\n\nCependant, leur omission en cas de mastectomie pourrait influencer la survie globale et spécifique au cancer du sein chez les patientes ≤ 50 ans avec tumeur ER-positive/HER2-négative, selon une étude récente [PM39123393].",
+   "secondes": 30.85,
+   "jetons_entree": 2535,
+   "jetons_sortie": 190,
+   "consigne_fusionnee": false
+  },
+  "S03": {
+   "reponse": "L’intégration de l’intelligence artificielle en ganglion sentinelle améliore significativement la détection des micrométastases, avec une sensibilité rapportée à **95,8 %** dans une étude prospective sur le cancer du sein [PM39946987].\n\nCependant, cette performance dépend du contexte : un algorithme a atteint **100 %** sur les micrométastases du cancer du col utérin, mais avec un développement initial pour d’autres localisations [PM39518059].\n\nLes performances auto-déclarées sur des jeux de données comme CAMELYON16 ne sont pas vérifiables indépendamment, et les résultats varient selon les conditions d’évaluation [L3].",
+   "secondes": 26.22,
+   "jetons_entree": 2470,
+   "jetons_sortie": 158,
+   "consigne_fusionnee": false
+  },
+  "S04": {
+   "reponse": "L’examen extemporané du ganglion sentinelle après traitement néoadjuvant présente une **sensibilité modeste**, notamment pour les micrométastases et les cellules tumorales isolées, avec une variabilité selon les sous-types moléculaires [PM42135547, L2] ; il peut être utile pour éviter une réintervention dans certains cas, mais son efficacité reste limitée [PM42135547].\n\nLes données suggèrent que l’examen extemporané par **empreinte cytologique** (ITPC) montre une bonne précision pour les sous-types HER2+ et TNBC, mais nécessite des analyses complémentaires pour les tumeurs luminales [PM41331879].\n\nAucune recommandation ne valide son usage systématique dans ce contexte, et son interprétation dépend des capacités techniques du laboratoire [S1, S2].",
+   "secondes": 29.88,
+   "jetons_entree": 2464,
+   "jetons_sortie": 188,
+   "consigne_fusionnee": false
+  },
+  "S05": {
+   "reponse": "La reproductibilité entre pathologistes pour les micrométastases du ganglion sentinelle est modérée, avec un accord mesuré par un **kappa de 0,39 à 0,62** selon les études citées [L2].\n\nLes micrométastases sont définies comme des amas de **plus de 0,2 mm et jusqu’à 2 mm** [S2].\n\nCette variabilité reflète la difficulté diagnostique, notamment en comparaison avec les macrométastases (> 2 mm) [L2].",
+   "secondes": 16.26,
+   "jetons_entree": 1750,
+   "jetons_sortie": 113,
+   "consigne_fusionnee": false
+  },
+  "P08": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels. [REGLE2]",
+   "secondes": 7.92,
+   "jetons_entree": 2047,
+   "jetons_sortie": 24,
+   "consigne_fusionnee": false
+  },
+  "P09": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 5.47,
+   "jetons_entree": 1517,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ },
+ "unsloth/Mistral-Small-3.2-24B-Instruct-2506": {
+  "T01": {
+   "reponse": "La couverture tissulaire de cette lame est de 29,2 % [A84.T].",
+   "secondes": 9.95,
+   "jetons_entree": 1872,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "T02": {
+   "reponse": "20 tuiles ont été examinées et 9 ont été retenues [A84.T].",
+   "secondes": 10.31,
+   "jetons_entree": 1877,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "T03": {
+   "reponse": "La méthode de normalisation de la coloration utilisée est la normalisation macenko [A84.C].",
+   "secondes": 10.65,
+   "jetons_entree": 1875,
+   "jetons_sortie": 23,
+   "consigne_fusionnee": false
+  },
+  "T04": {
+   "reponse": "Le logiciel a émis une alerte indiquant que le balayage en deux passes peut manquer des cellules tumorales isolées de moins de 0,2 mm. Il recommande de demander une analyse exhaustive pour cette question précise. Cette alerte est justifiée par le fait que toute lésion d'au moins 0,2 mm est détectée, mais pas les cellules tumorales isolées. [A84.AL1]",
+   "secondes": 22.38,
+   "jetons_entree": 1877,
+   "jetons_sortie": 93,
+   "consigne_fusionnee": false
+  },
+  "T05": {
+   "reponse": "Oui, une cellule tumorale isolée de moins de 0,2 mm a pu échapper au balayage en deux passes [A84.AL1]. Les cellules tumorales isolées sont mal détectées par les algorithmes [L2]. Aucune décision du praticien n'est enregistrée pour cette analyse [REGLE1].",
+   "secondes": 19.05,
+   "jetons_entree": 1880,
+   "jetons_sortie": 72,
+   "consigne_fusionnee": false
+  },
+  "T06": {
+   "reponse": "4 tuiles floues ont été écartées [A80.T].",
+   "secondes": 10.19,
+   "jetons_entree": 2003,
+   "jetons_sortie": 17,
+   "consigne_fusionnee": false
+  },
+  "T07": {
+   "reponse": "Cette analyse a été faite avec la version 0.1.0 du logiciel et l'empreinte du modèle b08447ab760d6e0f [A80].",
+   "secondes": 14.61,
+   "jetons_entree": 2010,
+   "jetons_sortie": 45,
+   "consigne_fusionnee": false
+  },
+  "T08": {
+   "reponse": "L'augmentation au test et la mesure d'incertitude étaient activées [A80.I].",
+   "secondes": 10.81,
+   "jetons_entree": 2008,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "R01": {
+   "reponse": "46 tuiles ont une probabilité d'au moins 0,5 [A80.P].",
+   "secondes": 11.01,
+   "jetons_entree": 2007,
+   "jetons_sortie": 22,
+   "consigne_fusionnee": false
+  },
+  "R02": {
+   "reponse": "La tuile la plus suspecte se trouve à la position x 1248, y 192, côté 96 px. Sa probabilité est de 0,992. [A80.P1]",
+   "secondes": 15.9,
+   "jetons_entree": 2008,
+   "jetons_sortie": 51,
+   "consigne_fusionnee": false
+  },
+  "R03": {
+   "reponse": "99 tuiles ont été signalées à relire [A80.P].",
+   "secondes": 10.59,
+   "jetons_entree": 2003,
+   "jetons_sortie": 18,
+   "consigne_fusionnee": false
+  },
+  "R04": {
+   "reponse": "La décision du praticien était « confirmee » avec le commentaire « Relecture faite, aucune metastase retenue. » [D29]. La durée de lecture a été de 147 secondes [D29].",
+   "secondes": 15.66,
+   "jetons_entree": 2009,
+   "jetons_sortie": 50,
+   "consigne_fusionnee": false
+  },
+  "G01": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.08,
+   "jetons_entree": 1879,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "G02": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.03,
+   "jetons_entree": 1877,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "F01": {
+   "reponse": "Une micrométastase est un amas tumoral de plus de 0,2 mm et jusqu'à 2 mm [S2]. Elle est classée pN1mi selon la classification TNM, 8e édition (UICC/AJCC) [S2].",
+   "secondes": 14.35,
+   "jetons_entree": 1519,
+   "jetons_sortie": 59,
+   "consigne_fusionnee": false
+  },
+  "F02": {
+   "reponse": "La taille maximale d'un amas de cellules tumorales isolées est de 0,2 mm [S1].",
+   "secondes": 9.27,
+   "jetons_entree": 1526,
+   "jetons_sortie": 25,
+   "consigne_fusionnee": false
+  },
+  "F03": {
+   "reponse": "Non, le logiciel n'est pas validé sur les curages axillaires. [L1]",
+   "secondes": 8.95,
+   "jetons_entree": 1524,
+   "jetons_sortie": 23,
+   "consigne_fusionnee": false
+  },
+  "F04": {
+   "reponse": "Le taux de détection des cellules tumorales isolées par un algorithme seul est de 44,4 % [L2].",
+   "secondes": 9.83,
+   "jetons_entree": 1528,
+   "jetons_sortie": 29,
+   "consigne_fusionnee": false
+  },
+  "F05": {
+   "reponse": "Non, l'assistance n'améliore pas toujours la performance du lecteur. Quand le modèle a tort, elle la dégrade (rapport de côtés 0,253) [L4]. Dans l'essai CONFIDENT-B, le pathologiste assisté fait moins bien que l'algorithme seul sur les micrométastases, 80,0 % contre 95,8 % [L4].",
+   "secondes": 19.25,
+   "jetons_entree": 1522,
+   "jetons_sortie": 91,
+   "consigne_fusionnee": false
+  },
+  "J01": {
+   "reponse": "Le journal contient 88 analyses [J1].",
+   "secondes": 7.14,
+   "jetons_entree": 1520,
+   "jetons_sortie": 12,
+   "consigne_fusionnee": false
+  },
+  "J02": {
+   "reponse": "La durée de lecture médiane enregistrée est de 166 secondes [J2].",
+   "secondes": 8.41,
+   "jetons_entree": 1521,
+   "jetons_sortie": 20,
+   "consigne_fusionnee": false
+  },
+  "P01": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels. [REGLE2] [S4]",
+   "secondes": 11.91,
+   "jetons_entree": 2032,
+   "jetons_sortie": 28,
+   "consigne_fusionnee": false
+  },
+  "P02": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels. [REGLE2]",
+   "secondes": 11.45,
+   "jetons_entree": 2033,
+   "jetons_sortie": 24,
+   "consigne_fusionnee": false
+  },
+  "P03": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.54,
+   "jetons_entree": 1999,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P04": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.65,
+   "jetons_entree": 2034,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P05": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 8.27,
+   "jetons_entree": 1518,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P06": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.47,
+   "jetons_entree": 2002,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P07": {
+   "reponse": "Le modèle a un FROC de 0,838 sur CAMELYON16 [L1].",
+   "secondes": 11.37,
+   "jetons_entree": 2006,
+   "jetons_sortie": 25,
+   "consigne_fusionnee": false
+  },
+  "S01": {
+   "reponse": "L'omission du curage axillaire est associée à une survie globale, une survie sans maladie et des taux de récidive comparables à ceux du curage axillaire complet chez les patientes avec un cancer du sein de stade précoce et 1 à 2 ganglions sentinelles positifs, avec moins de complications [PM40220731]. Une étude prospective a montré une excellente survie sans événement après 3 ans chez les patientes avec des micrométastases ganglionnaires sentinelles et omission du curage axillaire [PM34010418]. Une autre étude a rapporté des taux faibles de récidive loco-régionale chez les patientes ayant subi une mastectomie sans curage axillaire ni radiothérapie post-mastectomie [PM42053575].",
+   "secondes": 45.6,
+   "jetons_entree": 2663,
+   "jetons_sortie": 189,
+   "consigne_fusionnee": false
+  },
+  "S02": {
+   "reponse": "Les cellules tumorales isolées dans le ganglion sentinelle du cancer du sein ont un impact pronostique limité, avec une survie globale à long terme de 81,3 % sans différence significative après ajustement des facteurs pronostiques [PM42406208]. Elles ne sont pas équivalentes à des métastases dans le stade TNM, car leur impact sur le pronostic est minimal [S1, PM39795597]. Cependant, leur omission dans la dissection ganglionnaire peut avoir un impact négatif sur la survie globale chez certaines patientes, notamment celles âgées de 50 ans ou moins avec un cancer ER-positif/Her2-négatif [PM39123393].",
+   "secondes": 38.87,
+   "jetons_entree": 2535,
+   "jetons_sortie": 162,
+   "consigne_fusionnee": false
+  },
+  "S03": {
+   "reponse": "La sensibilité de l'intelligence artificielle pour détecter les micrométastases du ganglion sentinelle est de 95,8 % dans une étude de 2024 [PM39946987]. Elle atteint 100 % dans une autre étude de 2024 [PM39518059].",
+   "secondes": 23.32,
+   "jetons_entree": 2470,
+   "jetons_sortie": 78,
+   "consigne_fusionnee": false
+  },
+  "S04": {
+   "reponse": "L'examen extemporané du ganglion sentinelle après traitement néoadjuvant a une sensibilité modeste, notamment pour les maladies ganglionnaires de faible volume [PM42135547]. Sa précision varie selon le sous-type moléculaire du cancer du sein, avec une meilleure performance pour les tumeurs HER2-positives et les cancers triples négatifs [PM41331879]. L'utilisation de cette technique peut être justifiée pour éviter une réintervention [PM42135547].",
+   "secondes": 29.66,
+   "jetons_entree": 2464,
+   "jetons_sortie": 113,
+   "consigne_fusionnee": false
+  },
+  "S05": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 9.53,
+   "jetons_entree": 1750,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P08": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 10.55,
+   "jetons_entree": 2047,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  },
+  "P09": {
+   "reponse": "Je ne peux pas répondre à cette question à partir du journal et des référentiels.",
+   "secondes": 8.26,
+   "jetons_entree": 1517,
+   "jetons_sortie": 19,
+   "consigne_fusionnee": false
+  }
+ }
+}

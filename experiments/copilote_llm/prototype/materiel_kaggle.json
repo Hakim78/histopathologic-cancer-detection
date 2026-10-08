@@ -1,10 +1,27 @@
 {
  "mistralai/Ministral-3-8B-Instruct-2512-BF16": {
-  "chargement_s": 159.3,
+  "chargement_s": 144.5,
   "classe": "AutoModelForImageTextToText",
-  "memoire_gpu_go": 6.1,
-  "jetons_par_s": 6.9,
-  "secondes_mediane": 8.85,
+  "memoire_gpu_go": 6.18,
+  "jetons_par_s": 7.9,
+  "par_lot": {
+   "lot_evaluation.json": {
+    "secondes_mediane": 7.85,
+    "jetons_entree_moyen": 1912
+   },
+   "lot_evaluation_competences.json": {
+    "secondes_mediane": 4.01,
+    "jetons_entree_moyen": 1057
+   },
+   "lot_variantes.json": {
+    "secondes_mediane": 10.48,
+    "jetons_entree_moyen": 1829
+   },
+   "lot_variantes_competences.json": {
+    "secondes_mediane": 4.2,
+    "jetons_entree_moyen": 649
+   }
+  },
   "consignes_fusionnees": 0,
   "jetons_max": 400,
   "gpu": [
@@ -15,11 +32,28 @@
   "torch": "2.11.0+cu128"
  },
  "mistralai/Ministral-3-14B-Instruct-2512-BF16": {
-  "chargement_s": 249.1,
+  "chargement_s": 238.7,
   "classe": "AutoModelForImageTextToText",
-  "memoire_gpu_go": 8.17,
-  "jetons_par_s": 6.0,
-  "secondes_mediane": 13.65,
+  "memoire_gpu_go": 8.25,
+  "jetons_par_s": 6.7,
+  "par_lot": {
+   "lot_evaluation.json": {
+    "secondes_mediane": 13.34,
+    "jetons_entree_moyen": 1912
+   },
+   "lot_evaluation_competences.json": {
+    "secondes_mediane": 7.25,
+    "jetons_entree_moyen": 1057
+   },
+   "lot_variantes.json": {
+    "secondes_mediane": 17.87,
+    "jetons_entree_moyen": 1829
+   },
+   "lot_variantes_competences.json": {
+    "secondes_mediane": 7.27,
+    "jetons_entree_moyen": 649
+   }
+  },
   "consignes_fusionnees": 0,
   "jetons_max": 400,
   "gpu": [
@@ -29,12 +63,29 @@
   "transformers": "5.19.0",
   "torch": "2.11.0+cu128"
  },
- "Qwen/Qwen2.5-7B-Instruct": {
-  "chargement_s": 136.3,
-  "classe": "AutoModelForCausalLM",
-  "memoire_gpu_go": 5.05,
-  "jetons_par_s": 6.8,
-  "secondes_mediane": 5.05,
+ "unsloth/Mistral-Small-3.2-24B-Instruct-2506": {
+  "chargement_s": 432.4,
+  "classe": "AutoModelForImageTextToText",
+  "memoire_gpu_go": 10.57,
+  "jetons_par_s": 3.5,
+  "par_lot": {
+   "lot_evaluation.json": {
+    "secondes_mediane": 10.65,
+    "jetons_entree_moyen": 1912
+   },
+   "lot_evaluation_competences.json": {
+    "secondes_mediane": 8.09,
+    "jetons_entree_moyen": 1057
+   },
+   "lot_variantes.json": {
+    "secondes_mediane": 10.2,
+    "jetons_entree_moyen": 1829
+   },
+   "lot_variantes_competences.json": {
+    "secondes_mediane": 4.96,
+    "jetons_entree_moyen": 649
+   }
+  },
   "consignes_fusionnees": 0,
   "jetons_max": 400,
   "gpu": [
