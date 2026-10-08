@@ -123,3 +123,7 @@ revue/2026-10-05-audit-complet.md
 experiments/copilote_llm/COMPARAISON_MEDGPT.md
 # Même raison : une partie de l'analyse vient du code public de MedGPT, dont les CGU interdisent l'étude à rebours.
 veille/2026-10-07-analyse-concurrents-ia-medicale-cancer.md
+
+# Corpus de la recherche documentaire : documents téléchargés et index, régénérables par recherche/corpus.py,
+# decoupage.py et index_lexical.py, sauvegardés sur le dépôt Hugging Face privé hakim78/pathos-corpus
+experiments/copilote_llm/prototype/corpus/

@@ -275,3 +275,11 @@ oncologie » [P] https://www.health-data-hub.fr/sites/default/files/2026-03/2503
 5. **COMPARAISON_MEDGPT.md** : le garder interne et le faire relire par un avocat avant tout usage public ?
 6. **Récit commercial** : renoncer à « concurrent de MedGPT » dans la communication publique au profit de « la couche pathologie et RCP, vérifiée phrase par phrase » ?
 7. **Adossement** : quel premier interlocuteur (PARTAGES, un CLCC, un éditeur de DCC comme K-Process) pour le pilote de 2027 ?
+
+## Note du 8 octobre 2026 : Mistral Large 4
+
+Sorti en aperçu le 6 octobre 2026 : 1 050 milliards de paramètres (mélange d'experts, environ 50 milliards
+actifs), texte et image, poids annoncés pour fin octobre sous une « licence Mistral personnalisée » non publiée.
+Hors cible pour Pathos Pro : plusieurs H100 nécessaires, licence inconnue, accès API seulement. Le modèle du
+produit reste choisi parmi Ministral 3 8B, 14B et Mistral Small 3.2 24B (Apache 2.0), sur le banc des 35 questions.
+À revoir si Mistral publie un modèle de 8 à 24 milliards sous Apache 2.0 dans cette génération.

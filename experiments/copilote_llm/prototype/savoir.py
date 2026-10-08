@@ -235,8 +235,71 @@ def charger_referentiels():
     return documents
 
 
+def chercher_corpus(question, maximum=3):
+    """Recherche dans le corpus indexé (recherche/) : mots exacts, sens et reclassement si les modèles sont là.
+
+    Renvoie None si aucun index n'est construit : l'appelant revient alors aux fichiers Markdown.
+    Sous le seuil de refus calibré, aucun passage n'est rendu : mieux vaut se taire que citer un passage voisin.
+    """
+    from copilote import Fait
+    try:
+        from recherche.pipeline import Chercheur
+        from recherche.index_lexical import BASE
+    except ImportError:
+        return None
+    if not os.path.exists(BASE):
+        return None
+    chercheur = _chercheur(Chercheur)
+    reponse = chercheur.chercher(question, nombre=maximum)
+    trace = {'recherche': reponse['configuration'], 'seuil': reponse['seuil'], 'refus': reponse['refus'],
+             'latences': reponse['latences']}
+    if reponse['refus']:
+        return [], trace
+    # Garde lexicale, en attendant le reclasseur : un passage ne vaut que s'il porte au moins deux des concepts
+    # médicaux reconnus dans la question (tous, s'il y en a moins de deux). Sans elle, « sensibilité de l'IA pour
+    # les micrométastases » rapportait le livre blanc européen sur l'IA (8 octobre 2026, corpus HAS).
+    motifs = [motif for motif, libelle, _ in LEXIQUE + GENERIQUES if libelle in {l for l, _ in concepts(question)}]
+    exiges = min(2, len(motifs))
+    retenus = [r for r in reponse['resultats']
+               if sum(bool(re.search(m, sans_accents(' '.join(str(r['passage'][c] or '') for c in ('titre', 'section', 'texte')))))
+                      for m in motifs) >= exiges]
+    trace['ecartes_par_le_lexique'] = len(reponse['resultats']) - len(retenus)
+    faits = []
+    for r in retenus:
+        p = r['passage']
+        section = f", {p['section']}" if p['section'] else ''
+        faits.append(Fait(f"RF{len(faits) + 1}", f"Référentiel {p['editeur']}, « {p['titre']} »{section}, version du {p['date']}. "
+                          f"{p['texte']}", 'referentiel_local',
+                          f"{p['editeur']}, {p['date']}, {p['url']}" + (f", page {p['page']}" if p['page'] else '')))
+    trace['retenus'] = [(f.id, r['id']) for f, r in zip(faits, retenus)]
+    return faits, trace
+
+
+_CHERCHEURS = {}
+
+
+def _chercheur(Chercheur):
+    """Un seul chercheur par processus : les modèles, s'ils sont là, ne se chargent qu'une fois."""
+    if 'courant' not in _CHERCHEURS:
+        encodeur = reclasseur = None
+        try:
+            from recherche import modeles
+            if modeles.present(modeles.ENCODEUR):
+                encodeur = modeles.Encodeur()
+            if modeles.present(modeles.RECLASSEUR):
+                reclasseur = modeles.Reclasseur()
+        except Exception:
+            encodeur = reclasseur = None                         # pas de modèle : recherche par mots exacts
+        _CHERCHEURS['courant'] = Chercheur(os.environ.get('COPILOTE_RECHERCHE', 'hybride+reclassement'),
+                                           encodeur=encodeur, reclasseur=reclasseur)
+    return _CHERCHEURS['courant']
+
+
 def chercher_referentiels(question, maximum=3):
     from copilote import Fait, racines
+    indexe = chercher_corpus(question, maximum)
+    if indexe is not None:
+        return indexe
     documents = charger_referentiels()
     if not documents:
         return [], {'referentiels': 'aucun document local'}

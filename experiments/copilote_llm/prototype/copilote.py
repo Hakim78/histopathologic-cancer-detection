@@ -412,6 +412,7 @@ def valider(reponse, faits):
 
 
 # ----------------------------------------------------------------------------- moteurs
+DEMANDE_LA_LITTERATURE = re.compile(r"litterature|\betudes?\b|\bessais?\b|meta.analys|publication|que dit")
 MOTS_VIDES = set("le la les un une des de du d l et ou a au aux en est sont ce cette ces que qui quoi pour par sur dans "
                  "il elle on y t s n ne pas plus quel quelle quels quelles comment pourquoi combien se sa son ses".split())
 
@@ -430,6 +431,10 @@ def repondre_extractif(question, faits, maximum=2):
     """
     import math
     savoirs = [f for f in faits if f.famille in ('referentiel_local', 'litterature')]
+    # Un référentiel passe avant un article, sauf quand la question demande la littérature elle-même : depuis
+    # le corpus du 8 octobre 2026, un passage HAS voisin du sujet passait devant les articles demandés.
+    if savoirs and DEMANDE_LA_LITTERATURE.search(normaliser(question)):
+        savoirs = [f for f in savoirs if f.famille == 'litterature'] + [f for f in savoirs if f.famille != 'litterature']
     if savoirs:                                           # question de connaissance : les sources arrivent déjà classées
         phrases = []
         for f in savoirs[:maximum]:
