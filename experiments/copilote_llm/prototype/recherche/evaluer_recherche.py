@@ -25,6 +25,7 @@ import statistics
 import time
 
 from recherche.decoupage import INDEX, normaliser
+from recherche.index_lexical import IndexLexical
 from recherche.pipeline import CONFIGURATIONS, SEUIL, Chercheur
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -32,8 +33,13 @@ QUESTIONS = os.path.join(ICI, 'questions_recherche.jsonl')
 EXPERIENCE = 'recherche-pathos'
 
 
+APOSTROPHES = str.maketrans({'’': "'", '‘': "'", '`': "'", ' ': ' ', ' ': ' ', '­': ''})
+
+
 def forme(texte):
-    return re.sub(r'\s+', ' ', normaliser(texte)).strip()
+    """Forme de comparaison : sans accents ni majuscules, apostrophes et espaces unifiées. Le 8 octobre 2026, les
+    apostrophes typographiques des PDF faisaient manquer 13 ancres sur 40 écrites avec l'apostrophe droite."""
+    return re.sub(r'\s+', ' ', normaliser(texte.translate(APOSTROPHES))).strip()
 
 
 def pertinent(passage, ancres):
@@ -55,7 +61,7 @@ def mesurer(chercheur, configuration, questions, profondeur=20):
         lignes.append({'id': q['id'], 'question': q['question'], 'repondable': q.get('repondable', True),
                        'categorie': q.get('categorie', ''), 'rang': rang, 'drapeaux': drapeaux[:10],
                        'score_premier': reponse['resultats'][0]['score'] if reponse['resultats'] else None,
-                       'premiers': [(r['id'], r['score']) for r in reponse['resultats'][:5]],
+                       'premiers': [(r['id'], r['score']) for r in reponse['resultats']],     # les 20, pour renoter sans GPU
                        'latence_ms': reponse['latences']['total_ms'], 'configuration': reponse['configuration']})
     return lignes
 
@@ -93,6 +99,24 @@ def bilan(lignes):
     mesures['latence_mediane_ms'] = round(statistics.median(latences), 1)
     mesures['latence_p95_ms'] = round(latences[min(len(latences) - 1, int(0.95 * len(latences)))], 1)
     return mesures, seuil_calibre(lignes)
+
+
+def renoter(resultats, questions):
+    """Recalcule rangs et mesures à partir des listes de résultats enregistrées (les 20 premiers identifiants) et
+    des ancres actuelles : un jeu de questions corrigé se renote sans relancer la recherche."""
+    index = IndexLexical()
+    par_id = {q['id']: q for q in questions}
+    for configuration, r in resultats['configurations'].items():
+        if any(len(l['premiers']) < 20 for l in r['lignes']):
+            continue                                        # anciens résultats : 5 identifiants seulement
+        for l in r['lignes']:
+            q = par_id.get(l['id'])
+            if q is None:
+                continue
+            drapeaux = [pertinent(index.passage(i), q.get('ancres', [])) for i, _ in l['premiers']]
+            l['rang'] = next((k + 1 for k, d in enumerate(drapeaux) if d), None)
+            l['drapeaux'] = drapeaux[:10]
+        r['mesures'], r['seuil'] = bilan(r['lignes'])
 
 
 def rapport(resultats):
@@ -162,6 +186,7 @@ def main():
         with open(arguments.importer, encoding='utf-8') as flux:
             resultats = json.load(flux)
         chemin_json = arguments.importer
+        renoter(resultats, charger_questions(arguments.questions))
     else:
         resultats = evaluer(arguments.configurations, arguments.questions)
         chemin_json = arguments.sortie
