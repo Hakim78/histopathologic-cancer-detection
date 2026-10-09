@@ -18,7 +18,7 @@ installé est celui qui a été évalué.
 
 Variables : COPILOTE_MODES (« site,extractif »), COPILOTE_URL_SITE, COPILOTE_MODELE_SITE, COPILOTE_URL_CLOUD,
 COPILOTE_MODELE_CLOUD, COPILOTE_CLE_CLOUD, COPILOTE_JOURNAL_LOGICIEL (base d'audit de Pathos Pro),
-COPILOTE_JOURNAL (journal du copilote), COPILOTE_SAVOIR (« aucun », « local » ; « ligne » interroge Europe PMC
+COPILOTE_JOURNAL (journal du copilote), COPILOTE_TRACES (« langfuse » : traces.py, démonstration seulement), COPILOTE_SAVOIR (« aucun », « local » ; « ligne » interroge Europe PMC
 et n'a de sens que si le réseau le permet), COPILOTE_COMPETENCES (« 1 » par défaut : fiche ciblée par les
 compétences métier, competences.py ; « 0 » : fiche complète).
 """
@@ -35,6 +35,7 @@ from pydantic import BaseModel
 import banc_validateur
 import competences
 import copilote
+import traces
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 MODES = [m.strip() for m in os.environ.get('COPILOTE_MODES', 'site,extractif').split(',') if m.strip()]
@@ -111,12 +112,18 @@ def sante():
 def question(entree: Question):
     if not AUTOTEST['reussi']:
         raise HTTPException(503, {'raison': "autotest des garde-fous en échec", 'echecs': AUTOTEST['echecs']})
+    with traces.question(entree.question, entree.lame, entree.analyse_id) as suivi:
+        return repondre(entree, suivi)
+
+
+def repondre(entree, suivi):
     debut = time.perf_counter()
     faits, identifiant, trace = copilote.fiche_complete(entree.question, entree.lame, entree.analyse_id, SAVOIR,
                                                         JOURNAL_LOGICIEL)
     noms, consigne = [], None
     if COMPETENCES:
         faits, noms, consigne = competences.cibler(entree.question, faits)
+    suivi.fiche(faits, trace, noms, consigne, len(faits))
     index = {f.id: f for f in faits}
     tentatives, retenue = [], None
     for mode in MODES:
@@ -134,10 +141,12 @@ def question(entree: Question):
         except Exception as erreur:                        # injoignable, délai dépassé : on passe au suivant
             essai.update(erreur=f'{type(erreur).__name__}: {erreur}'[:200], secondes=round(time.perf_counter() - t0, 2))
             tentatives.append(essai)
+            suivi.tentative(essai)
             continue
         valide, motifs = copilote.valider(brut, faits)
         essai.update(valide=valide, motifs=motifs, secondes=round(time.perf_counter() - t0, 2), reponse_brute=brut)
         tentatives.append(essai)
+        suivi.tentative(essai)
         if valide:
             # Pas de source affichée sur un refus ; la phrase de refus ajoutée après une réponse est retirée.
             retenue = (mode, copilote.SILENCE if motifs == ['silence'] else copilote.sans_silence_superflu(brut))
@@ -156,6 +165,7 @@ def question(entree: Question):
     }
     journaliser({'horodatage': time.strftime('%Y-%m-%dT%H:%M:%S'), 'question': entree.question, 'lame': entree.lame,
                  'analyse_id': identifiant, 'savoir': trace, **resultat})
+    suivi.fin(resultat)
     return resultat
 
 

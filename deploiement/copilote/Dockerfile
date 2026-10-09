@@ -8,7 +8,7 @@
 
 FROM python:3.12-slim-bookworm
 
-RUN pip install --no-cache-dir fastapi==0.115.0 "uvicorn[standard]==0.30.0" pydantic==2.12.5 requests==2.32.5
+RUN pip install --no-cache-dir fastapi==0.115.0 "uvicorn[standard]==0.30.0" pydantic==2.12.5 requests==2.32.5 langfuse==4.17.0
 
 # copilote.py calcule ses chemins depuis la racine du dépôt (journal/, pathos/serveur.py pour les
 # limites déclarées) : on reproduit cette arborescence sous /app.
@@ -16,7 +16,10 @@ WORKDIR /app/experiments/copilote_llm/prototype
 COPY experiments/copilote_llm/prototype/copilote.py experiments/copilote_llm/prototype/savoir.py \
      experiments/copilote_llm/prototype/banc_validateur.py experiments/copilote_llm/prototype/banc_validateur.jsonl \
      experiments/copilote_llm/prototype/lot_evaluation.json experiments/copilote_llm/prototype/reference_garde_fous.json \
-     experiments/copilote_llm/prototype/service.py experiments/copilote_llm/prototype/competences.py ./
+     experiments/copilote_llm/prototype/service.py experiments/copilote_llm/prototype/competences.py \
+     experiments/copilote_llm/prototype/traces.py ./
+# La recherche documentaire : le code seulement ; l'index (corpus/) est monté, il n'entre pas dans l'image.
+COPY experiments/copilote_llm/prototype/recherche/*.py experiments/copilote_llm/prototype/recherche/sources.json ./recherche/
 COPY experiments/copilote_llm/prototype/referentiels/ ./referentiels/
 COPY experiments/copilote_llm/prototype/competences/ ./competences/
 # Seulement lu comme texte (constante LIMITES), jamais importé : le copilote ne dépend pas du serveur.
