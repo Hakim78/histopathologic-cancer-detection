@@ -1,0 +1,56 @@
+# Serveur de DÉMONSTRATION sur Internet, consultable depuis un téléphone. Données de démonstration seulement.
+#
+#   docker compose -f docker-compose.yml -f deploiement/demo/docker-compose.demo.yml up -d
+#
+# Ce que ça change par rapport à la pile de l'hôpital :
+#   - le proxy écoute sur 80 et 443 et obtient un certificat HTTPS tout seul (Caddy, Let's Encrypt) ;
+#   - chaque page demande un mot de passe (Caddyfile : basic_auth) ;
+#   - MLflow est servi, en lecture, sur la base locale copiée sur le serveur ;
+#   - le copilote lit le corpus indexé et envoie ses traces à Langfuse si les clés sont dans .env.
+# Variables (.env) : DOMAINE (par exemple demo.pathos-pro.fr, ou 51-15-0-1.sslip.io sans nom de domaine),
+# MOT_DE_PASSE_HACHE (sortie de « docker run --rm caddy:2.8-alpine caddy hash-password --plaintext 'votre mot de passe' »),
+# LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST (facultatif).
+
+services:
+  proxy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes: !override
+      - ./deploiement/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_donnees:/data            # le certificat HTTPS doit survivre au conteneur
+    environment:
+      DOMAINE: ${DOMAINE:?DOMAINE manquant dans .env}
+      MOT_DE_PASSE_HACHE: ${MOT_DE_PASSE_HACHE:?MOT_DE_PASSE_HACHE manquant dans .env}
+    tmpfs: !override [/config]
+    depends_on: [pathos, copilote, mlflow]
+
+  copilote:
+    volumes:
+      - ./experiments/copilote_llm/prototype/corpus:/app/experiments/copilote_llm/prototype/corpus:ro
+    environment:
+      COPILOTE_SAVOIR: local
+      COPILOTE_TRACES: ${COPILOTE_TRACES:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-https://cloud.langfuse.com}
+      COPILOTE_ENVIRONNEMENT: demonstration
+    networks: [interne, exposition]       # sortie nécessaire vers Langfuse ; jamais dans la pile de l'hôpital
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.16.1
+    command: ["mlflow", "server", "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artefacts",
+              "--host", "0.0.0.0", "--port", "5000", "--workers", "1", "--static-prefix", "/mlflow"]
+    volumes:
+      - ./experiments/copilote_llm/prototype/mlflow:/mlflow
+    environment:
+      MLFLOW_DISABLE_TELEMETRY: "true"
+    networks: [interne]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 1G}
+
+volumes:
+  caddy_donnees: {}

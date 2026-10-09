@@ -1,0 +1,28 @@
+# Serveur de démonstration : HTTPS automatique, un mot de passe pour tout. Données de démonstration seulement.
+#
+#   https://DOMAINE            visionneuse Pathos Pro
+#   https://DOMAINE/copilote/  page du copilote (téléphone compris)
+#   https://DOMAINE/mlflow/    MLflow, en lecture
+# Le mot de passe est haché (« caddy hash-password »), jamais en clair dans ce fichier ni dans .env.
+
+{
+	admin off
+}
+
+{$DOMAINE} {
+	basic_auth {
+		hakim {$MOT_DE_PASSE_HACHE}
+	}
+
+	handle_path /copilote/* {
+		reverse_proxy copilote:8100
+	}
+
+	handle_path /mlflow/* {
+		reverse_proxy mlflow:5000
+	}
+
+	handle {
+		reverse_proxy pathos:8000
+	}
+}
