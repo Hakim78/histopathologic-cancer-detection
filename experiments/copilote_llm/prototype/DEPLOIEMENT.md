@@ -49,6 +49,17 @@ figés) et compare le résultat aux minimums de `reference_garde_fous.json`. En 
 répondre (503) et `/sante` dit pourquoi. L'établissement vérifie ainsi, sur son propre serveur, que le
 copilote installé est bien celui qui a été mesuré.
 
+## Deux suivis, deux rôles
+
+- **MLflow** mesure des lots : une évaluation (35 questions, banc des garde-fous, modèles de vision) est un run,
+  comparable aux précédents. C'est ce qui prouve une version.
+- **Langfuse** (`traces.py`) suit chaque question réelle : fiche envoyée, compétence, chaque tentative avec sa
+  réponse brute, verdict du validateur, temps par étape, et le retour du pathologiste (« cette réponse vous
+  a-t-elle servi ? », bouton sous chaque réponse, score `reponse_utile`). Réservé à la **démonstration** : rien
+  ne part sans `COPILOTE_TRACES=langfuse` et les clés, un masque remplace adresses, téléphones, dates de
+  naissance et noms à civilité avant l'envoi, et la pile de l'hôpital n'a pas ces variables. Hébergement
+  Langfuse Cloud en Irlande (région Europe) ; une instance auto-hébergée prend la même adresse.
+
 ## Dimensionnement
 
 - Une question = environ 1 500 jetons en entrée (la fiche), moins de 150 en sortie.

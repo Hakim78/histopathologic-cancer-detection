@@ -2115,7 +2115,10 @@ function carteCopilote(reponse) {
     + (reponse.silence && !etat.analyse?.impression && !etat.analyse?.decision
       ? '<p class="note">Les résultats de l’algorithme ne sont commentés qu’après votre décision, dans l’onglet Décision.</p>' : '')
     + pourquoiSansModele(reponse)
-    + (sources ? `<ul class="copilote-sources">${sources}</ul>` : '');
+    + (sources ? `<ul class="copilote-sources">${sources}</ul>` : '')
+    // Retour du pathologiste, seulement quand une trace existe pour le recevoir (Langfuse, demonstration).
+    + (reponse.trace_id ? `<div class="copilote-retour" data-trace="${echapper(reponse.trace_id)}"><span>Cette réponse vous a-t-elle servi ?</span>`
+      + '<button type="button" class="utile" data-utile="1">Oui</button><button type="button" class="utile" data-utile="0">Non</button></div>' : '');
 }
 
 async function questionnerCopilote(question) {
@@ -2169,7 +2172,22 @@ $('copilote-exemples').addEventListener('click', (evenement) => {
   const bouton = evenement.target.closest('button');
   if (bouton) questionnerCopilote(bouton.textContent);
 });
-$('copilote-fil').addEventListener('click', (evenement) => {
+$('copilote-fil').addEventListener('click', async (evenement) => {
+  const retour = evenement.target.closest('.utile');
+  if (retour) {
+    // Le retour part au copilote, qui le pose sur la trace de la reponse. Un « non » demande un mot d'explication.
+    const bloc = retour.closest('.copilote-retour');
+    const utile = retour.dataset.utile === '1';
+    const commentaire = utile ? null : (window.prompt("Qu'est-ce qui manquait ou était faux ? (facultatif)") || null);
+    try {
+      await api('/api/copilote/retour', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trace_id: bloc.dataset.trace, utile, commentaire }) });
+      bloc.textContent = 'Merci, retour enregistré.';
+    } catch (erreur) {
+      bloc.textContent = `Retour non enregistré : ${erreur.message}`;
+    }
+    return;
+  }
   const bouton = evenement.target.closest('.cite');
   const cible = bouton && document.getElementById(bouton.dataset.cible);
   if (!cible) return;

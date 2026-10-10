@@ -95,7 +95,13 @@ class Question(BaseModel):
     analyse_id: int | None = None
 
 
-app = FastAPI(title='Copilote Pathos Pro', docs_url=None, redoc_url=None)
+class Retour(BaseModel):
+    trace_id: str
+    utile: bool
+    commentaire: str | None = None
+
+
+app = FastAPI(title='Copilote Pathos Pro', docs_url=None, redoc_url=None, on_shutdown=[traces.arreter])
 
 
 @app.get('/sante')
@@ -162,11 +168,20 @@ def repondre(entree, suivi):
         'competences': noms,
         'faits_envoyes': len(faits),
         'secondes': round(time.perf_counter() - debut, 2),
+        'trace_id': suivi.identifiant,                     # None sans Langfuse ; sert au retour du pathologiste
     }
     journaliser({'horodatage': time.strftime('%Y-%m-%dT%H:%M:%S'), 'question': entree.question, 'lame': entree.lame,
                  'analyse_id': identifiant, 'savoir': trace, **resultat})
     suivi.fin(resultat)
     return resultat
+
+
+@app.post('/retour')
+def retour(entree: Retour):
+    """Le pathologiste dit si la réponse lui a servi. Journalisé toujours, envoyé à Langfuse si les traces sont actives."""
+    journaliser({'horodatage': time.strftime('%Y-%m-%dT%H:%M:%S'), 'retour': True, 'trace_id': entree.trace_id,
+                 'utile': entree.utile, 'commentaire': entree.commentaire})
+    return {'envoye': traces.retour(entree.trace_id, entree.utile, entree.commentaire)}
 
 
 # Page de démonstration. Mêmes couleurs que la visionneuse (pathos/web/style.css), aucune ressource externe : elle
@@ -251,6 +266,9 @@ body{margin:0;display:flex;flex-direction:column;background:var(--fond);color:va
 @keyframes pulse{50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.points i{animation:none;opacity:.6}.source{transition:none}}
 .erreur{color:var(--rejete)}
+.retour{display:flex;align-items:center;gap:var(--e2);margin-top:var(--e3);font-size:12px;color:var(--tertiaire)}
+.retour button{font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--bordure);border-radius:999px;background:var(--panneau);cursor:pointer}
+.retour button:hover{border-color:var(--selection);color:var(--selection)}
 
 .saisie{background:var(--panneau);border-top:1px solid var(--bordure-douce);padding:var(--e3) var(--e4) var(--e4)}
 .saisie .colonne{gap:var(--e2)}
@@ -355,7 +373,9 @@ function carte(d) {
     (d.competences && d.competences.length ? '<span title="Compétences métier appliquées">' + echapper(d.competences.join(', ')) + '</span>' : '') +
     '</div>' +
     '<div class="texte">' + avecCitations(d.reponse, p) + '</div>' + pourquoi(d) +
-    (sources ? '<div class="sources"><h2>Sources, mot pour mot</h2>' + sources + '</div>' : '');
+    (sources ? '<div class="sources"><h2>Sources, mot pour mot</h2>' + sources + '</div>' : '') +
+    (d.trace_id ? '<div class="retour" data-trace="' + echapper(d.trace_id) + '"><span>Cette réponse vous a-t-elle servi ?</span>' +
+      '<button class="utile" data-utile="1">Oui</button><button class="utile" data-utile="0">Non</button></div>' : '');
 }
 
 async function demander(texte) {
@@ -392,7 +412,16 @@ document.querySelectorAll('.exemple').forEach(b => b.addEventListener('click', (
   if (b.dataset.lame) $('lame').value = b.dataset.lame;
   demander(b.textContent);
 }));
-$('colonne').addEventListener('click', e => {
+$('colonne').addEventListener('click', async e => {
+  const u = e.target.closest('.utile');
+  if (u) {
+    const bloc = u.closest('.retour');
+    const commentaire = u.dataset.utile === '0' ? (prompt('Qu’est-ce qui manquait ou était faux ? (facultatif)') || null) : null;
+    const r = await fetch('retour', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({trace_id: bloc.dataset.trace, utile: u.dataset.utile === '1', commentaire})});
+    bloc.innerHTML = '<span>' + (r.ok ? 'Merci, retour enregistré.' : 'Retour non enregistré.') + '</span>';
+    return;
+  }
   const b = e.target.closest('.cite'); if (!b) return;
   const cible = document.getElementById(b.dataset.cible); if (!cible) return;
   cible.scrollIntoView({behavior: 'smooth', block: 'center'});

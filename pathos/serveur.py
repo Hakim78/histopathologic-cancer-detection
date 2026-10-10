@@ -975,6 +975,19 @@ def questionner_copilote(entree: QuestionCopilote):
                              delai=COPILOTE_DELAI)
 
 
+class RetourCopilote(BaseModel):
+    trace_id: str
+    utile: bool
+    commentaire: str | None = None
+
+
+@application.post('/api/copilote/retour')
+def retour_copilote(entree: RetourCopilote):
+    """Le pathologiste dit si la reponse lui a servi : relaye au copilote, qui le pose sur la trace."""
+    return _appeler_copilote('/retour', {'trace_id': entree.trace_id, 'utile': entree.utile,
+                                         'commentaire': (entree.commentaire or '')[:500] or None})
+
+
 @application.get('/api/journal')
 def lire_journal():
     return etat['journal'].statistiques()

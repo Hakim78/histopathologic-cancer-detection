@@ -2,29 +2,58 @@
 
 MLflow mesure des LOTS (une évaluation = un run). Langfuse suit chaque question réelle : la fiche construite,
 la compétence appliquée, chaque tentative de moteur avec sa réponse brute, le verdict du validateur, le temps
-de chaque étape ; on y trie, filtre, note et commente les réponses au fil des jours.
+de chaque étape, et le retour du pathologiste ; on y trie, filtre, note et commente les réponses au fil des jours.
 
 Deux garde-fous, parce que les traces quittent la machine :
   - rien ne part sans COPILOTE_TRACES=langfuse ET les clés LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY ;
   - réservé aux données de DÉMONSTRATION. Dans la pile de l'hôpital, ces variables n'existent pas : le journal
     local (journal_copilote.jsonl) reste la seule trace, et contient déjà les mêmes champs.
-Hôte : LANGFUSE_HOST (défaut : https://cloud.langfuse.com, région Europe, Irlande). Une instance auto-hébergée
-(code MIT) prend la même adresse.
+Et un masque, appliqué dans l'application avant tout envoi (jamais côté serveur) : adresses électroniques,
+numéros de téléphone, dates de naissance et noms précédés d'une civilité sont remplacés par « [masqué] ».
 
-Une trace = une observation racine « question » (chain), avec pour enfants :
+Hôte : LANGFUSE_BASE_URL (défaut : https://cloud.langfuse.com, région Europe, Irlande). Une instance
+auto-hébergée (code MIT) prend la même adresse.
+
+Une trace = une observation racine « copilote-question » (chain), avec pour enfants :
   fiche        (retriever)   faits de la fiche, mode de savoir, compétences, consigne ajoutée
-  <mode>       (generation)  chaque tentative : modèle, réponse brute, secondes, ou erreur
+  <mode>       (generation)  chaque tentative : modèle, réponse brute, secondes ; (tool) pour le moteur sans modèle
   validateur   (guardrail)   verdict et motifs de la tentative
-Scores de la trace : valide (booléen), silence (booléen), moteur (catégorie), secondes (numérique).
+Scores posés par le service : valide, silence (booléens), moteur (catégorie), secondes (numérique).
+Score posé par le pathologiste depuis l'interface (POST /retour) : reponse_utile (booléen) avec son commentaire.
 Session = la lame (ou l'identifiant d'analyse) : toutes les questions posées sur une lame se lisent ensemble.
+
+Pratiques suivies (documentation Langfuse, 10 octobre 2026) : attributs propagés avant l'ouverture de la trace,
+entrée et sortie posées explicitement sur la racine, observations manuelles toujours terminées, masque dans
+l'application, flush après chaque question et shutdown à l'arrêt du service.
 """
 import contextlib
 import os
+import re
 import sys
 
 ACTIF = os.environ.get('COPILOTE_TRACES') == 'langfuse'
-HOTE = os.environ.get('LANGFUSE_HOST') or os.environ.get('LANGFUSE_BASE_URL') or 'https://cloud.langfuse.com'
+HOTE = os.environ.get('LANGFUSE_BASE_URL') or os.environ.get('LANGFUSE_HOST') or 'https://cloud.langfuse.com'
 _CLIENT = None
+MASQUE = '[masqué]'
+SENSIBLE = [re.compile(m, re.I) for m in (
+    r"[\w.+-]+@[\w-]+\.[\w.-]+",                                          # adresse électronique
+    r"(?<!\d)(?:\+33|0)\s?[1-9](?:[\s.-]?\d{2}){4}(?!\d)",               # téléphone français
+    r"\b(?:ne|nee|né|née)\s+le\s+\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}",        # date de naissance
+    r"\b(?:mme|mlle|madame|monsieur|m\.|mr|dr|docteur|pr)\s+[A-ZÀ-Ý][\w'-]+(?:\s+[A-ZÀ-Ý][\w'-]+)?",   # civilité + nom
+)]
+
+
+def masquer(*, data, **_):
+    """Masque appliqué par le SDK à toute donnée posée sur une observation, avant l'envoi."""
+    if isinstance(data, str):
+        for motif in SENSIBLE:
+            data = motif.sub(MASQUE, data)
+        return data
+    if isinstance(data, dict):
+        return {k: masquer(data=v) for k, v in data.items()}
+    if isinstance(data, (list, tuple)):
+        return [masquer(data=v) for v in data]
+    return data
 
 
 def client():
@@ -37,10 +66,15 @@ def client():
             print("traces : COPILOTE_TRACES=langfuse mais clés LANGFUSE_* absentes, traces coupées", file=sys.stderr)
             return None
         from langfuse import Langfuse
-        _CLIENT = Langfuse(base_url=HOTE, environment=os.environ.get('COPILOTE_ENVIRONNEMENT', 'demonstration'),
-                           release=os.environ.get('COPILOTE_VERSION'))
-        print(f"traces : envoyées à {HOTE} (données de démonstration seulement)", file=sys.stderr)
+        _CLIENT = Langfuse(base_url=HOTE, mask=masquer, release=os.environ.get('COPILOTE_VERSION'))
+        print(f"traces : envoyées à {HOTE} (données de démonstration seulement, masque actif)", file=sys.stderr)
     return _CLIENT
+
+
+def arreter():
+    """À l'arrêt du service : vide la file et ferme les fils d'envoi (recommandé pour un service qui tourne longtemps)."""
+    if _CLIENT is not None:
+        _CLIENT.shutdown()
 
 
 class Trace:
@@ -48,39 +82,40 @@ class Trace:
 
     def __init__(self, racine, lf):
         self.racine, self.lf = racine, lf
+        self.identifiant = lf.get_current_trace_id() if lf else None
 
     def fiche(self, faits, trace_savoir, competences, consigne, faits_envoyes):
         if not self.lf:
             return
-        obs = self.lf.start_observation(name='fiche', as_type='retriever',
-                                        input={'savoir': trace_savoir, 'competences': competences, 'consigne': consigne},
-                                        output=[{'id': f.id, 'famille': f.famille, 'texte': f.texte} for f in faits],
-                                        metadata={'faits_envoyes': faits_envoyes})
+        obs = self.racine.start_observation(name='fiche', as_type='retriever',
+                                            input={'savoir': trace_savoir, 'competences': competences, 'consigne': consigne},
+                                            output=[{'id': f.id, 'famille': f.famille, 'texte': f.texte} for f in faits],
+                                            metadata={'faits_envoyes': faits_envoyes})
         obs.end()
 
     def tentative(self, essai):
         if not self.lf:
             return
-        nom = essai['mode']
+        nom, modele = essai['mode'], essai.get('modele')
         if essai.get('erreur'):
-            obs = self.lf.start_observation(name=nom, as_type='generation', model=essai.get('modele'), level='ERROR',
-                                            status_message=essai['erreur'], metadata={'secondes': essai.get('secondes')})
+            obs = self.racine.start_observation(name=nom, as_type='generation', model=modele, level='ERROR',
+                                                status_message=essai['erreur'], metadata={'secondes': essai.get('secondes')})
             obs.end()
             return
-        obs = self.lf.start_observation(name=nom, as_type='generation' if nom != 'extractif' else 'tool',
-                                        model=essai.get('modele'), output=essai.get('reponse_brute'),
-                                        metadata={'secondes': essai.get('secondes')})
+        obs = self.racine.start_observation(name=nom, as_type='generation' if nom != 'extractif' else 'tool', model=modele,
+                                            output=essai.get('reponse_brute'), metadata={'secondes': essai.get('secondes')})
         obs.end()
-        garde = self.lf.start_observation(name='validateur', as_type='guardrail', input=essai.get('reponse_brute'),
-                                          output={'valide': essai.get('valide'), 'motifs': essai.get('motifs')},
-                                          level='DEFAULT' if essai.get('valide') else 'WARNING')
+        garde = self.racine.start_observation(name='validateur', as_type='guardrail', input=essai.get('reponse_brute'),
+                                              output={'valide': essai.get('valide'), 'motifs': essai.get('motifs')},
+                                              level='DEFAULT' if essai.get('valide') else 'WARNING')
         garde.end()
 
     def fin(self, resultat):
         if not self.lf:
             return
         self.racine.update(output={'reponse': resultat['reponse'], 'moteur': resultat['moteur'],
-                                   'faits_cites': [f['id'] for f in resultat['faits_cites']]})
+                                   'faits_cites': [f['id'] for f in resultat['faits_cites']]},
+                           metadata={'competences': resultat.get('competences'), 'faits_envoyes': resultat.get('faits_envoyes')})
         self.lf.score_current_trace(name='valide', value=resultat['moteur'] != 'silence', data_type='BOOLEAN')
         self.lf.score_current_trace(name='silence', value=bool(resultat.get('silence')), data_type='BOOLEAN')
         self.lf.score_current_trace(name='moteur', value=resultat['moteur'], data_type='CATEGORICAL')
@@ -96,9 +131,23 @@ def question(texte, lame=None, analyse_id=None):
         return
     from langfuse import propagate_attributes
     session = lame or (f'analyse-{analyse_id}' if analyse_id else None)
-    # La session (la lame) et la version se posent AVANT d'ouvrir la trace : elles se propagent à tous ses enfants.
-    with propagate_attributes(session_id=session, version=os.environ.get('COPILOTE_VERSION'), tags=['copilote']):
-        with lf.start_as_current_observation(name='question', as_type='chain',
+    # La session (la lame), l'environnement et la version se posent AVANT d'ouvrir la trace : ils se propagent à
+    # toutes ses observations.
+    with propagate_attributes(session_id=session, trace_name='copilote-question', tags=['copilote'],
+                              environment=os.environ.get('COPILOTE_ENVIRONNEMENT', 'demonstration'),
+                              version=os.environ.get('COPILOTE_VERSION')):
+        with lf.start_as_current_observation(name='copilote-question', as_type='chain',
                                              input={'question': texte, 'lame': lame, 'analyse_id': analyse_id}) as racine:
             yield Trace(racine, lf)
     lf.flush()
+
+
+def retour(identifiant, utile, commentaire=None):
+    """Retour du pathologiste sur une réponse, posé comme score sur sa trace. Vrai si envoyé."""
+    lf = client()
+    if lf is None or not identifiant:
+        return False
+    lf.create_score(trace_id=identifiant, name='reponse_utile', value=bool(utile), data_type='BOOLEAN',
+                    comment=masquer(data=commentaire) if commentaire else None)
+    lf.flush()
+    return True
