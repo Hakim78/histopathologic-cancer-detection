@@ -226,6 +226,8 @@ def repondre(question, faits, moteur='extractif', url=None, modele=None, cle=Non
         return f"{regle.texte.rstrip('.')} [REGLE2]."
     if moteur == 'serveur':
         return repondre_serveur(question, faits, url, modele, cle, consigne=consigne)
+    if moteur == 'bedrock':
+        return repondre_bedrock(question, faits, modele, region=url, consigne=consigne)
     return repondre_extractif(question, faits)
 
 
@@ -479,6 +481,22 @@ def repondre_serveur(question, faits, url, modele, cle=None, delai=None, consign
     reponse = requests.post(url.rstrip('/') + '/chat/completions', headers=entetes, json=corps, timeout=delai)
     reponse.raise_for_status()
     return reponse.json()['choices'][0]['message']['content'].strip()
+
+
+def repondre_bedrock(question, faits, modele, region=None, consigne=None, delai=None):
+    """Moteur cloud : Claude via Amazon Bedrock, servi depuis les régions européennes (profil d'inférence « eu. »).
+
+    Réservé aux questions GÉNÉRALES (aucun fait d'analyse dans la fiche : voir service.py) : l'éditeur est
+    américain et le service n'est pas certifié HDS. Identifiants AWS dans l'environnement (AWS_ACCESS_KEY_ID,
+    AWS_SECRET_ACCESS_KEY) ; région par défaut AWS_REGION ou eu-central-1 (Francfort).
+    """
+    from anthropic import AnthropicBedrock
+    region = region or os.environ.get('AWS_REGION', 'eu-central-1')
+    client = AnthropicBedrock(aws_region=region, timeout=delai or float(os.environ.get('COPILOTE_DELAI', '120')))
+    messages = construire_messages(question, faits, consigne)
+    reponse = client.messages.create(model=modele, max_tokens=400, temperature=0, system=messages[0]['content'],
+                                     messages=[{'role': 'user', 'content': messages[1]['content']}])
+    return ''.join(bloc.text for bloc in reponse.content if getattr(bloc, 'type', '') == 'text').strip()
 
 
 def interroger(question, lame=None, analyse_id=None, moteur='extractif', url=None, modele=None, cle=None,

@@ -84,8 +84,9 @@ def bilan(lignes, etiquette):
 
 if __name__ == '__main__':
     analyseur = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    analyseur.add_argument('--moteur', choices=['extractif', 'serveur'], default='extractif')
-    analyseur.add_argument('--url', default=os.environ.get('PATHOS_LLM_URL'))
+    analyseur.add_argument('--moteur', choices=['extractif', 'serveur', 'bedrock'], default='extractif',
+                           help="serveur : API compatible OpenAI (vLLM, llama.cpp, Mistral API) ; bedrock : Claude en Europe via AWS")
+    analyseur.add_argument('--url', default=os.environ.get('PATHOS_LLM_URL'), help='URL du serveur, ou région AWS pour bedrock')
     analyseur.add_argument('--modele', default=os.environ.get('PATHOS_LLM_MODELE', 'Qwen/Qwen2.5-7B-Instruct'))
     analyseur.add_argument('--cle', default=os.environ.get('PATHOS_LLM_CLE'))
     analyseur.add_argument('--exporter')

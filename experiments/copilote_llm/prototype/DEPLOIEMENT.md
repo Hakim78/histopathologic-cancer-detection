@@ -26,6 +26,14 @@ interroge.
 | B. Hébergé souverain | instance GPU Scaleway, Paris, dans le périmètre HDS de Scaleway, avec vLLM opéré par Pathos Pro (les offres Managed Inference et Generative APIs ne figurent pas dans ce périmètre au 7 octobre 2026) | la fiche de faits, **non pseudonymisée** : identifiant de lame, horodatage, commentaire libre du praticien | HDS + contrat de sous-traitance ; Pathos Pro peut alors relever lui-même de l'activité HDS 5 | établissement sans serveur adapté, sur décision écrite |
 | C. Sans modèle | aucun modèle : moteur extractif | aucune | aucun | repli automatique quand le serveur de modèle ne répond pas ou que sa réponse est rejetée ; établissement qui refuse tout modèle génératif |
 
+**Deux étages depuis le 10 octobre 2026.** Une question sur la lame (sa fiche contient des faits d'analyse ou
+de décision) suit `COPILOTE_MODES` : rien ne sort. Une question générale (définition, recommandation, littérature :
+sa fiche ne contient que référentiels, corpus et compteurs) peut suivre `COPILOTE_MODES_GENERALES`, où
+l'établissement a le droit de déclarer un modèle de pointe dans le cloud européen : `mistral` (API Mistral, Paris)
+ou `bedrock` (Claude via Amazon Bedrock, profil européen). Les deux sont mesurés sur le même banc que les modèles
+locaux (`evaluer.py --moteur serveur --url https://api.mistral.ai/v1` ou `--moteur bedrock`). Le filtre à lexique et
+l'absence de fait d'analyse garantissent qu'aucune donnée de lame ou de patient n'y part.
+
 Le service web (`service.py`) essaie les modes dans l'ordre déclaré par l'établissement
 (`COPILOTE_MODES`, par exemple `site,extractif`). Il ne passe **jamais** au mode B si l'établissement ne
 l'a pas écrit dans sa configuration. Chaque réponse indique le moteur qui a répondu, et chaque tentative
