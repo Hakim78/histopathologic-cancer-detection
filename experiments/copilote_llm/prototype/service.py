@@ -35,6 +35,7 @@ from pydantic import BaseModel
 import banc_validateur
 import competences
 import copilote
+import outils
 import traces
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -192,6 +193,7 @@ def repondre(entree, suivi):
         'competences': noms,
         'faits_envoyes': len(faits),
         'generale': generale,
+        'actions': outils.actions_pour(entree.question, faits) if retenue else [],
         'secondes': round(time.perf_counter() - debut, 2),
         'trace_id': suivi.identifiant,                     # None sans Langfuse ; sert au retour du pathologiste
     }

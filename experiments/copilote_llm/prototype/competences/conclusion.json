@@ -22,7 +22,15 @@
     "y a.t.il",
     "anomal",
     "envahi",
-    "cellules tumorales sur"
+    "cellules tumorales sur",
+    "\\brang\\b",
+    "ou est",
+    "ou se trouve",
+    "montre",
+    "affiche",
+    "centre",
+    "la plus suspecte",
+    "tuile la plus"
   ],
   "faits": [
     "analyse",

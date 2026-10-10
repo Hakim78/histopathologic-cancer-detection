@@ -1,7 +1,7 @@
 {
   "nom": "journal",
   "titre": "Activité enregistrée au journal",
-  "pour": "Nombre d'analyses et de lames, décisions, durée de lecture médiane sur l'ensemble du journal.",
+  "pour": "Nombre d'analyses et de lames, décisions par issue, durées de lecture, assistance active : sur tout le journal ou sur une période (aujourd'hui, cette semaine, ce mois, N derniers jours).",
   "declencheurs": [
     "journal",
     "combien d.analyses",
@@ -12,13 +12,25 @@
     "lues",
     "nombre de lames",
     "combien de lames",
-    "activite"
+    "activite",
+    "cette semaine",
+    "ce mois",
+    "derniers jours",
+    "aujourd.hui",
+    "hier",
+    "cette annee",
+    "moyenne",
+    "confirmee",
+    "rejetee",
+    "complement",
+    "assistance active",
+    "combien de decisions",
+    "duree de lecture"
   ],
   "faits": [
-    "J1",
-    "J2"
+    "J*"
   ],
-  "consigne": "Recopie les nombres du journal sans calcul.",
+  "consigne": "Recopie les nombres du journal sans calcul, avec la période telle que le fait l'écrit.",
   "version": 1,
   "relue_par": null,
   "date_relecture": null

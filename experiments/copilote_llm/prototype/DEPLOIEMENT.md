@@ -57,6 +57,16 @@ figés) et compare le résultat aux minimums de `reference_garde_fous.json`. En 
 répondre (503) et `/sante` dit pourquoi. L'établissement vérifie ainsi, sur son propre serveur, que le
 copilote installé est bien celui qui a été mesuré.
 
+## Ce que le copilote fait, en plus de ce qu'il dit (`outils.py`)
+
+- **Gestes dans la visionneuse** : la réponse porte des boutons que la visionneuse exécute elle-même (centrer la
+  vue sur la tuile la plus suspecte ou sur la tuile de rang n, ouvrir le parcours de relecture, exporter le compte
+  rendu). Le geste est décidé par des mots de la question et par les faits présents dans la fiche : sans décision
+  enregistrée, il n'y a pas de tuile à viser, donc pas de geste. Le modèle propose, il n'a jamais la main.
+- **Comptes dans le journal** : « combien de lames cette semaine », « durée de lecture moyenne ce mois », « combien
+  de décisions confirmées ». La période et le filtre sont lus dans la question, une requête SQL fixe produit des
+  faits J3 à J7 que le modèle cite comme les autres. Aucun nom d'opérateur n'en sort.
+
 ## Deux suivis, deux rôles
 
 - **MLflow** mesure des lots : une évaluation (35 questions, banc des garde-fous, modèles de vision) est un run,

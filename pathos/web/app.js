@@ -2116,6 +2116,9 @@ function carteCopilote(reponse) {
       ? '<p class="note">Les résultats de l’algorithme ne sont commentés qu’après votre décision, dans l’onglet Décision.</p>' : '')
     + pourquoiSansModele(reponse)
     + (sources ? `<ul class="copilote-sources">${sources}</ul>` : '')
+    // Gestes proposes par le copilote : executes par la visionneuse, jamais par le modele.
+    + ((reponse.actions || []).length ? `<div class="copilote-actions" data-actions="${echapper(JSON.stringify(reponse.actions))}">${reponse.actions.map((a, i) =>
+      `<button type="button" class="action" data-action="${i}">${echapper(a.libelle)}</button>`).join('')}</div>` : '')
     // Retour du pathologiste, seulement quand une trace existe pour le recevoir (Langfuse, demonstration).
     + (reponse.trace_id ? `<div class="copilote-retour" data-trace="${echapper(reponse.trace_id)}"><span>Cette réponse vous a-t-elle servi ?</span>`
       + '<button type="button" class="utile" data-utile="1">Oui</button><button type="button" class="utile" data-utile="0">Non</button></div>' : '');
@@ -2172,7 +2175,29 @@ $('copilote-exemples').addEventListener('click', (evenement) => {
   const bouton = evenement.target.closest('button');
   if (bouton) questionnerCopilote(bouton.textContent);
 });
+/* Un geste propose par le copilote est execute par la visionneuse elle-meme, avec ses propres
+   fonctions : centrer sur une tuile, ouvrir la relecture, exporter le compte rendu. Le modele
+   n'a jamais la main sur l'ecran, il ne fait que proposer. */
+function executerActionCopilote(action) {
+  if (action.type === 'centrer' && etat.analyse) {
+    allerVers({ x: action.x - action.cote, y: action.y - action.cote, largeur: action.cote * 3, hauteur: action.cote * 3 });
+    expliquerTuile(action.x + action.cote / 2, action.y + action.cote / 2);
+  } else if (action.type === 'relecture') {
+    montrerOnglet('explication');
+    montrerRelecture(1);
+  } else if (action.type === 'compte_rendu') {
+    montrerOnglet('decision');
+    $('bouton-compte-rendu').click();
+  }
+}
+
 $('copilote-fil').addEventListener('click', async (evenement) => {
+  const geste = evenement.target.closest('.action');
+  if (geste) {
+    const actions = JSON.parse(geste.closest('.copilote-actions').dataset.actions);
+    executerActionCopilote(actions[Number(geste.dataset.action)]);
+    return;
+  }
   const retour = evenement.target.closest('.utile');
   if (retour) {
     // Le retour part au copilote, qui le pose sur la trace de la reponse. Un « non » demande un mot d'explication.

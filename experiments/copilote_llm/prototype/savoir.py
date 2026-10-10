@@ -259,6 +259,12 @@ def chercher_corpus(question, maximum=3):
     # médicaux reconnus dans la question (tous, s'il y en a moins de deux). Sans elle, « sensibilité de l'IA pour
     # les micrométastases » rapportait le livre blanc européen sur l'IA (8 octobre 2026, corpus HAS).
     motifs = [motif for motif, libelle, _ in LEXIQUE + GENERIQUES if libelle in {l for l, _ in concepts(question)}]
+    if not motifs:
+        # Aucun concept médical reconnu (« le meilleur restaurant de Versailles ») : le corpus ne répond pas. Sans
+        # cette garde, « meilleur » suffisait à rapporter un passage HAS (10 octobre 2026).
+        trace['ecartes_par_le_lexique'] = len(reponse['resultats'])
+        trace['raison'] = 'aucun concept du lexique dans la question'
+        return [], trace
     exiges = min(2, len(motifs))
     retenus = [r for r in reponse['resultats']
                if sum(bool(re.search(m, sans_accents(' '.join(str(r['passage'][c] or '') for c in ('titre', 'section', 'texte')))))

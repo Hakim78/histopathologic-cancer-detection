@@ -203,8 +203,10 @@ def fiche_complete(question, lame=None, analyse_id=None, savoir='aucun', chemin_
     savoir : 'aucun' (journal seul), 'local' (référentiels de l'établissement), 'ligne' (plus Europe PMC).
     Renvoie aussi la trace de ce qui est sorti de l'hôpital, pour le journal.
     """
+    import outils
     import savoir as module_savoir
     faits, identifiant = fiche(lame, analyse_id, chemin_base)
+    faits += outils.faits_journal_etendus(question, chemin_base)      # comptes sur le journal, si la question en demande
     trace = {'mode': 'aucun'}
     if module_savoir.question_de_prise_en_charge(question):
         faits.insert(0, Fait('REGLE2', "Le copilote ne répond pas aux questions de prise en charge d'un patient donné : "
