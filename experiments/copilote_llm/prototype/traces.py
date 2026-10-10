@@ -123,8 +123,12 @@ class Trace:
 
 
 @contextlib.contextmanager
-def question(texte, lame=None, analyse_id=None):
-    """Ouvre la trace d'une question. Sans Langfuse, rend un objet inerte : le service ne change pas de code."""
+def question(texte, lame=None, analyse_id=None, utilisateur=None, origine=None):
+    """Ouvre la trace d'une question. Sans Langfuse, rend un objet inerte : le service ne change pas de code.
+
+    utilisateur : pseudonyme stable du praticien (empreinte, jamais son nom), pour suivre un utilisateur dans le temps ;
+    origine : d'où vient la question (visionneuse, page, api), posée en étiquette.
+    """
     lf = client()
     if lf is None:
         yield Trace(None, None)
@@ -133,7 +137,8 @@ def question(texte, lame=None, analyse_id=None):
     session = lame or (f'analyse-{analyse_id}' if analyse_id else None)
     # La session (la lame), l'environnement et la version se posent AVANT d'ouvrir la trace : ils se propagent à
     # toutes ses observations.
-    with propagate_attributes(session_id=session, trace_name='copilote-question', tags=['copilote'],
+    with propagate_attributes(session_id=session, user_id=utilisateur, trace_name='copilote-question',
+                              tags=['copilote'] + ([origine] if origine else []),
                               environment=os.environ.get('COPILOTE_ENVIRONNEMENT', 'demonstration'),
                               version=os.environ.get('COPILOTE_VERSION')):
         with lf.start_as_current_observation(name='copilote-question', as_type='chain',

@@ -971,7 +971,11 @@ def questionner_copilote(entree: QuestionCopilote):
     """La question porte sur l'analyse ouverte : c'est son identifiant qui choisit la fiche de faits."""
     if not entree.question.strip():
         raise HTTPException(400, 'question vide')
-    return _appeler_copilote('/question', {'question': entree.question.strip(), 'analyse_id': entree.analyse_id},
+    # Le praticien est transmis sous forme d'empreinte : le suivi par utilisateur n'a jamais besoin de son nom.
+    operateur = etat.get('operateur')
+    utilisateur = hashlib.sha256(operateur.encode('utf-8')).hexdigest()[:16] if operateur else None
+    return _appeler_copilote('/question', {'question': entree.question.strip(), 'analyse_id': entree.analyse_id,
+                                           'utilisateur': utilisateur, 'origine': 'visionneuse'},
                              delai=COPILOTE_DELAI)
 
 

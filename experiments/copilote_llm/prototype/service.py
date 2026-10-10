@@ -17,7 +17,7 @@ installé est celui qui a été évalué.
   uvicorn service:app --host 0.0.0.0 --port 8100
 
 Variables : COPILOTE_MODES (« site,extractif »), COPILOTE_URL_SITE, COPILOTE_MODELE_SITE, COPILOTE_URL_CLOUD,
-COPILOTE_MODELE_CLOUD, COPILOTE_CLE_CLOUD, COPILOTE_JOURNAL_LOGICIEL (base d'audit de Pathos Pro),
+COPILOTE_MODELE_CLOUD, COPILOTE_CLE_CLOUD, COPILOTE_MODES_GENERALES (étage cloud des questions générales : mistral, bedrock), MISTRAL_API_KEY, AWS_ACCESS_KEY_ID et AWS_SECRET_ACCESS_KEY, COPILOTE_JOURNAL_LOGICIEL (base d'audit de Pathos Pro),
 COPILOTE_JOURNAL (journal du copilote), COPILOTE_TRACES (« langfuse » : traces.py, démonstration seulement), COPILOTE_SAVOIR (« aucun », « local » ; « ligne » interroge Europe PMC
 et n'a de sens que si le réseau le permet), COPILOTE_COMPETENCES (« 1 » par défaut : fiche ciblée par les
 compétences métier, competences.py ; « 0 » : fiche complète).
@@ -38,10 +38,26 @@ import copilote
 import traces
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-MODES = [m.strip() for m in os.environ.get('COPILOTE_MODES', 'site,extractif').split(',') if m.strip()]
+def liste(nom, defaut):
+    return [m.strip() for m in os.environ.get(nom, defaut).split(',') if m.strip()]
+
+
+# Deux étages (10 octobre 2026). Une question sur la LAME (sa fiche contient des faits d'analyse ou de décision) suit
+# COPILOTE_MODES : le modèle de l'hôpital, puis le moteur sans modèle ; rien ne sort. Une question GÉNÉRALE (sa fiche
+# ne contient que référentiels, corpus, littérature et compteurs du journal) peut suivre COPILOTE_MODES_GENERALES, où
+# l'établissement a le droit de déclarer un modèle de pointe dans le cloud européen : « mistral » (API Mistral, Paris,
+# compatible OpenAI) ou « bedrock » (Claude via Amazon Bedrock, profil d'inférence européen). Le filtre à lexique de
+# savoir.py et l'absence de fait d'analyse garantissent qu'aucune donnée de lame ou de patient n'y part.
+MODES = liste('COPILOTE_MODES', 'site,extractif')
+MODES_GENERALES = liste('COPILOTE_MODES_GENERALES', ','.join(MODES))
 SERVEURS = {
-    'site': (os.environ.get('COPILOTE_URL_SITE'), os.environ.get('COPILOTE_MODELE_SITE'), None),
-    'cloud': (os.environ.get('COPILOTE_URL_CLOUD'), os.environ.get('COPILOTE_MODELE_CLOUD'), os.environ.get('COPILOTE_CLE_CLOUD')),
+    # mode : (type de moteur, URL ou région, modèle, clé)
+    'site': ('serveur', os.environ.get('COPILOTE_URL_SITE'), os.environ.get('COPILOTE_MODELE_SITE'), None),
+    'cloud': ('serveur', os.environ.get('COPILOTE_URL_CLOUD'), os.environ.get('COPILOTE_MODELE_CLOUD'), os.environ.get('COPILOTE_CLE_CLOUD')),
+    'mistral': ('serveur', os.environ.get('MISTRAL_URL', 'https://api.mistral.ai/v1'), os.environ.get('MISTRAL_MODELE', 'mistral-large-latest'),
+                os.environ.get('MISTRAL_API_KEY')),
+    'bedrock': ('bedrock', os.environ.get('AWS_REGION', 'eu-central-1'), os.environ.get('BEDROCK_MODELE', 'eu.anthropic.claude-sonnet-5-5'),
+                os.environ.get('AWS_SECRET_ACCESS_KEY')),
 }
 JOURNAL_LOGICIEL = os.environ.get('COPILOTE_JOURNAL_LOGICIEL', copilote.JOURNAL_LOGICIEL)
 JOURNAL = os.environ.get('COPILOTE_JOURNAL', copilote.JOURNAL_COPILOTE)
@@ -51,9 +67,9 @@ SAVOIR = os.environ.get('COPILOTE_SAVOIR', 'aucun')
 COMPETENCES = os.environ.get('COPILOTE_COMPETENCES', '1') != '0'
 VERROU_JOURNAL = threading.Lock()
 
-inconnus = [m for m in MODES if m not in ('site', 'cloud', 'extractif')]
+inconnus = [m for m in MODES + MODES_GENERALES if m not in ('site', 'cloud', 'mistral', 'bedrock', 'extractif')]
 if inconnus:
-    raise SystemExit(f'COPILOTE_MODES : mode inconnu {inconnus} (site, cloud, extractif)')
+    raise SystemExit(f'COPILOTE_MODES : mode inconnu {inconnus} (site, cloud, mistral, bedrock, extractif)')
 
 
 def autotest():
@@ -74,9 +90,11 @@ AUTOTEST = autotest()
 
 
 def joignable(mode):
-    url, _, cle = SERVEURS[mode]
+    genre, url, _, cle = SERVEURS[mode]
     if not url:
         return False
+    if genre == 'bedrock':
+        return bool(cle and os.environ.get('AWS_ACCESS_KEY_ID'))      # pas d'appel : l'identité suffit à dire « configuré »
     try:
         entetes = {'Authorization': f'Bearer {cle}'} if cle else {}
         return requests.get(url.rstrip('/') + '/models', headers=entetes, timeout=3).ok
@@ -93,6 +111,8 @@ class Question(BaseModel):
     question: str
     lame: str | None = None
     analyse_id: int | None = None
+    utilisateur: str | None = None        # pseudonyme (empreinte), jamais un nom : pour le suivi par praticien
+    origine: str | None = None            # visionneuse, page, api
 
 
 class Retour(BaseModel):
@@ -106,9 +126,10 @@ app = FastAPI(title='Copilote Pathos Pro', docs_url=None, redoc_url=None, on_shu
 
 @app.get('/sante')
 def sante():
-    serveurs = {m: joignable(m) for m in MODES if m != 'extractif'}
-    corps = {'etat': 'pret' if AUTOTEST['reussi'] else 'refuse', 'modes': MODES, 'serveurs_joignables': serveurs,
-             'modeles': {m: SERVEURS[m][1] for m in serveurs}, 'autotest': AUTOTEST, 'savoir': SAVOIR}
+    serveurs = {m: joignable(m) for m in dict.fromkeys(MODES + MODES_GENERALES) if m != 'extractif'}
+    corps = {'etat': 'pret' if AUTOTEST['reussi'] else 'refuse', 'modes': MODES, 'modes_generales': MODES_GENERALES,
+             'serveurs_joignables': serveurs, 'modeles': {m: SERVEURS[m][2] for m in serveurs}, 'autotest': AUTOTEST,
+             'savoir': SAVOIR}
     if not AUTOTEST['reussi']:
         raise HTTPException(503, corps)
     return corps
@@ -118,7 +139,7 @@ def sante():
 def question(entree: Question):
     if not AUTOTEST['reussi']:
         raise HTTPException(503, {'raison': "autotest des garde-fous en échec", 'echecs': AUTOTEST['echecs']})
-    with traces.question(entree.question, entree.lame, entree.analyse_id) as suivi:
+    with traces.question(entree.question, entree.lame, entree.analyse_id, entree.utilisateur, entree.origine) as suivi:
         return repondre(entree, suivi)
 
 
@@ -131,18 +152,21 @@ def repondre(entree, suivi):
         faits, noms, consigne = competences.cibler(entree.question, faits)
     suivi.fiche(faits, trace, noms, consigne, len(faits))
     index = {f.id: f for f in faits}
+    # Question sur la lame, ou question générale ? Décidé sur la fiche réellement envoyée, pas sur des mots.
+    generale = not any(f.id[:1] in ('A', 'D') for f in faits)
+    modes = MODES_GENERALES if generale else MODES
     tentatives, retenue = [], None
-    for mode in MODES:
+    for mode in modes:
         essai = {'mode': mode}
         t0 = time.perf_counter()
         try:
             if mode == 'extractif':
                 brut = copilote.repondre(entree.question, faits)
             else:
-                url, modele, cle = SERVEURS[mode]
-                if not url:
-                    raise RuntimeError(f'aucune URL configurée pour le mode {mode}')
-                brut = copilote.repondre(entree.question, faits, 'serveur', url, modele, cle, consigne=consigne)
+                genre, url, modele, cle = SERVEURS[mode]
+                if not url or (mode in ('mistral', 'bedrock') and not cle):
+                    raise RuntimeError(f'mode {mode} non configuré (URL ou clé absente)')
+                brut = copilote.repondre(entree.question, faits, genre, url, modele, cle, consigne=consigne)
                 essai['modele'] = modele
         except Exception as erreur:                        # injoignable, délai dépassé : on passe au suivant
             essai.update(erreur=f'{type(erreur).__name__}: {erreur}'[:200], secondes=round(time.perf_counter() - t0, 2))
@@ -167,6 +191,7 @@ def repondre(entree, suivi):
         'tentatives': tentatives,
         'competences': noms,
         'faits_envoyes': len(faits),
+        'generale': generale,
         'secondes': round(time.perf_counter() - debut, 2),
         'trace_id': suivi.identifiant,                     # None sans Langfuse ; sert au retour du pathologiste
     }
@@ -391,7 +416,7 @@ async function demander(texte) {
   const minuteur = setInterval(() => { const m = c.querySelector('#minuteur'); if (m) m.textContent = 'Rédaction en cours · ' + Math.round((Date.now() - debut) / 1000) + ' s'; }, 1000);
   $('envoyer').disabled = true; $('question').value = ''; ajuster();
   try {
-    const r = await fetch('question', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: texte, lame})});
+    const r = await fetch('question', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: texte, lame, origine: 'page'})});
     const d = await r.json();
     c.innerHTML = r.ok ? carte(d) : '<p class="erreur">Le copilote a refusé de répondre : ' + echapper(JSON.stringify(d.detail)) + '</p>';
   } catch (e) {
