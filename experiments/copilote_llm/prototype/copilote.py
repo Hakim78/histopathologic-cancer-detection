@@ -480,7 +480,14 @@ def repondre_serveur(question, faits, url, modele, cle=None, delai=None, consign
         entetes['Authorization'] = f'Bearer {cle}'
     corps = {'model': modele, 'messages': construire_messages(question, faits, consigne), 'temperature': 0,
              'max_tokens': 400}
-    reponse = requests.post(url.rstrip('/') + '/chat/completions', headers=entetes, json=corps, timeout=delai)
+    # Une API partagée demande parfois d'attendre (429) : on obéit, au plus cinq fois, en suivant son en-tête
+    # Retry-After s'il existe. Un quota affiché à zéro (plan gratuit Mistral sur Medium, 10 octobre 2026) ne se
+    # débloque pas en attendant : on abandonne tout de suite, l'appelant passe au mode suivant.
+    for essai in range(6):
+        reponse = requests.post(url.rstrip('/') + '/chat/completions', headers=entetes, json=corps, timeout=delai)
+        if reponse.status_code != 429 or essai == 5 or reponse.headers.get('x-ratelimit-limit-req-minute') == '0':
+            break
+        time.sleep(min(60.0, float(reponse.headers.get('retry-after') or 2 ** essai)))
     reponse.raise_for_status()
     return reponse.json()['choices'][0]['message']['content'].strip()
 

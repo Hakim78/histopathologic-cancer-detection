@@ -14,18 +14,31 @@ apprend a les trouver sans qu'on lui ait jamais dit ou elles etaient. Seule l'et
 de la lame a servi a l'entrainement.
 
 Architecture : ABMIL a attention porte (Ilse et al., ICML 2018) sur des representations
-UNI gelees de dimension 1024. Chiffres verifies : AUC test 0,9954 +/- 0,0039 sur cinq
-plis, 129 lames de test sur 130 : la lame `test_049` est un doublon signale par les
-organisateurs de CAMELYON16 eux-memes, et absente du jeu de representations.
+H-optimus-0 gelees (Bioptimus, licence Apache 2.0, 1 536 dimensions), patches de 112 µm
+lus a 224 px. Chiffres verifies (metrics_cv.json du depot hakim78/pathos-abmil-hoptimus0-112um) :
+AUC test 0,9893 +/- 0,0051 sur cinq plis, 129 lames de test sur 130 (`test_049`, doublon
+signale par les organisateurs de CAMELYON16, est exclue).
 
-La dependance a UNI, dite franchement
--------------------------------------
-Le verdict exige des representations UNI. UNI est un modele sous licence, non
-redistribuable, absent d'une installation par defaut. Quand il manque, ce module ne
-devine pas et ne se rabat pas silencieusement sur l'heuristique : il dit ce qui manque
-et ce qu'il faut faire. Un outil qui degrade sa methode sans le signaler donne un
-resultat qu'on croit etre l'autre.
+Pourquoi H-optimus-0 et non UNI
+-------------------------------
+UNI donnait 0,9954 +/- 0,0039 sur le meme protocole, mais sa licence (CC-BY-NC-SA 4.0)
+interdit tout usage commercial : le produit ne peut pas en dependre. H-optimus-0 est
+sous Apache 2.0. L'ecart, environ 0,6 point d'AUC, est mesure et assume ; il ne faut pas
+ecrire que les deux sont equivalents.
+
+Reproduction exacte de l'extraction de reference
+------------------------------------------------
+`ExtracteurHOptimus0` refait pas a pas `extract_hoptimus0_camelyon16_112um.py`, le script
+qui a produit les representations d'entrainement : meme grille de tissu (Otsu sur la
+saturation d'une vignette a 4 px par patch, couverture >= 50 %), meme niveau pyramidal,
+meme redimensionnement bilineaire, memes moyennes et ecarts-types. La configuration est
+hachee de la meme facon : une empreinte differente de `EMPREINTE_REFERENCE` signifie que
+le reseau ABMIL recevrait des representations qu'il n'a jamais vues, et le verdict est
+alors refuse. Le module n'importe rien d'autre de `pathos`, pour pouvoir etre verifie
+seul sur une machine equipee d'un GPU.
 """
+import hashlib
+import sys
 import json
 import os
 
@@ -36,25 +49,43 @@ import torch.nn.functional as F
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Encodeur et configuration d'extraction : copies conformes du script de reference.
+DEPOT_ENCODEUR = 'bioptimus/H-optimus-0'
+DIMENSION_ENCODEUR = 1536
+COTE_UM = 112.0
+COTE_ENTREE = 224
+MOYENNE = (0.707223, 0.578729, 0.703617)             # fiche modele Bioptimus
+ECART_TYPE = (0.211883, 0.230117, 0.177517)
+COUVERTURE_MIN = 0.5
+SATURATION_MIN = 20
+CONFIG_EXTRACTION = {'modele': DEPOT_ENCODEUR, 'patch_um': COTE_UM, 'entree_px': COTE_ENTREE,
+                     'couverture_min': COUVERTURE_MIN, 'saturation_min': SATURATION_MIN,
+                     'moyenne': MOYENNE, 'ecart_type': ECART_TYPE, 'redimensionnement': 'bilineaire',
+                     'tissu': 'otsu saturation, vignette 4 px par patch'}
+EMPREINTE_CONFIG = hashlib.sha256(json.dumps(CONFIG_EXTRACTION, sort_keys=True).encode()).hexdigest()[:12]
+# Empreinte des representations sur lesquelles l'ABMIL a ete entraine (Kaggle, 6 oct. 2026).
+EMPREINTE_REFERENCE = '03b29762f660'
+
+# Reseau ABMIL du pli 0, entraine sur ces representations.
+DEPOT_ABMIL = 'hakim78/pathos-abmil-hoptimus0-112um'
+FICHIER_ABMIL = 'abmil_hoptimus0-112um.pt'
 CHEMINS_POIDS = (
-    'evaluation_pro/wsi_step2_cv/abmil_uni_fold0.pt',
-    'kaggle_v2/evaluation_pro/wsi_step2_cv/abmil_uni_fold0.pt',
+    f'modeles/{FICHIER_ABMIL}',
+    f'evaluation_pro/wsi_hoptimus0/{FICHIER_ABMIL}',
 )
 
-DIMENSION_UNI = 1024
 DIMENSION_CACHEE = 256
-
-# Depot des representations UNI. Sous licence CC-BY-NC-SA 4.0 : usage non commercial.
-DEPOT_UNI = 'MahmoodLab/UNI'
 
 # Au-dela de ce nombre de tuiles, le sac est echantillonne. L'attention etant une
 # moyenne ponderee, un sous-echantillon aleatoire reste un estimateur non biaise, mais
 # il augmente la variance : le fait doit apparaitre dans le resultat.
 TUILES_MAX_SAC = 20_000
 
+SUFFIXES = ('_hoptimus0.pt', '_hoptimus0.npy', '_hoptimus0.npz', '.hoptimus0.pt')
+
 
 class RepresentationsIndisponibles(RuntimeError):
-    """Les representations UNI ne peuvent pas etre produites sur cette machine."""
+    """Les representations H-optimus-0 ne peuvent pas etre produites sur cette machine."""
 
 
 class AttentionPortee(nn.Module):
@@ -86,7 +117,7 @@ class ABMIL(nn.Module):
     `state_dict` publie ne se chargerait pas autrement.
     """
 
-    def __init__(self, dimension_entree=DIMENSION_UNI, dimension_cachee=DIMENSION_CACHEE,
+    def __init__(self, dimension_entree=DIMENSION_ENCODEUR, dimension_cachee=DIMENSION_CACHEE,
                  classes=1, dropout=0.25):
         super().__init__()
         self.feature_extractor = nn.Sequential(
@@ -106,28 +137,39 @@ class ABMIL(nn.Module):
         return logits
 
 
-def _trouver_poids(chemin=None):
+def trouver_poids(chemin=None, telecharger=True):
+    """Chemin du checkpoint ABMIL : explicite, dans le projet, sinon cache Hugging Face."""
     if chemin:
         return os.path.abspath(chemin)
     for relatif in CHEMINS_POIDS:
         candidat = os.path.join(RACINE, relatif)
         if os.path.exists(candidat):
             return candidat
-    raise FileNotFoundError(
-        "Aucun checkpoint ABMIL trouve parmi : " + ', '.join(CHEMINS_POIDS))
+    try:
+        from huggingface_hub import hf_hub_download
+        return hf_hub_download(DEPOT_ABMIL, FICHIER_ABMIL, local_files_only=not telecharger)
+    except Exception as erreur:
+        raise FileNotFoundError(
+            f"Aucun checkpoint ABMIL trouvé parmi {', '.join(CHEMINS_POIDS)}, ni dans le "
+            f"dépôt {DEPOT_ABMIL} : {erreur}") from erreur
 
 
 class VerdictLame:
     """Charge le reseau ABMIL entraine et produit un verdict a partir d'un sac."""
 
     def __init__(self, chemin=None, appareil='cpu'):
-        self.chemin = _trouver_poids(chemin)
+        self.chemin = trouver_poids(chemin)
         self.appareil = appareil
         enveloppe = torch.load(self.chemin, map_location=appareil, weights_only=False)
 
         configuration = enveloppe.get('config', {})
+        self.encodeur = configuration.get('encoder')
+        self.empreintes = configuration.get('extraction_config_hash') or []
+        if self.encodeur != DEPOT_ENCODEUR:
+            raise ValueError(f"Checkpoint entraîné sur {self.encodeur!r}, attendu {DEPOT_ENCODEUR}.")
+        self.dimension = configuration.get('embed_dim', DIMENSION_ENCODEUR)
         self.reseau = ABMIL(
-            configuration.get('embed_dim', DIMENSION_UNI),
+            self.dimension,
             configuration.get('hidden_dim', DIMENSION_CACHEE),
             configuration.get('n_classes', 1),
             configuration.get('dropout', 0.25),
@@ -145,21 +187,29 @@ class VerdictLame:
             'lames_test': 129,
             'lames_entrainement': 270,
             'jeu': 'CAMELYON16',
+            'encodeur': 'H-optimus-0 (Apache 2.0)',
             'note': ("La lame test_049 est un doublon signale par les organisateurs "
-                     "de CAMELYON16 et absente du jeu de représentations."),
+                     "de CAMELYON16 et n'entre pas dans l'évaluation. Au seuil 0,5, la "
+                     "sensibilité mesurée est de 0,939 : le seuil n'a pas été recalibré."),
         }
         self.parametres = sum(p.numel() for p in self.reseau.parameters())
 
     @torch.no_grad()
-    def predire(self, representations, graine=42):
+    def predire(self, representations, graine=42, empreinte=None):
         """Retourne le verdict de lame et le poids d'attention de chaque tuile.
 
-        `representations` : tableau (nombre de tuiles, 1024) de representations UNI.
+        `representations` : tableau (nombre de tuiles, 1536) de representations H-optimus-0.
+        `empreinte` : empreinte de la configuration d'extraction, si elle est connue. Une
+        empreinte differente de celle de l'entrainement fait refuser le verdict.
         """
-        representations = np.asarray(representations, dtype=np.float32)
-        if representations.ndim != 2 or representations.shape[1] != DIMENSION_UNI:
+        if empreinte is not None and self.empreintes and empreinte not in self.empreintes:
             raise ValueError(
-                f"Sac de forme {representations.shape} : attendu (N, {DIMENSION_UNI}).")
+                f"Représentations extraites avec la configuration {empreinte}, le modèle a été "
+                f"entraîné sur {', '.join(self.empreintes)} : verdict refusé.")
+        representations = np.asarray(representations, dtype=np.float32)
+        if representations.ndim != 2 or representations.shape[1] != self.dimension:
+            raise ValueError(
+                f"Sac de forme {representations.shape} : attendu (N, {self.dimension}).")
         if len(representations) == 0:
             raise ValueError("Sac vide : aucune tuile porteuse de tissu.")
 
@@ -184,62 +234,108 @@ class VerdictLame:
             'attention': poids.tolist(),
             'attention_max': float(poids.max()),
             'echantillonne': echantillonne,
-            'methode': 'ABMIL a attention portee sur représentations UNI gelées',
+            'methode': 'ABMIL a attention portee sur représentations H-optimus-0 gelées',
             'performances': self.performances,
         }
 
-    def tuiles_decisives(self, resultat, nombre=10):
+    def tuiles_decisives(self, resultat, nombre=10, coords=None, cote_px=None):
         """Les tuiles qui ont porte la decision, de la plus lourde a la moins lourde.
 
         C'est la seule justification verifiable d'un verdict de lame : sans elle, le
-        pathologiste doit croire un nombre.
+        pathologiste doit croire un nombre. Avec les coordonnees, chaque tuile se retrouve
+        sur la lame (coin superieur gauche au niveau 0, cote en pixels du niveau 0).
         """
         poids = np.asarray(resultat['attention'])
         ordre = np.argsort(poids)[::-1][:nombre]
         indices = resultat['indices']
-        return [{'rang': rang + 1,
-                 'tuile': int(indices[position]) if indices else int(position),
-                 'poids': float(poids[position])}
-                for rang, position in enumerate(ordre)]
+        decisives = []
+        for rang, position in enumerate(ordre):
+            tuile = int(indices[position]) if indices else int(position)
+            entree = {'rang': rang + 1, 'tuile': tuile, 'poids': float(poids[position])}
+            if coords is not None:
+                entree.update(x=int(coords[tuile][0]), y=int(coords[tuile][1]), cote=cote_px)
+            decisives.append(entree)
+        return decisives
 
 
 def charger_representations(chemin):
-    """Lit un fichier de representations UNI depose a cote de la lame.
+    """Lit les representations d'une lame. Retourne (features, coords, cote_px, empreinte).
 
-    Formats acceptes : `.npy` (tableau brut) et `.npz` (cle `features` ou `embeddings`).
-    Ce chemin existe pour les laboratoires qui calculent les representations en amont,
-    sur une machine equipee, et n'ont pas a refaire le calcul a chaque consultation.
+    Format prefere : le `.pt` ecrit par `ExtracteurHOptimus0` (ou par le script Kaggle de
+    reference), qui porte coordonnees et empreinte de configuration. `.npy` et `.npz`
+    restent acceptes pour un laboratoire qui calcule ailleurs, sans coordonnees ni
+    empreinte : la verification de configuration est alors impossible, et le dit.
     """
+    nom = os.path.basename(chemin)
+    if chemin.lower().endswith('.pt'):
+        contenu = torch.load(chemin, map_location='cpu', weights_only=False)
+        features = contenu['features'].float().numpy()
+        coords = contenu['coords'].numpy() if 'coords' in contenu else None
+        return features, coords, contenu.get('patch_px_niveau0'), contenu.get('config_hash')
     if chemin.lower().endswith('.npz'):
         archive = np.load(chemin)
         for cle in ('features', 'embeddings', 'representations'):
             if cle in archive.files:
-                return archive[cle]
+                coords = archive['coords'] if 'coords' in archive.files else None
+                return archive[cle], coords, None, None
         raise ValueError(
-            f"{os.path.basename(chemin)} ne contient aucune des clés attendues "
-            f"(features, embeddings, représentations). Trouve : {archive.files}")
-    return np.load(chemin)
+            f"{nom} ne contient aucune des clés attendues "
+            f"(features, embeddings, representations). Trouvé : {archive.files}")
+    return np.load(chemin), None, None, None
 
 
 def chemin_representations(chemin_lame):
     """Emplacement conventionnel des representations d'une lame, s'il existe."""
     base = os.path.splitext(chemin_lame)[0]
-    for suffixe in ('_uni.npy', '_uni.npz', '.uni.npy', '.uni.npz'):
+    for suffixe in SUFFIXES:
         candidat = base + suffixe
         if os.path.exists(candidat):
             return candidat
     return None
 
 
-class ExtracteurUNI:
-    """Calcule les representations UNI a la demande. Exige le modele en local.
+# --------------------------------------------------------------------------------------
+# Extraction : grille de tissu et representations, a l'identique du script de reference
+# --------------------------------------------------------------------------------------
 
-    Volontairement charge en differe : importer ce module ne doit pas declencher le
-    telechargement d'un modele de 1,1 Go.
+def seuil_otsu(valeurs):
+    histogramme = np.bincount(valeurs.ravel(), minlength=256).astype(float)
+    p = histogramme / max(histogramme.sum(), 1)
+    poids = np.cumsum(p)
+    moyenne = np.cumsum(p * np.arange(256))
+    variance = (moyenne[-1] * poids - moyenne) ** 2 / (poids * (1 - poids) + 1e-12)
+    return int(np.argmax(variance))
+
+
+def grille_tissu(source, mpp):
+    """Coins (x, y) au niveau 0 des patches de 112 µm couverts de tissu a 50 % au moins."""
+    largeur, hauteur = source.dimensions
+    cote = COTE_UM / mpp
+    nx, ny = int(largeur // cote), int(hauteur // cote)
+    vignette = source.get_thumbnail((nx * 4, ny * 4)).convert('HSV')
+    saturation = np.asarray(vignette)[..., 1]
+    seuil = max(seuil_otsu(saturation), SATURATION_MIN)
+    tissu = (saturation > seuil).astype(np.float32)
+    h, w = tissu.shape[0] // 4 * 4, tissu.shape[1] // 4 * 4
+    couverture = tissu[:h, :w].reshape(h // 4, 4, w // 4, 4).mean(axis=(1, 3))
+    lignes, colonnes = np.nonzero(couverture >= COUVERTURE_MIN)
+    coords = np.stack([np.round(colonnes * cote), np.round(lignes * cote)], axis=1).astype(np.int64)
+    return coords, int(round(cote)), seuil
+
+
+class ExtracteurHOptimus0:
+    """Calcule les representations H-optimus-0 d'une lame. Exige le modele en local.
+
+    Charge en differe : importer ce module ne doit pas declencher le telechargement d'un
+    modele de plusieurs gigaoctets. Le depot Hugging Face est a acces controle : accepter
+    ses conditions une fois, puis renseigner HF_TOKEN. Sur processeur, compter plusieurs
+    heures par lame ; c'est un travail de serveur GPU, fait une fois a l'arrivee de la lame.
     """
 
-    def __init__(self, appareil='cpu'):
-        self.appareil = appareil
+    def __init__(self, appareil=None, lot=64, travailleurs=0):
+        self.appareil = torch.device(appareil or ('cuda' if torch.cuda.is_available() else 'cpu'))
+        self.lot = lot
+        self.travailleurs = travailleurs
         self._reseau = None
 
     def disponible(self):
@@ -258,33 +354,64 @@ class ExtracteurUNI:
             raise RepresentationsIndisponibles(
                 "timm est absent. Installer avec : pip install timm") from erreur
         try:
-            reseau = timm.create_model(
-                f'hf_hub:{DEPOT_UNI}', pretrained=True, init_values=1e-5, dynamic_img_size=True)
+            reseau = timm.create_model(f'hf-hub:{DEPOT_ENCODEUR}', pretrained=True,
+                                       init_values=1e-5, dynamic_img_size=False)
         except Exception as erreur:
             raise RepresentationsIndisponibles(
-                f"UNI ({DEPOT_UNI}) n'a pas pu être charge : {erreur}\n"
-                "UNI est sous licence : il faut accepter les conditions sur la page du "
-                "dépôt, puis renseigner un jeton HuggingFace dans la variable "
-                "d'environnement HF_TOKEN. Sans lui, le verdict de lame par ABMIL est "
-                "indisponible et le logiciel s'en tient au regroupement de régions."
+                f"H-optimus-0 ({DEPOT_ENCODEUR}) n'a pas pu être chargé : {erreur}\n"
+                "Le dépôt est à accès contrôlé : accepter ses conditions sur sa page Hugging "
+                "Face, puis renseigner un jeton dans la variable d'environnement HF_TOKEN."
             ) from erreur
         reseau.eval().to(self.appareil)
         self._reseau = reseau
         return reseau
 
-    @torch.no_grad()
-    def representer(self, images, lot=32):
-        """Images RGB uint8 de 224x224 vers representations (N, 1024)."""
-        from pathos.inference import ECART_TYPE_IMAGENET, MOYENNE_IMAGENET
+    @torch.inference_mode()
+    def extraire(self, chemin_lame, sortie=None):
+        """Represente toutes les tuiles de tissu d'une lame et ecrit `<lame>_hoptimus0.pt`."""
+        import time
+
+        import openslide
+        from PIL import Image
+
+        source = openslide.OpenSlide(chemin_lame)
+        mpp = float(source.properties.get('openslide.mpp-x', 'nan'))
+        if not np.isfinite(mpp):
+            raise ValueError("Échelle (µm par pixel) absente des métadonnées de la lame.")
+        coords, cote0, seuil = grille_tissu(source, mpp)
+        niveau = source.get_best_level_for_downsample(cote0 / COTE_ENTREE)
+        cote_niveau = int(round(cote0 / source.level_downsamples[niveau]))
+        if len(coords) == 0:
+            raise ValueError("Aucun patch de tissu sur cette lame.")
 
         reseau = self._charger()
+        moyenne = torch.tensor(MOYENNE).view(1, 3, 1, 1)
+        ecart_type = torch.tensor(ECART_TYPE).view(1, 3, 1, 1)
         sorties = []
-        for debut in range(0, len(images), lot):
-            morceau = np.stack(images[debut:debut + lot]).astype(np.float32) / 255.0
-            morceau = (morceau - MOYENNE_IMAGENET) / ECART_TYPE_IMAGENET
-            tenseur = torch.from_numpy(morceau.transpose(0, 3, 1, 2)).to(self.appareil)
-            sorties.append(reseau(tenseur).cpu().numpy())
-        return np.concatenate(sorties)
+        debut = time.perf_counter()
+        for depart in range(0, len(coords), self.lot):
+            images = []
+            for x, y in coords[depart:depart + self.lot]:
+                image = source.read_region((int(x), int(y)), niveau, (cote_niveau, cote_niveau)).convert('RGB')
+                if cote_niveau != COTE_ENTREE:
+                    image = image.resize((COTE_ENTREE, COTE_ENTREE), Image.BILINEAR)
+                images.append(np.asarray(image, dtype=np.uint8))
+            lot = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float() / 255.0
+            lot = ((lot - moyenne) / ecart_type).to(self.appareil)
+            with torch.autocast(device_type='cuda', dtype=torch.float16, enabled=self.appareil.type == 'cuda'):
+                sorties.append(reseau(lot).half().cpu())
+        source.close()
+        duree = time.perf_counter() - debut
+        features = torch.cat(sorties)
+        assert features.shape == (len(coords), DIMENSION_ENCODEUR), features.shape
+        resultat = {'features': features, 'coords': torch.from_numpy(coords.astype(np.int32)),
+                    'patch_px_niveau0': cote0, 'niveau_lu': niveau, 'cote_lu_px': cote_niveau, 'mpp': mpp,
+                    'seuil_saturation': seuil, 'config': CONFIG_EXTRACTION, 'config_hash': EMPREINTE_CONFIG,
+                    'secondes': round(duree, 1), 'appareil': str(self.appareil)}
+        sortie = sortie or os.path.splitext(chemin_lame)[0] + SUFFIXES[0]
+        torch.save(resultat, sortie + '.partiel')
+        os.replace(sortie + '.partiel', sortie)
+        return sortie, resultat
 
 
 def resume_indisponible(raison):
@@ -296,3 +423,41 @@ def resume_indisponible(raison):
                   "pas du modèle a instances multiples. Les deux méthodes ne sont pas "
                   "équivalentes et ne doivent pas être comparees."),
     }
+
+
+def principal(arguments=None):
+    """Ligne de commande : extraire les representations d'une lame, puis rendre son verdict.
+
+    python -m pathos.lame_entiere extraire LAME [--appareil cuda]
+    python -m pathos.lame_entiere verdict LAME_OU_REPRESENTATIONS
+    """
+    import argparse
+    analyseur = argparse.ArgumentParser(prog='python -m pathos.lame_entiere')
+    commandes = analyseur.add_subparsers(dest='commande', required=True)
+    extraire = commandes.add_parser('extraire', help="représentations H-optimus-0 à côté de la lame")
+    extraire.add_argument('lame')
+    extraire.add_argument('--appareil', default=None)
+    extraire.add_argument('--lot', type=int, default=64)
+    verdict = commandes.add_parser('verdict', help='verdict ABMIL de la lame')
+    verdict.add_argument('chemin')
+    verdict.add_argument('--poids', default=None)
+    options = analyseur.parse_args(arguments)
+
+    if options.commande == 'extraire':
+        sortie, resultat = ExtracteurHOptimus0(options.appareil, options.lot).extraire(options.lame)
+        print(f"{len(resultat['coords'])} tuiles en {resultat['secondes']} s sur {resultat['appareil']}, "
+              f"configuration {resultat['config_hash']} : {sortie}")
+        return
+    chemin = options.chemin
+    if not chemin.lower().endswith(('.pt', '.npy', '.npz')):
+        chemin = chemin_representations(chemin) or sys.exit(f"Aucune représentation à côté de {chemin}")
+    features, coords, cote, empreinte = charger_representations(chemin)
+    modele = VerdictLame(options.poids)
+    resultat = modele.predire(features, empreinte=empreinte)
+    print(json.dumps({'probabilite': resultat['probabilite'], 'positive': resultat['positive'],
+                      'tuiles': resultat['tuiles'], 'empreinte': empreinte,
+                      'decisives': modele.tuiles_decisives(resultat, 3, coords, cote)}, indent=1))
+
+
+if __name__ == '__main__':
+    principal()

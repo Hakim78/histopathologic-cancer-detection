@@ -325,15 +325,12 @@
               <label><input type="radio" name="mode-lame" value="desactivee"> Désactivée
                 <span>aucun verdict de lame ; la branche fragment reste complète</span></label>
               <label><input type="radio" name="mode-lame" value="representations"> Représentations déposées
-                <span>fichiers <code>_uni.npy</code> calculés en amont, à côté de chaque lame</span></label>
+                <span>fichiers <code>_hoptimus0.pt</code> calculés sur le serveur GPU, à côté de chaque lame</span></label>
               <label><input type="radio" name="mode-lame" value="distant"> Serveur de représentations
                 <span>machine équipée du laboratoire ; déclaré, non connecté dans cette version</span></label>
             </div>
             <label id="champ-serveur" hidden>Adresse du serveur
               <input id="serveur-representations" type="url" placeholder="https://…"></label>
-            <label class="licence"><input type="checkbox" id="licence-uni">
-              <span>J'accepte, pour cet établissement, les conditions de la licence UNI
-                (CC-BY-NC-SA 4.0, usage non commercial).</span></label>
             <button type="submit" class="primaire">Enregistrer les moteurs</button>
             <p id="moteurs-message" class="note"></p>
           </form>

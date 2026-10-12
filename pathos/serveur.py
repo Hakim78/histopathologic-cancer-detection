@@ -1208,12 +1208,7 @@ def lire_surveillance():
 
 class RequeteMoteurs(BaseModel):
     mode_lame_entiere: str = 'desactivee'
-    licence_uni_acceptee: bool = False
     serveur_representations: str = ''
-
-
-CHEMINS_ABMIL = ('evaluation_pro/wsi_step2_cv/abmil_uni_fold0.pt',
-                 'kaggle_v2/evaluation_pro/wsi_step2_cv/abmil_uni_fold0.pt')
 
 
 def _etat_moteurs():
@@ -1232,12 +1227,15 @@ def _etat_moteurs():
     except Exception:
         fils = None
 
-    checkpoint = next((c for c in CHEMINS_ABMIL if os.path.exists(c)), None)
+    try:
+        checkpoint = lame_entiere.trouver_poids(telecharger=False)
+    except FileNotFoundError:
+        checkpoint = None
     representations = 0
     for racine, _, fichiers in os.walk(etat['dossier_lames']):
-        representations += sum(1 for f in fichiers if f.lower().endswith(
-            ('_uni.npy', '_uni.npz', '.uni.npy', '.uni.npz')))
-    cache_uni = os.path.expanduser('~/.cache/huggingface/hub/models--MahmoodLab--UNI')
+        representations += sum(1 for f in fichiers if f.lower().endswith(lame_entiere.SUFFIXES))
+    cache_encodeur = os.path.expanduser(
+        '~/.cache/huggingface/hub/models--' + lame_entiere.DEPOT_ENCODEUR.replace('/', '--'))
 
     return {
         'fragment': {
@@ -1254,21 +1252,22 @@ def _etat_moteurs():
             'licence': 'poids entraînés dans ce projet, distribués sous licence MIT',
         },
         'lame_entiere': {
-            'nom': 'UNI (gelé, ViT-L/16) + agrégateur ABMIL',
+            'nom': 'H-optimus-0 (gelé, ViT-g/14) + agrégateur ABMIL',
             'mode': moteurs.get('mode_lame_entiere', 'desactivee'),
-            'licence_uni_acceptee': bool(moteurs.get('licence_uni_acceptee')),
             'serveur_representations': moteurs.get('serveur_representations', ''),
             'abmil_checkpoint': checkpoint,
             'representations_disponibles': representations,
-            'uni_local': {
+            'encodeur_local': {
                 'timm': importlib.util.find_spec('timm') is not None,
                 'jeton_hf': bool(os.environ.get('HF_TOKEN')),
-                'poids_en_cache': os.path.isdir(cache_uni),
+                # Le dossier peut ne contenir que config.json : seuls les poids comptent.
+                'poids_en_cache': any(f.endswith(('.safetensors', '.bin')) for _, _, fichiers
+                                      in os.walk(cache_encodeur) for f in fichiers),
             },
-            'licence': 'UNI : CC-BY-NC-SA 4.0, usage non commercial, non redistribuable',
-            'note': "Le calcul local des représentations à la demande n'est pas câblé "
-                    "dans cette version : elles se déposent à côté des lames, "
-                    "calculées en amont sur une machine équipée.",
+            'licence': 'H-optimus-0 : Apache 2.0, usage commercial autorisé',
+            'note': "Les représentations se calculent une fois par lame, sur le serveur GPU "
+                    "du laboratoire : python -m pathos.lame_entiere extraire LAME. Elles se "
+                    "déposent à côté de la lame (LAME_hoptimus0.pt).",
         },
         'coloration': {
             'methode': 'Macenko, matrice estimée par lame sur une mosaïque de 200 tuiles',
@@ -1660,8 +1659,7 @@ def verdict_lame(nom: str):
     if mode == 'desactivee':
         return lame_entiere.resume_indisponible(
             "Branche lame entière désactivée pour cet établissement. Elle s'active "
-            "dans Réglages, section Modèles et moteurs, après acceptation de la "
-            "licence UNI.")
+            "dans Réglages, section Modèles et moteurs.")
     if mode == 'distant':
         return lame_entiere.resume_indisponible(
             "Serveur de représentations distant déclaré mais non connecté dans cette "
@@ -1670,20 +1668,21 @@ def verdict_lame(nom: str):
     chemin = lame_entiere.chemin_representations(source.chemin)
     if chemin is None:
         return lame_entiere.resume_indisponible(
-            "Aucun fichier de représentations UNI à côté de la lame. Attendu : "
-            f"{os.path.splitext(os.path.basename(source.chemin))[0]}_uni.npy "
-            "(ou .npz). Les representations peuvent etre calculees en amont sur une "
-            "machine équipée, UNI étant sous licence et non redistribuable.")
+            "Aucun fichier de représentations H-optimus-0 à côté de la lame. Attendu : "
+            f"{os.path.splitext(os.path.basename(source.chemin))[0]}_hoptimus0.pt, "
+            "produit sur le serveur GPU du laboratoire par "
+            "python -m pathos.lame_entiere extraire LAME.")
 
     try:
-        representations = lame_entiere.charger_representations(chemin)
-        resultat = _reseau_verdict().predire(representations)
+        features, coords, cote, empreinte = lame_entiere.charger_representations(chemin)
+        resultat = _reseau_verdict().predire(features, empreinte=empreinte)
     except (ValueError, FileNotFoundError) as erreur:
         return lame_entiere.resume_indisponible(str(erreur))
 
     resultat['disponible'] = True
     resultat['representations'] = os.path.basename(chemin)
-    resultat['decisives'] = _reseau_verdict().tuiles_decisives(resultat)
+    resultat['empreinte_extraction'] = empreinte
+    resultat['decisives'] = _reseau_verdict().tuiles_decisives(resultat, coords=coords, cote_px=cote)
     # L'attention complete pese autant que le reste de la reponse : on ne renvoie que
     # les poids, l'interface n'a besoin de rien d'autre pour dessiner la carte.
     resultat['attention'] = [round(poids, 6) for poids in resultat['attention']]

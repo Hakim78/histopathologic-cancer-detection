@@ -22,7 +22,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 PYTHON = sys.executable
 
-UNITAIRES = ['test_echelle_physique.py', 'test_echelle_lecture.py',
+UNITAIRES = ['test_echelle_physique.py', 'test_echelle_lecture.py', 'test_lame_entiere.py',
              'test_lecture_formats.py', 'test_robustesse.py']
 ECRAN = ['test_parcours_ecran.py', 'test_ouverture_lames.py']
 

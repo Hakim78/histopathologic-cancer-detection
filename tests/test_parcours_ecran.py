@@ -114,7 +114,7 @@ with sync_playwright() as p:
     constat(len(vignettes) > 0, "Des tuiles sont montrees", f'{len(vignettes)}')
     constat(page.is_visible('#bloc-verdict'), "Le bloc verdict de lame apparait")
     constat(page.is_visible('#verdict-indisponible'),
-            "Le verdict annonce l'absence de representations UNI")
+            "Le verdict annonce l'absence de representations H-optimus-0")
     constat(page.is_visible('#onglets'), "La barre d'onglets apparait")
     constat(page.is_hidden('#bloc-decision'),
             "La decision est rangee dans son onglet, pas empilee")

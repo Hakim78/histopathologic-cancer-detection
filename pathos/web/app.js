@@ -1467,10 +1467,16 @@ async function chargerVerdict() {
 
   /* Un verdict de lame sans les tuiles qui l'ont porte demande au pathologiste de
      croire un nombre. L'attention est la seule justification verifiable. */
-  $('verdict-decisives').innerHTML = (verdict.decisives || []).map((entree) => `
+  $('verdict-decisives').innerHTML = (verdict.decisives || []).map((entree, i) => `
     <li><span class="rang">${entree.rang}</span>
-        <span class="tuile">tuile ${entree.tuile}</span>
+        ${entree.x === undefined ? `<span class="tuile">tuile ${entree.tuile}</span>`
+          : `<button type="button" class="tuile lien" data-decisive="${i}" title="Centrer la vue sur cette tuile">tuile ${entree.tuile}</button>`}
         <span class="poids">${nombre(100 * entree.poids, 2)} %</span></li>`).join('');
+  /* Avec les coordonnees (representations .pt), chaque tuile decisive se retrouve sur la lame. */
+  $('verdict-decisives').querySelectorAll('[data-decisive]').forEach((bouton) => {
+    const entree = verdict.decisives[Number(bouton.dataset.decisive)];
+    bouton.onclick = () => executerActionCopilote({ type: 'centrer', x: entree.x, y: entree.y, cote: entree.cote });
+  });
 }
 
 $('bouton-compte-rendu').onclick = () => {
@@ -1820,20 +1826,19 @@ async function chargerMoteurs() {
   $('lame-etat').textContent = LIBELLES_MODE[l.mode] || l.mode;
   $('lame-etat').className = 'moteur-etat '
     + (l.mode === 'desactivee' ? 'neutre' : l.mode === 'representations' ? 'ok' : 'attention');
-  const uni = l.uni_local || {};
+  const encodeur = l.encodeur_local || {};
   $('lame-details').innerHTML = lignes([
     ['Modèle', l.nom],
     ['Agrégateur ABMIL', l.abmil_checkpoint
       ? `${point(true)} présent, ${l.abmil_checkpoint.split('/').pop()}`
       : `${point(false)} introuvable sur ce poste`],
     ['Représentations déposées', `${point(l.representations_disponibles > 0)} ${l.representations_disponibles} lame(s)`],
-    ['UNI sur ce poste', `${point(uni.timm)} timm · ${point(uni.jeton_hf)} jeton HF · ${point(uni.poids_en_cache)} poids en cache`],
+    ['H-optimus-0 sur ce poste', `${point(encodeur.timm)} timm · ${point(encodeur.jeton_hf)} jeton HF · ${point(encodeur.poids_en_cache)} poids en cache`],
     ['Licence', l.licence],
     ['Limite', l.note],
   ]);
   const choix = document.querySelector(`input[name="mode-lame"][value="${l.mode}"]`);
   if (choix) choix.checked = true;
-  $('licence-uni').checked = !!l.licence_uni_acceptee;
   $('serveur-representations').value = l.serveur_representations || '';
   $('champ-serveur').hidden = l.mode !== 'distant';
 
@@ -1896,8 +1901,8 @@ function majPastilleLameEntiere(l) {
   pastille.textContent = `lame entière : ${LIBELLES_MODE[l.mode] || l.mode}`;
   pastille.className = 'pastille ' + (l.mode === 'representations' ? 'conforme' : 'neutre');
   pastille.title = l.mode === 'desactivee'
-    ? 'Branche UNI + ABMIL désactivée : se configure dans Réglages, Modèles et moteurs'
-    : `Branche UNI + ABMIL : ${LIBELLES_MODE[l.mode]}`;
+    ? 'Branche H-optimus-0 + ABMIL désactivée : se configure dans Réglages, Modèles et moteurs'
+    : `Branche H-optimus-0 + ABMIL : ${LIBELLES_MODE[l.mode]}`;
 }
 
 document.querySelectorAll('input[name="mode-lame"]').forEach((radio) => {
@@ -1915,7 +1920,6 @@ $('form-moteurs').onsubmit = async (evenement) => {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         mode_lame_entiere: mode ? mode.value : 'desactivee',
-        licence_uni_acceptee: $('licence-uni').checked,
         serveur_representations: $('serveur-representations').value,
       }),
     });

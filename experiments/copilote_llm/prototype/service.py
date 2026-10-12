@@ -47,7 +47,7 @@ def liste(nom, defaut):
 # COPILOTE_MODES : le modèle de l'hôpital, puis le moteur sans modèle ; rien ne sort. Une question GÉNÉRALE (sa fiche
 # ne contient que référentiels, corpus, littérature et compteurs du journal) peut suivre COPILOTE_MODES_GENERALES, où
 # l'établissement a le droit de déclarer un modèle de pointe dans le cloud européen : « mistral » (API Mistral, Paris,
-# compatible OpenAI) ou « bedrock » (Claude via Amazon Bedrock, profil d'inférence européen). Le filtre à lexique de
+# compatible OpenAI ; ministral-14b-latest par défaut : le plan gratuit Experiment met Medium, Small et Large à zéro requête par minute ; 14B hébergé avec compétences = 14/15 sur les questions nouvelles, 10 oct. 2026) ou « bedrock » (Claude via Amazon Bedrock, profil d'inférence européen). Le filtre à lexique de
 # savoir.py et l'absence de fait d'analyse garantissent qu'aucune donnée de lame ou de patient n'y part.
 MODES = liste('COPILOTE_MODES', 'site,extractif')
 MODES_GENERALES = liste('COPILOTE_MODES_GENERALES', ','.join(MODES))
@@ -55,7 +55,7 @@ SERVEURS = {
     # mode : (type de moteur, URL ou région, modèle, clé)
     'site': ('serveur', os.environ.get('COPILOTE_URL_SITE'), os.environ.get('COPILOTE_MODELE_SITE'), None),
     'cloud': ('serveur', os.environ.get('COPILOTE_URL_CLOUD'), os.environ.get('COPILOTE_MODELE_CLOUD'), os.environ.get('COPILOTE_CLE_CLOUD')),
-    'mistral': ('serveur', os.environ.get('MISTRAL_URL', 'https://api.mistral.ai/v1'), os.environ.get('MISTRAL_MODELE', 'mistral-large-latest'),
+    'mistral': ('serveur', os.environ.get('MISTRAL_URL', 'https://api.mistral.ai/v1'), os.environ.get('MISTRAL_MODELE', 'ministral-14b-latest'),
                 os.environ.get('MISTRAL_API_KEY')),
     'bedrock': ('bedrock', os.environ.get('AWS_REGION', 'eu-central-1'), os.environ.get('BEDROCK_MODELE', 'eu.anthropic.claude-sonnet-5-5'),
                 os.environ.get('AWS_SECRET_ACCESS_KEY')),

@@ -129,12 +129,11 @@ class ProfilLaboratoire:
             'microns_par_pixel_defaut': None,
             'calibrable': {cle: spec['defaut'] for cle, spec in CALIBRABLE.items()},
             'reference_coloration': None,   # matrice etablie sur les lames du site
-            # Branche lame entiere (UNI gele + ABMIL). Trois modes honnetes :
+            # Branche lame entiere (H-optimus-0 gele + ABMIL). Trois modes honnetes :
             # desactivee ; representations deposees a cote des lames ; serveur de
             # representations distant (declare, non cable dans cette version).
             'moteurs': {
                 'mode_lame_entiere': 'desactivee',
-                'licence_uni_acceptee': False,
                 'serveur_representations': '',
             },
             'modifie_le': None,
@@ -152,6 +151,7 @@ class ProfilLaboratoire:
         base.update(donnees)
         base['calibrable'] = {**base['calibrable'], **(donnees.get('calibrable') or {})}
         base['moteurs'] = {**base['moteurs'], **(donnees.get('moteurs') or {})}
+        base['moteurs'].pop('licence_uni_acceptee', None)   # profils d'avant H-optimus-0
         return base
 
     def enregistrer(self, modifications, operateur=None):
@@ -192,16 +192,9 @@ class ProfilLaboratoire:
             mode = moteurs.get('mode_lame_entiere', self.donnees['moteurs']['mode_lame_entiere'])
             if mode not in ('desactivee', 'representations', 'distant'):
                 raise ValueError(f"Mode de branche lame entière inconnu : {mode}")
-            licence = bool(moteurs.get('licence_uni_acceptee',
-                                       self.donnees['moteurs']['licence_uni_acceptee']))
-            # Les representations UNI sont des derives d'un modele sous licence non
-            # commerciale : aucun mode qui les consomme sans acceptation explicite.
-            if mode != 'desactivee' and not licence:
-                raise ValueError("La licence UNI (CC-BY-NC-SA 4.0) doit être acceptée "
-                                 "avant d'activer la branche lame entière.")
+            # H-optimus-0 est sous Apache 2.0 : plus d'acceptation de licence a recueillir.
             self.donnees['moteurs'] = {
                 'mode_lame_entiere': mode,
-                'licence_uni_acceptee': licence,
                 'serveur_representations': str(moteurs.get(
                     'serveur_representations',
                     self.donnees['moteurs']['serveur_representations']) or ''),
