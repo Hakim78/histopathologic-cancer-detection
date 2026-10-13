@@ -370,6 +370,7 @@ class ExtracteurHOptimus0:
     def extraire(self, chemin_lame, sortie=None):
         """Represente toutes les tuiles de tissu d'une lame et ecrit `<lame>_hoptimus0.pt`."""
         import time
+        from concurrent.futures import ThreadPoolExecutor
 
         import openslide
         from PIL import Image
@@ -387,20 +388,31 @@ class ExtracteurHOptimus0:
         reseau = self._charger()
         moyenne = torch.tensor(MOYENNE).view(1, 3, 1, 1)
         ecart_type = torch.tensor(ECART_TYPE).view(1, 3, 1, 1)
+
+        def lire(coin):
+            image = source.read_region((int(coin[0]), int(coin[1])), niveau, (cote_niveau, cote_niveau)).convert('RGB')
+            if cote_niveau != COTE_ENTREE:
+                image = image.resize((COTE_ENTREE, COTE_ENTREE), Image.BILINEAR)
+            return np.asarray(image, dtype=np.uint8)
+
+        # La lecture des tuiles, et non le reseau, limite le debit sur GPU (18 tuiles/s mesurees
+        # sur T4 en lecture sequentielle). OpenSlide accepte des lectures concurrentes : les
+        # tuiles d'un lot se lisent en parallele, l'ordre et donc le resultat sont inchanges.
+        pool = ThreadPoolExecutor(self.travailleurs) if self.travailleurs else None
+        lecteur = pool.map if pool else map
         sorties = []
         debut = time.perf_counter()
-        for depart in range(0, len(coords), self.lot):
-            images = []
-            for x, y in coords[depart:depart + self.lot]:
-                image = source.read_region((int(x), int(y)), niveau, (cote_niveau, cote_niveau)).convert('RGB')
-                if cote_niveau != COTE_ENTREE:
-                    image = image.resize((COTE_ENTREE, COTE_ENTREE), Image.BILINEAR)
-                images.append(np.asarray(image, dtype=np.uint8))
-            lot = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float() / 255.0
-            lot = ((lot - moyenne) / ecart_type).to(self.appareil)
-            with torch.autocast(device_type='cuda', dtype=torch.float16, enabled=self.appareil.type == 'cuda'):
-                sorties.append(reseau(lot).half().cpu())
-        source.close()
+        try:
+            for depart in range(0, len(coords), self.lot):
+                images = list(lecteur(lire, coords[depart:depart + self.lot]))
+                lot = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float() / 255.0
+                lot = ((lot - moyenne) / ecart_type).to(self.appareil)
+                with torch.autocast(device_type='cuda', dtype=torch.float16, enabled=self.appareil.type == 'cuda'):
+                    sorties.append(reseau(lot).half().cpu())
+        finally:
+            if pool:
+                pool.shutdown()
+            source.close()
         duree = time.perf_counter() - debut
         features = torch.cat(sorties)
         assert features.shape == (len(coords), DIMENSION_ENCODEUR), features.shape
@@ -438,13 +450,14 @@ def principal(arguments=None):
     extraire.add_argument('lame')
     extraire.add_argument('--appareil', default=None)
     extraire.add_argument('--lot', type=int, default=64)
+    extraire.add_argument('--travailleurs', type=int, default=8, help='lectures de tuiles en parallèle')
     verdict = commandes.add_parser('verdict', help='verdict ABMIL de la lame')
     verdict.add_argument('chemin')
     verdict.add_argument('--poids', default=None)
     options = analyseur.parse_args(arguments)
 
     if options.commande == 'extraire':
-        sortie, resultat = ExtracteurHOptimus0(options.appareil, options.lot).extraire(options.lame)
+        sortie, resultat = ExtracteurHOptimus0(options.appareil, options.lot, options.travailleurs).extraire(options.lame)
         print(f"{len(resultat['coords'])} tuiles en {resultat['secondes']} s sur {resultat['appareil']}, "
               f"configuration {resultat['config_hash']} : {sortie}")
         return
