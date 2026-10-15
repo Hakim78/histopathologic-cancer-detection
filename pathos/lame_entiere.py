@@ -125,7 +125,7 @@ class ABMIL(nn.Module):
     """
 
     def __init__(self, dimension_entree=DIMENSION_ENCODEUR, dimension_cachee=DIMENSION_CACHEE,
-                 classes=1, dropout=0.25):
+                 classes=1, dropout=0.25, tete_tuiles=False):
         super().__init__()
         self.feature_extractor = nn.Sequential(
             nn.Linear(dimension_entree, dimension_cachee), nn.ReLU(), nn.Dropout(dropout))
@@ -134,11 +134,19 @@ class ABMIL(nn.Module):
             nn.Linear(dimension_cachee, dimension_cachee // 2), nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(dimension_cachee // 2, classes))
+        # Tete par tuile (reseaux multicentres, 15 oct. 2026) : une probabilite de tumeur pour CHAQUE tuile,
+        # apprise sur les contours annotes de CAMELYON16 et 17. L'attention dit ou le reseau a regarde ; cette
+        # tete dit ce qu'il y a vu, et permet de classer tous les foyers suspects, pas seulement le premier.
+        self.instance_classifier = nn.Linear(dimension_cachee, 1) if tete_tuiles else None
 
-    def forward(self, sac, retourner_attention=False):
+    def forward(self, sac, retourner_attention=False, retourner_tuiles=False):
         represente = self.feature_extractor(sac)
         attention, _ = self.attention(represente)
         logits = self.classifier(torch.sum(attention * represente, dim=0))
+        if retourner_tuiles:
+            tuiles = (self.instance_classifier(represente).squeeze(-1)
+                      if self.instance_classifier is not None else None)
+            return logits, attention, tuiles
         if retourner_attention:
             return logits, attention
         return logits
@@ -189,11 +197,14 @@ class VerdictLame:
         if self.encodeur != DEPOT_ENCODEUR:
             raise ValueError(f"Checkpoint entraîné sur {self.encodeur!r}, attendu {DEPOT_ENCODEUR}.")
         self.dimension = configuration.get('embed_dim', DIMENSION_ENCODEUR)
+        # Les reseaux multicentres (15 oct. 2026) portent une tete par tuile : la configuration le dit.
+        self.tete_tuiles = bool(configuration.get('instance_head'))
         self.reseau = ABMIL(
             self.dimension,
             configuration.get('hidden_dim', DIMENSION_CACHEE),
             configuration.get('n_classes', 1),
             configuration.get('dropout', 0.25),
+            tete_tuiles=self.tete_tuiles,
         ).to(appareil)
         self.reseau.load_state_dict(enveloppe['state_dict'])
         self.reseau.eval()
@@ -202,7 +213,8 @@ class VerdictLame:
             self.reseaux = []
             for chemin_pli in trouver_plis():
                 reseau = ABMIL(self.dimension, configuration.get('hidden_dim', DIMENSION_CACHEE),
-                               configuration.get('n_classes', 1), configuration.get('dropout', 0.25)).to(appareil)
+                               configuration.get('n_classes', 1), configuration.get('dropout', 0.25),
+                               tete_tuiles=self.tete_tuiles).to(appareil)
                 reseau.load_state_dict(torch.load(chemin_pli, map_location=appareil, weights_only=False))
                 self.reseaux.append(reseau.eval())
 
@@ -336,6 +348,18 @@ def chemin_representations(chemin_lame):
 # Extraction : grille de tissu et representations, a l'identique du script de reference
 # --------------------------------------------------------------------------------------
 
+def nettete(images):
+    """Variance du laplacien de chaque tuile (N, H, W, 3) en niveaux de gris : faible = floue.
+
+    Les planches d'erreurs SLN-Breast (14 oct. 2026) montrent des tuiles floues en bord de tissu parmi celles
+    qui ont porte une fausse alerte. Le score est garde par tuile pour pouvoir les ecarter ou les signaler.
+    """
+    gris = images.astype(np.float32).mean(axis=3)
+    laplacien = (4 * gris[:, 1:-1, 1:-1] - gris[:, :-2, 1:-1] - gris[:, 2:, 1:-1]
+                 - gris[:, 1:-1, :-2] - gris[:, 1:-1, 2:])
+    return laplacien.reshape(len(images), -1).var(axis=1)
+
+
 def seuil_otsu(valeurs):
     histogramme = np.bincount(valeurs.ravel(), minlength=256).astype(float)
     p = histogramme / max(histogramme.sum(), 1)
@@ -441,11 +465,12 @@ class ExtracteurHOptimus0:
         # tuiles d'un lot se lisent en parallele, l'ordre et donc le resultat sont inchanges.
         pool = ThreadPoolExecutor(self.travailleurs) if self.travailleurs else None
         lecteur = pool.map if pool else map
-        sorties = []
+        sorties, nettetes = [], []
         debut = time.perf_counter()
         try:
             for depart in range(0, len(coords), self.lot):
                 images = list(lecteur(lire, coords[depart:depart + self.lot]))
+                nettetes.append(nettete(np.stack(images)))
                 lot = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float() / 255.0
                 lot = ((lot - moyenne) / ecart_type).to(self.appareil)
                 with torch.autocast(device_type='cuda', dtype=torch.float16, enabled=self.appareil.type == 'cuda'):
@@ -462,7 +487,10 @@ class ExtracteurHOptimus0:
         resultat = {'features': features, 'coords': torch.from_numpy(coords.astype(np.int32)),
                     'patch_px_niveau0': cote0, 'niveau_lu': niveau, 'cote_lu_px': cote_niveau, 'mpp': mpp,
                     'seuil_saturation': seuil, 'config': CONFIG_EXTRACTION, 'config_hash': EMPREINTE_CONFIG,
-                    'secondes': round(duree, 1), 'appareil': str(self.appareil)}
+                    'secondes': round(duree, 1), 'appareil': str(self.appareil),
+                    # Hors de CONFIG_EXTRACTION : la nettete n'entre pas dans les representations, elle les
+                    # accompagne. L'empreinte reste donc celle de l'entrainement.
+                    'nettete': torch.from_numpy(np.concatenate(nettetes).astype(np.float16))}
         sortie = sortie or os.path.splitext(chemin_lame)[0] + SUFFIXES[0]
         torch.save(resultat, sortie + '.partiel')
         os.replace(sortie + '.partiel', sortie)
