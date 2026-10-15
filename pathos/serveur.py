@@ -31,7 +31,7 @@ from pydantic import BaseModel                                      # noqa: E402
 
 from pathos import (DESTINATION_USAGE, __version__, annotations,  # noqa: E402
                     balayage, cas, coloration, configuration, gradcam,
-                    inference, journal, lame, lame_entiere, modele,
+                    file_calcul, inference, journal, lame, lame_entiere, modele,
                     similarite, surveillance, tuilage)
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,6 +56,7 @@ etat = {
     'analyses': {},         # nom -> resultat de la derniere analyse
     'index': {},            # nom -> Index de similarite de la lame
     'verdict_lame': None,   # reseau ABMIL, ou None s'il n'a pas pu etre charge
+    'file_calcul': file_calcul.FileCalcul(),   # representations H-optimus-0 calculees a l'arrivee
     'progression': None,    # avancement de l'analyse en cours, lu sans verrou
     'operateur': None,      # praticien declare a l'ouverture de session
     'profil': None,         # profil du laboratoire : calibration locale
@@ -1186,6 +1187,34 @@ def _appliquer_dossier_surveille():
     etat['surveillance'] = surveillance.Surveillance(cible).demarrer()
 
 
+@application.get('/api/calcul')
+def lire_calcul():
+    """Etat de la file de calcul des representations : en attente, en cours, terminees, echecs."""
+    return etat['file_calcul'].resume()
+
+
+def _calculer_les_arrivees():
+    """Toutes les 15 s : chaque lame arrivee et prete entre dans la file, si la branche est active.
+
+    Le verdict est ainsi pret quand le pathologiste ouvre la lame, sans qu'il ait rien demande.
+    """
+    while True:
+        time.sleep(15)
+        try:
+            moteurs = (etat['profil'].donnees.get('moteurs', {}) if etat['profil'] else {})
+            if moteurs.get('mode_lame_entiere', 'desactivee') == 'desactivee' or etat['surveillance'] is None:
+                continue
+            suivi = etat['surveillance'].etat()
+            for arrivee in suivi.get('arrivees', []):
+                if arrivee.get('prete'):
+                    etat['file_calcul'].demander(os.path.join(suivi['dossier'], arrivee['lame']))
+        except Exception:
+            pass
+
+
+threading.Thread(target=_calculer_les_arrivees, name='arrivees-vers-calcul', daemon=True).start()
+
+
 @application.get('/api/surveillance')
 def lire_surveillance():
     """Lames arrivees dans le dossier de travail depuis le demarrage, et leur etat.
@@ -1667,11 +1696,20 @@ def verdict_lame(nom: str):
     source = _source(nom)
     chemin = lame_entiere.chemin_representations(source.chemin)
     if chemin is None:
-        return lame_entiere.resume_indisponible(
+        # Representations absentes : la lame entre dans la file de calcul, et la visionneuse
+        # affiche l'avancement au lieu d'une consigne a executer a la main.
+        calcul = etat['file_calcul'].demander(source.chemin) or {}
+        if calcul.get('etat') in ('en_attente', 'en_cours'):
+            resume = lame_entiere.resume_indisponible(
+                "Représentations H-optimus-0 en cours de calcul sur ce poste : le verdict s'affichera seul.")
+            resume['calcul'] = calcul
+            return resume
+        raison = calcul.get('raison') or (
             "Aucun fichier de représentations H-optimus-0 à côté de la lame. Attendu : "
-            f"{os.path.splitext(os.path.basename(source.chemin))[0]}_hoptimus0.pt, "
-            "produit sur le serveur GPU du laboratoire par "
-            "python -m pathos.lame_entiere extraire LAME.")
+            f"{os.path.splitext(os.path.basename(source.chemin))[0]}_hoptimus0.pt.")
+        resume = lame_entiere.resume_indisponible(raison)
+        resume['calcul'] = calcul
+        return resume
 
     try:
         features, coords, cote, empreinte = lame_entiere.charger_representations(chemin)

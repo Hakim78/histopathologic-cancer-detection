@@ -271,11 +271,21 @@
       <!-- Chaque outil porte sa lettre. Au microscope on ne lache pas la lame pour
            chercher un bouton ; la convention est celle de FullFocus. -->
       <div id="outils-vue">
-        <button id="outil-mesure" data-outil="mesure" title="Mesurer (M)">Mesurer</button>
-        <button id="outil-point" data-outil="point" title="Point d'intérêt (P)">Point</button>
-        <button id="outil-note" data-outil="note" title="Note (N)">Note</button>
-        <button id="outil-capture" title="Capture du champ (E)">Capture</button>
-        <button id="outil-grille" title="Grille de couverture (G)">Grille</button>
+        <button id="outil-mesure" data-outil="mesure" aria-label="Mesurer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>
+          <span class="libelle-outil">Mesurer<kbd>M</kbd></span></button>
+        <button id="outil-point" data-outil="point" aria-label="Point d'intérêt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+          <span class="libelle-outil">Point d'intérêt<kbd>P</kbd></span></button>
+        <button id="outil-note" data-outil="note" aria-label="Note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>
+          <span class="libelle-outil">Note<kbd>N</kbd></span></button>
+        <button id="outil-capture" aria-label="Capture du champ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span class="libelle-outil">Capture du champ<kbd>E</kbd></span></button>
+        <button id="outil-grille" aria-label="Grille de couverture">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg>
+          <span class="libelle-outil">Grille de couverture<kbd>G</kbd></span></button>
         <output id="grille-couverture" hidden></output>
         <output id="mesure-valeur" hidden></output>
       </div>
@@ -303,8 +313,8 @@
     <section id="moteurs">
       <h3>Modèles et moteurs</h3>
       <p class="note">Deux lectures indépendantes de la même lame. La première tourne
-        sur ce poste, sans carte graphique. La seconde dépend d'un modèle de fondation
-        sous licence : elle se déclare ici, pour l'établissement.</p>
+        sur ce poste, sans carte graphique. La seconde repose sur H-optimus-0 (licence
+        Apache 2.0) et demande un serveur GPU : elle se déclare ici, pour l'établissement.</p>
       <div class="moteurs-grille">
         <article class="moteur" id="moteur-fragment">
           <header>

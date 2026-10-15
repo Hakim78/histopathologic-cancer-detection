@@ -38,6 +38,8 @@ const etat = {
 
 const toile = document.getElementById('toile');
 const contexte = toile.getContext('2d');
+// Fond peint autour de la lame : la couleur du verre, comme FullFocus, identique a --fond-image.
+const FOND_IMAGE = '#F7F7F8';
 const PALIERS = [1, 2, 4, 8, 16];
 
 /* Une couleur par palier de grossissement, reportee dans l'indicateur. Convention
@@ -330,7 +332,7 @@ async function retirerLame(dossier) {
       $('fil-ariane').textContent = 'aucune lame ouverte';
       $('position-lame').textContent = '…';
       contexte.setTransform(1, 0, 0, 1, 0, 0);
-      contexte.fillStyle = '#DFDDE7';
+      contexte.fillStyle = FOND_IMAGE;
       contexte.fillRect(0, 0, toile.width, toile.height);
     }
   }
@@ -464,7 +466,7 @@ function montrerLameIllisible(index, motif) {
   const ligne = document.querySelector(`#liste-lames li[data-position="${index}"]`);
   if (ligne) ligne.classList.add('illisible');
   contexte.setTransform(1, 0, 0, 1, 0, 0);
-  contexte.fillStyle = '#DFDDE7';
+  contexte.fillStyle = FOND_IMAGE;
   contexte.fillRect(0, 0, toile.width, toile.height);
   afficherAlertes([`Lame illisible par le lecteur. ${motif}`]);
 }
@@ -587,7 +589,7 @@ async function chargerRegion() {
 function dessiner() {
   contexte.setTransform(1, 0, 0, 1, 0, 0);
   // Meme teinte que le fond de la zone image : la toile ne doit pas se voir.
-  contexte.fillStyle = '#DFDDE7';
+  contexte.fillStyle = FOND_IMAGE;
   contexte.fillRect(0, 0, toile.width, toile.height);
 
   // La rotation est une transformation de RENDU. Tout ce qui est dessine ensuite
@@ -664,7 +666,7 @@ function attenuerHorsRegions(tuilesRetenues) {
   if (!imageCourante || !tuilesRetenues.length) return;
 
   contexte.save();
-  // Voile pale sur toute la vue.
+  // Voile sur toute la vue.
   /* 0,72 effacait le tissu hors regions au point qu'on ne pouvait plus le lire.
      Le but est de designer, pas d'aveugler : le pathologiste doit garder la
      possibilite de contredire le modele sur ce qu'il n'a pas retenu. */
@@ -1447,8 +1449,22 @@ async function chargerVerdict() {
   $('verdict-indisponible').hidden = !!verdict.disponible;
 
   if (!verdict.disponible) {
-    $('verdict-raison').textContent = verdict.raison;
+    const calcul = verdict.calcul || {};
+    const enCours = calcul.etat === 'en_attente' || calcul.etat === 'en_cours';
+    $('verdict-raison').textContent = enCours
+      ? (calcul.etat === 'en_attente'
+        ? "Lame en file de calcul : le verdict s'affichera seul."
+        : `Calcul des représentations : ${calcul.faites || 0} tuiles sur ${calcul.total || '…'}`
+          + (calcul.total ? ` (${Math.round(100 * (calcul.faites || 0) / calcul.total)} %)` : ''))
+      : verdict.raison;
     $('verdict-repli').textContent = verdict.repli || '';
+    /* La lame est calculee en arriere-plan : on redemande le verdict toutes les 5 s, tant que la
+       meme lame est ouverte, puis il apparait sans que le pathologiste ait rien fait. */
+    clearTimeout(etat.minuterieVerdict);
+    if (enCours) {
+      const lame = etat.lame;
+      etat.minuterieVerdict = setTimeout(() => { if (etat.lame === lame) chargerVerdict(); }, 5000);
+    }
     return;
   }
 
@@ -1460,10 +1476,15 @@ async function chargerVerdict() {
   $('verdict-methode').textContent =
     `${verdict.methode}, sur ${verdict.tuiles} tuiles`
     + (verdict.echantillonne ? ' (sac échantillonné)' : '');
-  $('verdict-performance').textContent = perf.auc_validation_croisee
-    ? `AUC ${nombre(perf.auc_validation_croisee, 4)} ± ${nombre(perf.ecart_type, 4)}`
-      + ` sur ${perf.lames_test} lames de ${perf.jeu}, validation croisee 5 plis.`
-    : '';
+  const externe = perf.auc_externe;
+  $('verdict-performance').textContent = perf.auc_ensemble
+    ? `AUC ${nombre(perf.auc_ensemble, 4)} sur ${perf.lames_test} lames de test de ${perf.jeu}`
+      + (externe ? ` ; ${nombre(externe.auc, 3)} [${nombre(externe.ic95[0], 3)} ; ${nombre(externe.ic95[1], 3)}]`
+        + ` sur ${externe.lames} lames d'un autre hôpital (${externe.jeu}), sans réentraînement.` : '.')
+    : perf.auc_validation_croisee
+      ? `AUC ${nombre(perf.auc_validation_croisee, 4)} ± ${nombre(perf.ecart_type, 4)}`
+        + ` sur ${perf.lames_test} lames de ${perf.jeu}, validation croisee 5 plis.`
+      : '';
 
   /* Un verdict de lame sans les tuiles qui l'ont porte demande au pathologiste de
      croire un nombre. L'attention est la seule justification verifiable. */

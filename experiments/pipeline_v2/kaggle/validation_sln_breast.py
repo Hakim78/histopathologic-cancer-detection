@@ -105,11 +105,26 @@ if a_faire and not glob.glob(f'{LAMES}/**/*.svs', recursive=True):
     libre = shutil.disk_usage('/kaggle/tmp').free / 1e9
     journal(f"disque libre dans /kaggle/tmp : {libre:.0f} Go (paquet : 53 Go)")
     assert libre > 58, "Disque insuffisant pour le paquet entier : me renvoyer cette ligne."
-    subprocess.run('apt-get -qq update && apt-get -qq install -y ruby-full > /dev/null', shell=True, check=True)
-    subprocess.run(['gem', 'install', '--no-document', 'aspera-cli'], check=True)
-    subprocess.run(['ascli', 'config', 'ascp', 'install'], check=True)
+    if not shutil.which('ascli'):
+        subprocess.run('apt-get -qq update && apt-get -qq install -y ruby-full > /dev/null', shell=True, check=True)
+        subprocess.run(['gem', 'install', '--no-document', 'aspera-cli'], check=True)
+        subprocess.run(['ascli', 'config', 'ascp', 'install'], check=True)
+    # Le lien TCIA est un lien public Faspex 5 (contexte : paquet 749). Les formes acceptées varient selon la
+    # version d'ascli : on les essaie dans l'ordre, la première qui aboutit gagne (4.27.5 au 14 oct. 2026).
+    essais = [
+        ['ascli', 'faspex5', 'packages', 'receive', f'--url={LIEN_FASPEX}', f'--to-folder={LAMES}'],
+        ['ascli', 'faspex5', 'packages', 'receive', '749', f'--url={LIEN_FASPEX}', f'--to-folder={LAMES}'],
+        ['ascli', 'faspex5', 'packages', 'receive', 'ALL', f'--url={LIEN_FASPEX}', f'--to-folder={LAMES}'],
+        ['ascli', 'faspex', 'package', 'receive', f'--link={LIEN_FASPEX}', f'--to-folder={LAMES}'],
+    ]
     t0 = time.time()
-    subprocess.run(['ascli', 'faspex', 'package', 'recv', f'--link={LIEN_FASPEX}', f'--to-folder={LAMES}'], check=True)
+    for commande in essais:
+        journal('essai : ' + ' '.join(commande[:5]))
+        if subprocess.run(commande).returncode == 0 and glob.glob(f'{LAMES}/**/*.svs', recursive=True):
+            break
+    else:
+        subprocess.run(['ascli', 'faspex5', 'packages', 'receive', '-h'])
+        raise SystemExit("Aucune forme de téléchargement Aspera n'a abouti : me renvoyer les 40 dernières lignes.")
     journal(f"paquet reçu en {(time.time() - t0) / 60:.0f} min")
 chemins = {os.path.basename(c)[:-4]: c for c in glob.glob(f'{LAMES}/**/*.svs', recursive=True)}
 journal(f"{len(chemins)} fichiers SVS sur le disque")

@@ -75,6 +75,13 @@ CHEMINS_POIDS = (
 )
 
 DIMENSION_CACHEE = 256
+NOMBRE_PLIS = 5
+# Mesures de l'ensemble des 5 plis (14 oct. 2026). CAMELYON16 : 129 lames de test, une seule evaluation,
+# donc sans ecart-type. SLN-Breast (TCIA, MSK, 130 lames, 36 positives, sans reentrainement) : IC bootstrap
+# par lame, trop etroit puisque 130 lames viennent de 78 patients.
+AUC_ENSEMBLE_CAMELYON16 = 0.9949
+AUC_ENSEMBLE_SLN = {'auc': 0.9566, 'ic95': [0.9019, 0.9964], 'lames': 130, 'positives': 36,
+                    'jeu': 'SLN-Breast (TCIA)'}
 
 # Au-dela de ce nombre de tuiles, le sac est echantillonne. L'attention etant une
 # moyenne ponderee, un sous-echantillon aleatoire reste un estimateur non biaise, mais
@@ -154,10 +161,24 @@ def trouver_poids(chemin=None, telecharger=True):
             f"dépôt {DEPOT_ABMIL} : {erreur}") from erreur
 
 
-class VerdictLame:
-    """Charge le reseau ABMIL entraine et produit un verdict a partir d'un sac."""
+def trouver_plis(telecharger=True):
+    """Les cinq reseaux de la validation croisee (plis/fold0.pt a fold4.pt du depot ABMIL)."""
+    from huggingface_hub import hf_hub_download
+    return [hf_hub_download(DEPOT_ABMIL, f'plis/fold{pli}.pt', local_files_only=not telecharger)
+            for pli in range(NOMBRE_PLIS)]
 
-    def __init__(self, chemin=None, appareil='cpu'):
+
+class VerdictLame:
+    """Charge le reseau ABMIL entraine et produit un verdict a partir d'un sac.
+
+    Par defaut, les cinq reseaux de la validation croisee votent : la probabilite est la moyenne
+    des cinq, l'attention aussi. Mesure (14 oct. 2026) : AUC 0,9949 contre 0,9852 pour le seul pli 0
+    sur les 129 lames de test de CAMELYON16, et 0,9566 contre 0,9450 sur SLN-Breast. Un chemin
+    explicite charge un seul reseau (tests, comparaison).
+    """
+
+    def __init__(self, chemin=None, appareil='cpu', ensemble=None):
+        ensemble = chemin is None if ensemble is None else ensemble
         self.chemin = trouver_poids(chemin)
         self.appareil = appareil
         enveloppe = torch.load(self.chemin, map_location=appareil, weights_only=False)
@@ -176,10 +197,21 @@ class VerdictLame:
         ).to(appareil)
         self.reseau.load_state_dict(enveloppe['state_dict'])
         self.reseau.eval()
+        self.reseaux = [self.reseau]
+        if ensemble:
+            self.reseaux = []
+            for chemin_pli in trouver_plis():
+                reseau = ABMIL(self.dimension, configuration.get('hidden_dim', DIMENSION_CACHEE),
+                               configuration.get('n_classes', 1), configuration.get('dropout', 0.25)).to(appareil)
+                reseau.load_state_dict(torch.load(chemin_pli, map_location=appareil, weights_only=False))
+                self.reseaux.append(reseau.eval())
 
         # Les performances publiees voyagent AVEC le modele. Un verdict affiche sans
         # la performance du modele qui l'a produit n'est pas interpretable.
         self.performances = {
+            'reseaux': len(self.reseaux),
+            'auc_ensemble': AUC_ENSEMBLE_CAMELYON16 if len(self.reseaux) == NOMBRE_PLIS else None,
+            'auc_externe': AUC_ENSEMBLE_SLN if len(self.reseaux) == NOMBRE_PLIS else None,
             'auc_validation_croisee': enveloppe.get('cv_test_auc_mean'),
             'ecart_type': enveloppe.get('cv_test_auc_std'),
             'auc_pli_0': enveloppe.get('fold0_test_auc'),
@@ -192,7 +224,7 @@ class VerdictLame:
                      "de CAMELYON16 et n'entre pas dans l'évaluation. Au seuil 0,5, la "
                      "sensibilité mesurée est de 0,939 : le seuil n'a pas été recalibré."),
         }
-        self.parametres = sum(p.numel() for p in self.reseau.parameters())
+        self.parametres = sum(p.numel() for r in self.reseaux for p in r.parameters())
 
     @torch.no_grad()
     def predire(self, representations, graine=42, empreinte=None):
@@ -222,9 +254,13 @@ class VerdictLame:
             representations = representations[indices]
 
         sac = torch.from_numpy(representations).to(self.appareil)
-        logits, attention = self.reseau(sac, retourner_attention=True)
-        probabilite = float(torch.sigmoid(logits).squeeze().item())
-        poids = attention.squeeze(-1).cpu().numpy()
+        probabilites, attentions = [], []
+        for reseau in self.reseaux:
+            logits, attention = reseau(sac, retourner_attention=True)
+            probabilites.append(float(torch.sigmoid(logits).squeeze().item()))
+            attentions.append(attention.squeeze(-1).cpu().numpy())
+        probabilite = float(np.mean(probabilites))
+        poids = np.mean(attentions, axis=0)
 
         return {
             'probabilite': probabilite,
@@ -234,7 +270,9 @@ class VerdictLame:
             'attention': poids.tolist(),
             'attention_max': float(poids.max()),
             'echantillonne': echantillonne,
-            'methode': 'ABMIL a attention portee sur représentations H-optimus-0 gelées',
+            'probabilites_reseaux': probabilites,
+            'methode': ('Moyenne de 5 ABMIL' if len(self.reseaux) > 1 else 'ABMIL')
+                       + ' à attention portée sur représentations H-optimus-0 gelées',
             'performances': self.performances,
         }
 
@@ -367,8 +405,11 @@ class ExtracteurHOptimus0:
         return reseau
 
     @torch.inference_mode()
-    def extraire(self, chemin_lame, sortie=None):
-        """Represente toutes les tuiles de tissu d'une lame et ecrit `<lame>_hoptimus0.pt`."""
+    def extraire(self, chemin_lame, sortie=None, progression=None):
+        """Represente toutes les tuiles de tissu d'une lame et ecrit `<lame>_hoptimus0.pt`.
+
+        `progression(faites, total)` est appele apres chaque lot : la visionneuse en tire sa barre d'avancement.
+        """
         import time
         from concurrent.futures import ThreadPoolExecutor
 
@@ -409,6 +450,8 @@ class ExtracteurHOptimus0:
                 lot = ((lot - moyenne) / ecart_type).to(self.appareil)
                 with torch.autocast(device_type='cuda', dtype=torch.float16, enabled=self.appareil.type == 'cuda'):
                     sorties.append(reseau(lot).half().cpu())
+                if progression:
+                    progression(min(depart + self.lot, len(coords)), len(coords))
         finally:
             if pool:
                 pool.shutdown()

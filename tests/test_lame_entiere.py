@@ -26,6 +26,8 @@ from pathos import configuration, lame_entiere
 
 CACHE = os.path.expanduser('~/.cache/huggingface/hub')
 REFERENCE_TEST_070 = 2.030971518252045e-05
+# Moyenne des 5 plis du meme fichier : c'est le verdict par defaut du produit depuis le 14 oct. 2026.
+REFERENCE_ENSEMBLE_TEST_070 = 2.8474493363705164e-05
 ECHECS, SAUTES, CONSTATS = [], [], []
 
 
@@ -51,7 +53,7 @@ def test_empreinte_configuration():
 def test_valeur_de_reference():
     chemin = representations_test_070()
     try:
-        modele = lame_entiere.VerdictLame(lame_entiere.trouver_poids(telecharger=False))
+        modele = lame_entiere.VerdictLame(lame_entiere.trouver_poids(telecharger=False), ensemble=False)
     except FileNotFoundError:
         modele = None
     if chemin is None or modele is None:
@@ -67,6 +69,13 @@ def test_valeur_de_reference():
     decisives = modele.tuiles_decisives(resultat, 3, coords, cote)
     constat(all('x' in d and d['cote'] == cote for d in decisives),
             'Les tuiles décisives portent leurs coordonnées sur la lame')
+    try:
+        ensemble = lame_entiere.VerdictLame()
+        p = ensemble.predire(features, empreinte=empreinte)['probabilite']
+        constat(len(ensemble.reseaux) == 5 and abs(p - REFERENCE_ENSEMBLE_TEST_070) / REFERENCE_ENSEMBLE_TEST_070 < 1e-4,
+                'test_070 : moyenne des 5 plis identique à celle de Kaggle', f"{p:.6e} contre {REFERENCE_ENSEMBLE_TEST_070:.6e}")
+    except FileNotFoundError:
+        SAUTES.append('ensemble des 5 plis (absent du cache)')
     try:
         modele.predire(features, empreinte='000000000000')
         constat(False, "Une empreinte d'extraction étrangère fait refuser le verdict")
@@ -107,11 +116,60 @@ def test_profil_sans_licence_uni():
                 'Le profil ne porte plus de licence UNI')
 
 
+class ExtracteurFactice:
+    """Remplace H-optimus-0 : ecrit un fichier de representations et annonce sa progression."""
+
+    def extraire(self, chemin, progression=None):
+        import time
+        import torch
+        for faites in (10, 20):
+            if progression:
+                progression(faites, 20)
+            time.sleep(0.05)
+        sortie = os.path.splitext(chemin)[0] + lame_entiere.SUFFIXES[0]
+        resultat = {'features': torch.zeros(20, 1536), 'coords': torch.zeros(20, 2), 'config_hash': lame_entiere.EMPREINTE_CONFIG}
+        torch.save(resultat, sortie)
+        return sortie, resultat
+
+
+def test_file_de_calcul():
+    import time
+    from pathos import file_calcul
+    with tempfile.TemporaryDirectory() as dossier:
+        lame = os.path.join(dossier, 'arrivee.svs')
+        open(lame, 'wb').close()
+        ancien = os.environ.get('PATHOS_CALCUL_CPU')
+        os.environ['PATHOS_CALCUL_CPU'] = '1'
+        try:
+            file = file_calcul.FileCalcul(ExtracteurFactice())
+            premier = file.demander(lame)
+            constat(premier['etat'] in ('en_attente', 'en_cours'), 'Une lame sans représentations entre dans la file')
+            for _ in range(100):
+                if (file.etat(os.path.abspath(lame)) or {}).get('etat') == 'terminee':
+                    break
+                time.sleep(0.05)
+            fin = file.etat(os.path.abspath(lame))
+            constat(fin['etat'] == 'terminee' and fin['faites'] == 20, 'Le calcul se termine et compte ses tuiles', str(fin))
+            constat(lame_entiere.chemin_representations(lame) is not None, 'Les représentations sont déposées à côté de la lame')
+            constat(file.demander(lame) is None, 'Une lame déjà calculée ne repart pas en file')
+            os.environ['PATHOS_CALCUL_CPU'] = '0'
+            if not file_calcul.gpu_disponible():
+                autre = os.path.join(dossier, 'autre.svs')
+                open(autre, 'wb').close()
+                constat(file.demander(autre)['etat'] == 'refuse', 'Sans GPU ni autorisation, le calcul est refusé et le dit')
+        finally:
+            if ancien is None:
+                os.environ.pop('PATHOS_CALCUL_CPU', None)
+            else:
+                os.environ['PATHOS_CALCUL_CPU'] = ancien
+
+
 if __name__ == '__main__':
     test_empreinte_configuration()
     test_valeur_de_reference()
     test_grille_tissu()
     test_profil_sans_licence_uni()
+    test_file_de_calcul()
     print(f"\n{len(CONSTATS) - len(ECHECS)}/{len(CONSTATS)} tests passes"
           + (f", {len(SAUTES)} saute(s)" if SAUTES else ''))
     sys.exit(1 if ECHECS else 0)
