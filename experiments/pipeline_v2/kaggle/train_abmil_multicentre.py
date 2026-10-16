@@ -31,6 +31,7 @@ subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'huggingface_hub>=
                check=True)
 
 import base64     # noqa: E402
+import collections  # noqa: E402
 import glob       # noqa: E402
 import importlib.util  # noqa: E402
 import io         # noqa: E402
@@ -150,7 +151,28 @@ test_sln = sorted(l for l in etiquette if origine[l] == 'sln' and l in chemins)
 itc = sorted(l for l in itc if l in chemins)
 journal(f"entraînement {len(entrainement)} lames ({sum(origine[l] == 'c17' for l in entrainement)} de CAMELYON17), "
         f"test CAMELYON16 {len(test16)}, SLN-Breast {len(test_sln)}, ITC {len(itc)}")
-assert sum(origine[l] == 'c17' for l in entrainement) >= 400, "CAMELYON17 incomplet : finir l'extraction d'abord."
+
+
+def classes(lames, titre):
+    """Lames par origine et par classe : affiché à chaque étape, pour qu'aucun effectif ne change en silence."""
+    compte = collections.Counter((origine[l], etiquette[l]) for l in lames)
+    detail = ', '.join(f"{o} : {compte.get((o, 1), 0)} positives / {compte.get((o, 0), 0)} négatives"
+                       for o in ('c16_train', 'c17', 'c16_test', 'sln') if compte.get((o, 0)) or compte.get((o, 1)))
+    journal(f"{titre} : {len(lames)} lames ({detail})")
+
+
+stades17 = collections.Counter(r.stage for r in pd.read_csv(io.StringIO(lire_s3('CAMELYON17/stages.csv'))).itertuples()
+                               if r.patient.endswith('.tif') and r.patient[:-4] in chemins)
+journal(f"CAMELYON17 extraites, par stade : {dict(stades17)} (ITC exclues de l'entraînement)")
+classes(entrainement, 'entraînement')
+classes(test16, 'test CAMELYON16')
+classes(test_sln, 'test SLN-Breast')
+# Seuil fixé par Hakim : 400 lames CAMELYON17 hors ITC. Ne pas le changer sans son accord (16 oct. 2026) ; s'il n'est
+# pas atteint, le script s'arrête et affiche les effectifs ci-dessus pour qu'il décide.
+MIN_LAMES_C17 = int(os.environ.get('MIN_LAMES_C17', '400'))
+n_c17 = sum(origine[l] == 'c17' for l in entrainement)
+assert n_c17 >= MIN_LAMES_C17, (f"{n_c17} lames CAMELYON17 hors ITC, seuil {MIN_LAMES_C17} : poursuivre l'extraction, "
+                                "ou décider explicitement d'un autre seuil (variable MIN_LAMES_C17).")
 
 # ----------------------------------------------------------------------------- étiquettes de tuile
 def polygones(texte):
@@ -270,6 +292,8 @@ plis = StratifiedGroupKFold(n_splits=N_SPLITS, shuffle=True, random_state=SEED)
 reseaux, lignes = [], []
 for pli, (i_tr, i_va) in enumerate(plis.split(entrainement, y_entrainement, [groupe[l] for l in entrainement])):
     t0 = time.time()
+    classes([entrainement[i] for i in i_tr], f'pli {pli}, apprentissage')
+    classes([entrainement[i] for i in i_va], f'pli {pli}, validation')
     reseau, meilleur = entrainer([entrainement[i] for i in i_tr], [entrainement[i] for i in i_va], SEED + pli)
     torch.save(meilleur['etat'], f'{OUT}/plis/fold{pli}.pt')
     reseaux.append(reseau)
