@@ -127,3 +127,6 @@ veille/2026-10-07-analyse-concurrents-ia-medicale-cancer.md
 # Corpus de la recherche documentaire : documents téléchargés et index, régénérables par recherche/corpus.py,
 # decoupage.py et index_lexical.py, sauvegardés sur le dépôt Hugging Face privé hakim78/pathos-corpus
 experiments/copilote_llm/prototype/corpus/
+
+# sorties des sessions Kaggle récupérées par relancer_extraction.py
+kaggle_sorties/

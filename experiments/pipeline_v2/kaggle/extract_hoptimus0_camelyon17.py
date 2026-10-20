@@ -66,7 +66,10 @@ def secret(nom):
     try:
         from kaggle_secrets import UserSecretsClient
         return UserSecretsClient().get_secret(nom)
-    except Exception:
+    except Exception as erreur:
+        # La raison exacte du refus de Kaggle (secret non attaché à CE notebook, nom différent...) : sans elle, le
+        # 17 oct. 2026, deux sessions ont échoué sans qu'on sache pourquoi.
+        print(f"secret {nom} indisponible : {type(erreur).__name__} : {str(erreur)[:300]}", flush=True)
         return None
 
 

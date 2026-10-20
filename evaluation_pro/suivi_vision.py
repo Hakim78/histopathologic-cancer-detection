@@ -570,6 +570,103 @@ def enregistrer_abmil(run_id_pli, chemin_pt, import_id, etiquettes, description,
 
 
 # ----------------------------------------------------------------------------- programme
+# ----------------------------------------------------------------------------- produit et validation externe (14 oct. 2026)
+DEPOT_ABMIL_112 = 'hakim78/pathos-abmil-hoptimus0-112um'
+DEPOT_SLN = 'hakim78/sln-breast-hoptimus0'
+VERIFICATION_KAGGLE = RACINE / 'experiments' / 'pipeline_v2' / 'kaggle' / 'verifier_extraction_produit.py'
+SCRIPT_SLN = RACINE / 'experiments' / 'pipeline_v2' / 'kaggle' / 'validation_sln_breast.py'
+
+
+def metriques_lame(prefixe, y, p, tirages=2000):
+    """AUC, IC bootstrap par lame, positives trouvées et fausses alertes au seuil 0,5."""
+    import numpy as np
+    from sklearn.metrics import roc_auc_score
+    y, p = np.asarray(y), np.asarray(p)
+    alea, valeurs = np.random.default_rng(0), []
+    for _ in range(tirages):
+        i = alea.integers(0, len(y), len(y))
+        if 0 < y[i].sum() < len(i):
+            valeurs.append(roc_auc_score(y[i], p[i]))
+    bas, haut = np.percentile(valeurs, [2.5, 97.5])
+    mlflow.log_metrics({f'{prefixe}auc': float(roc_auc_score(y, p)), f'{prefixe}auc_ic95_bas': float(bas),
+                        f'{prefixe}auc_ic95_haut': float(haut),
+                        f'{prefixe}positives_trouvees_0_5': int((p[y == 1] >= 0.5).sum()),
+                        f'{prefixe}fausses_alertes_0_5': int((p[y == 0] >= 0.5).sum()),
+                        f'{prefixe}sensibilite_0_5': float((p[y == 1] >= 0.5).mean()),
+                        f'{prefixe}specificite_0_5': float((p[y == 0] < 0.5).mean())})
+
+
+def remplir_ensemble_c16():
+    """Moyenne des 5 plis sur les 129 lames de test : le verdict par défaut du produit depuis le 14 oct. 2026."""
+    chemin, revision = telecharger_hf(DEPOT_ABMIL_112, 'test_probabilities.csv')
+    lignes = lire_csv(chemin)
+    y = [int(l['label']) for l in lignes]
+    moyenne = [sum(float(l[f'fold{k}']) for k in range(5)) / 5 for l in lignes]
+    mlflow.log_params({'encodeur': 'bioptimus/H-optimus-0', 'taille_patch_um': 112, 'reseaux': 5,
+                       'agregation': 'moyenne des probabilités des 5 plis', 'seuil': 0.5, 'lames_test': len(y),
+                       'jeu': 'CAMELYON16 test'})
+    metriques_lame('c16_', y, moyenne)
+    reference = next(m for l, m in zip(lignes, moyenne) if l['slide_id'] == 'test_070')
+    mlflow.log_metric('test_070_probabilite_reference', reference)
+    mlflow.set_tags({'source.probabilites': f'hf://{DEPOT_ABMIL_112}@{revision[:8]}/test_probabilities.csv',
+                     'depot_hf': DEPOT_ABMIL_112, 'test_reference': 'tests/test_lame_entiere.py',
+                     'mlflow.note.content': ("Verdict par défaut du produit (pathos/lame_entiere.py, VerdictLame). "
+                                             "Une seule évaluation sur 129 lames : pas d'écart-type entre plis.")})
+    sources(chemin)
+
+
+def remplir_verification_extraction():
+    """Le code du produit refait l'extraction de test_070 sur GPU : sortie Kaggle du 13 oct. 2026."""
+    mlflow.log_params({'lame': 'test_070', 'gpu': 'Tesla T4', 'module': 'pathos/lame_entiere.py',
+                       'branche': 'feat/frozen-extempo', 'script': relatif(VERIFICATION_KAGGLE)})
+    mlflow.log_metrics({'tuiles': 3826, 'secondes_extraction_t4': 207.3, 'tuiles_par_seconde': 18.5,
+                        'cosinus_median': 1.0, 'cosinus_min': 1.0, 'ecart_relatif_probabilite': 9.851877911229923e-07,
+                        'empreinte_identique': 1, 'grille_identique': 1})
+    mlflow.set_tags({'verdict': 'VERIFICATION REUSSIE', 'empreinte_extraction': '03b29762f660',
+                     'source.resultat': 'sortie du notebook Kaggle verification-produit-hoptimus0, collée le 13 oct. 2026',
+                     'mlflow.note.content': ("Le produit relit la lame brute, découpe les mêmes tuiles et retrouve les "
+                                             "représentations d'entraînement à l'identique. Lecture séquentielle à 18 "
+                                             "tuiles/s, passée en parallèle ensuite (environ 30 tuiles/s sur SLN-Breast).")})
+
+
+def remplir_sln_breast():
+    """Validation externe : 130 lames de MSK, sans réentraînement, produit pli 0 et moyenne des 5 plis."""
+    import tempfile
+    from huggingface_hub import snapshot_download
+    dossier = Path(snapshot_download(DEPOT_SLN, repo_type='dataset',
+                                     allow_patterns=['verdicts/*', 'planches/*', 'planches.md']))
+    verdicts = [lire_json(p) for p in sorted((dossier / 'verdicts').glob('*.json'))]
+    y = [v['cible'] for v in verdicts]
+    secondes = sorted(v['secondes'] for v in verdicts)
+    mlflow.log_params({'jeu': 'SLN-Breast (TCIA, Campanella 2019, CC BY 3.0)', 'centre': 'Memorial Sloan Kettering',
+                       'scanner': 'Aperio AT2 20x', 'lames': len(verdicts), 'positives': sum(y), 'reentrainement': 'aucun',
+                       'gpu': '2 x Tesla T4', 'script': relatif(SCRIPT_SLN)})
+    metriques_lame('pli0_', y, [v['probabilite_produit'] for v in verdicts])
+    metriques_lame('ensemble_', y, [sum(v['probabilite_plis']) / 5 for v in verdicts])
+    mlflow.log_metrics({'secondes_par_lame_mediane': secondes[len(secondes) // 2], 'secondes_par_lame_max': secondes[-1],
+                        'heures_total': sum(secondes) / 3600,
+                        'tuiles_par_lame_mediane': sorted(v['tuiles'] for v in verdicts)[len(verdicts) // 2]})
+    mlflow.set_tags({'depot_hf': DEPOT_SLN, 'source.verdicts': f'hf://{DEPOT_SLN}/verdicts/ ({len(verdicts)} fichiers)',
+                     'mlflow.note.content': (
+                         "Première mesure sur des lames d'un autre hôpital. IC bootstrap tiré par lame : 130 lames "
+                         "viennent de 78 patients, l'intervalle réel est plus large. Les planches montrent les 10 "
+                         "erreurs de l'ensemble (3 métastases manquées, 7 fausses alertes) avec leurs 8 tuiles "
+                         "décisives : hypothèses d'ingénieur à faire relire par un pathologiste.")})
+    with tempfile.TemporaryDirectory() as tmp:
+        tableau = Path(tmp) / 'probabilites_sln_breast.csv'
+        with open(tableau, 'w', encoding='utf-8', newline='') as flux:
+            ecrit = csv.writer(flux)
+            ecrit.writerow(['lame', 'cible', 'probabilite_pli0', 'probabilite_ensemble', 'tuiles', 'secondes'])
+            for v in verdicts:
+                ecrit.writerow([v['lame'], v['cible'], v['probabilite_produit'], sum(v['probabilite_plis']) / 5,
+                                v['tuiles'], v['secondes']])
+        mlflow.log_artifact(str(tableau), 'sources')
+    for planche in sorted((dossier / 'planches').glob('*.png')):
+        mlflow.log_artifact(str(planche), 'planches_erreurs')
+    if (dossier / 'planches.md').exists():
+        mlflow.log_artifact(str(dossier / 'planches.md'), 'planches_erreurs')
+
+
 def main():
     global mlflow, client
     mlflow = suivi.configurer_experience(EXPERIENCE, {
@@ -627,6 +724,19 @@ def main():
              'mlflow.note.content': ("Encodeur Apache 2.0, même protocole que le run UNI. Seuil 0,50 mal calibré, "
                                      "probabilités saturées (RESULTATS_B.md) : ne pas citer la sensibilité à 0,50 "
                                      "sans le dire.")}), depot)
+
+    # 4 bis. Produit et validation externe (14 oct. 2026)
+    for cle, nom, remplir in (
+            ('abmil-hoptimus0-112um/ensemble-c16', 'abmil · H-optimus-0 112 µm · moyenne 5 plis · CAMELYON16 test',
+             remplir_ensemble_c16),
+            ('verification-extraction-test070', 'produit · extraction H-optimus-0 refaite sur GPU · test_070',
+             remplir_verification_extraction),
+            ('validation-externe-sln-breast', 'abmil · H-optimus-0 112 µm · validation externe SLN-Breast',
+             remplir_sln_breast)):
+        try:
+            importer_run(eid, cle, nom, remplir)
+        except Exception as erreur:
+            absents.append(f'{nom} : {type(erreur).__name__} {erreur}'[:200])
 
     # 5. Model Registry
     version_cnn, mode_cnn = enregistrer_cnn(run_cnn)
