@@ -1,4 +1,4 @@
-"""Lance Pathos Pro en une commande : la visionneuse ET le copilote, avec la configuration de ce poste.
+"""Lance Pathos Pro en une commande : la visionneuse, le copilote ET MLflow, avec la configuration de ce poste.
 
     py -3.12 lancer_pathos.py                 # dossier de lames de démonstration
     py -3.12 lancer_pathos.py --lames D:\\lames
@@ -54,6 +54,8 @@ def main():
     analyseur.add_argument('--lames', default=os.path.join(RACINE, 'lames_demo'))
     analyseur.add_argument('--port', type=int, default=8000)
     analyseur.add_argument('--port-copilote', type=int, default=8100)
+    analyseur.add_argument('--port-mlflow', type=int, default=5000)
+    analyseur.add_argument('--sans-mlflow', action='store_true', help='ne pas ouvrir le suivi MLflow')
     options = analyseur.parse_args()
 
     env = {**lire_env(os.path.join(RACINE, '.env')), **os.environ}
@@ -72,18 +74,26 @@ def main():
                                  '--port', str(options.port_copilote)], cwd=COPILOTE, env=env)
     visionneuse = subprocess.Popen([sys.executable, '-m', 'pathos.serveur', '--lames', options.lames,
                                     '--port', str(options.port)], cwd=RACINE, env=env)
+    # MLflow n'est qu'une fenêtre sur la base mlflow/mlflow.db : l'historique y reste même serveur éteint. On l'ouvre
+    # avec le reste pour qu'il ne soit plus jamais « oublié » au moment de montrer les mesures (20 oct. 2026).
+    mlflow = None if options.sans_mlflow else subprocess.Popen(
+        [sys.executable, 'suivi.py', 'ui', '--port', str(options.port_mlflow)], cwd=COPILOTE, env=env)
+    services = [p for p in (copilote, visionneuse, mlflow) if p is not None]
     try:
         ok_copilote = attendre(f'http://127.0.0.1:{options.port_copilote}/sante', 180)
         ok_visionneuse = attendre(f'http://127.0.0.1:{options.port}/api/etat', 180)
         print(f"\nCopilote    : {'prêt' if ok_copilote else 'NE RÉPOND PAS (voir les messages ci-dessus)'}")
         print(f"Visionneuse : {'prête' if ok_visionneuse else 'NE RÉPOND PAS'}  ->  http://127.0.0.1:{options.port}")
+        if mlflow is not None:
+            ok_mlflow = attendre(f'http://127.0.0.1:{options.port_mlflow}/', 60)
+            print(f"MLflow      : {'prêt' if ok_mlflow else 'NE RÉPOND PAS'}  ->  http://127.0.0.1:{options.port_mlflow}")
         print('Ctrl+C pour tout arrêter.')
-        while copilote.poll() is None and visionneuse.poll() is None:
+        while all(p.poll() is None for p in services):
             time.sleep(1)
     except KeyboardInterrupt:
         pass
     finally:
-        for processus in (copilote, visionneuse):
+        for processus in services:
             if processus.poll() is None:
                 processus.terminate()
 
