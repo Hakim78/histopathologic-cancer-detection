@@ -130,3 +130,7 @@ experiments/copilote_llm/prototype/corpus/
 
 # sorties des sessions Kaggle récupérées par relancer_extraction.py
 kaggle_sorties/
+
+# supervision Gervis : base de mesures et journaux des tâches planifiées
+supervision/gervis.db
+supervision/journal/

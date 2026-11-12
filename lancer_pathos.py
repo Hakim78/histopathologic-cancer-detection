@@ -56,6 +56,8 @@ def main():
     analyseur.add_argument('--port-copilote', type=int, default=8100)
     analyseur.add_argument('--port-mlflow', type=int, default=5000)
     analyseur.add_argument('--sans-mlflow', action='store_true', help='ne pas ouvrir le suivi MLflow')
+    analyseur.add_argument('--port-gervis', type=int, default=8200)
+    analyseur.add_argument('--sans-gervis', action='store_true', help='ne pas ouvrir la supervision Gervis')
     options = analyseur.parse_args()
 
     env = {**lire_env(os.path.join(RACINE, '.env')), **os.environ}
@@ -78,7 +80,10 @@ def main():
     # avec le reste pour qu'il ne soit plus jamais « oublié » au moment de montrer les mesures (20 oct. 2026).
     mlflow = None if options.sans_mlflow else subprocess.Popen(
         [sys.executable, 'suivi.py', 'ui', '--port', str(options.port_mlflow)], cwd=COPILOTE, env=env)
-    services = [p for p in (copilote, visionneuse, mlflow) if p is not None]
+    gervis = None if options.sans_gervis else subprocess.Popen(
+        [sys.executable, os.path.join(RACINE, 'supervision', 'tableau.py')], cwd=RACINE,
+        env={**env, 'GERVIS_PORT': str(options.port_gervis)})
+    services = [p for p in (copilote, visionneuse, mlflow, gervis) if p is not None]
     try:
         ok_copilote = attendre(f'http://127.0.0.1:{options.port_copilote}/sante', 180)
         ok_visionneuse = attendre(f'http://127.0.0.1:{options.port}/api/etat', 180)
@@ -87,6 +92,9 @@ def main():
         if mlflow is not None:
             ok_mlflow = attendre(f'http://127.0.0.1:{options.port_mlflow}/', 60)
             print(f"MLflow      : {'prêt' if ok_mlflow else 'NE RÉPOND PAS'}  ->  http://127.0.0.1:{options.port_mlflow}")
+        if gervis is not None:
+            ok_gervis = attendre(f'http://127.0.0.1:{options.port_gervis}/api/etat', 60)
+            print(f"Gervis      : {'prêt' if ok_gervis else 'NE RÉPOND PAS'}  ->  http://127.0.0.1:{options.port_gervis}")
         print('Ctrl+C pour tout arrêter.')
         while all(p.poll() is None for p in services):
             time.sleep(1)
