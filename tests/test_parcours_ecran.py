@@ -171,15 +171,29 @@ with sync_playwright() as p:
     constat('Aucune decision' not in etat_decision,
             "La decision est enregistree", etat_decision[:60])
 
-    with page.expect_download(timeout=30_000) as telechargement:
+    # Depuis le 12 nov. 2026, le bouton ouvre le compte rendu mis en page (A4, enregistrable en PDF) dans un
+    # onglet ; le texte brut se telecharge depuis cet onglet.
+    with page.context.expect_page(timeout=30_000) as onglet:
         page.click('#bouton-compte-rendu')
-    fichier = telechargement.value
+    compte_rendu = onglet.value
+    compte_rendu.wait_for_load_state('networkidle')
+    corps = compte_rendu.inner_text('body')
+    constat('Compte rendu de second regard' in corps, "Le compte rendu mis en page s'ouvre", compte_rendu.url[-40:])
+    constat('Proposition confirmée' in corps and 'NON VALIDÉ' not in corps,
+            "Il porte la decision signee, sans filigrane")
+    proposition = compte_rendu.inner_text('.proposition').lower()
+    constat('pn1' not in corps.lower() and 'pn0' not in corps.lower() and 'métastase' not in proposition
+            and 'isolées' not in proposition,
+            "L'IA n'y pose aucune categorie pN ni classe de taille")
+    compte_rendu.screenshot(path=f'{SORTIE}\\08b_compte_rendu.png', full_page=True)
+    with compte_rendu.expect_download(timeout=30_000) as telechargement:
+        compte_rendu.click('text=Texte brut (.txt)')
     chemin = f'{SORTIE}\\compte_rendu.txt'
-    fichier.save_as(chemin)
+    telechargement.value.save_as(chemin)
     texte = open(chemin, encoding='utf-8').read()
-    constat('Hakim Djaalal' in texte or 'COMPTE RENDU' in texte,
-            "Le compte rendu se telecharge", f'{len(texte)} caracteres')
+    constat('COMPTE RENDU' in texte, "Le texte brut se telecharge", f'{len(texte)} caracteres')
     constat('LIMITES DECLAREES' in texte, "Le compte rendu porte les limites")
+    compte_rendu.close()
     page.screenshot(path=f'{SORTIE}\\08_decision.png')
 
     navigateur.close()

@@ -1973,3 +1973,103 @@ select, input[type="text"], input[type="search"], input[type="url"], textarea {
 .accueil-chiffres > div { background: var(--surface-2); border: none; }
 dialog { background: var(--surface); color: #FFFFFF; border: none; border-radius: 8px; }
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
+
+
+/* ===================== Finition : principes d'Emil Kowalski, 12 novembre 2026 =====================
+   Source : github.com/emilkowalski/skills (skill emil-design-eng, licence MIT) et emilkowal.ski.
+   La disposition et les couleurs ne bougent pas (theme C, releve sur Paige). Seuls le mouvement et le
+   detail changent, selon cinq regles :
+   - ce qui sert des dizaines de fois par jour ne s'anime pas : onglets, changement de vue, survol des cartes ;
+   - une entree suit une vraie courbe ease-out (jamais ease-in) et reste sous 300 ms ; la sortie est plus courte ;
+   - l'appui repond tout de suite : scale 0,97 en 160 ms ;
+   - un chargement de moins de 300 ms ne montre rien ;
+   - on n'anime que transform et opacity, en nommant chaque propriete, jamais « all ». */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-tiroir: cubic-bezier(0.32, 0.72, 0, 1);   /* courbe de Vaul, reprise d'Ionic */
+}
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+/* 1. Appui : le bouton s'enfonce des que le doigt descend, et revient avec la meme courbe. */
+button {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+              box-shadow 150ms ease, filter 150ms ease, transform 160ms var(--ease-out);
+}
+button:active:not(:disabled) { transform: scale(.97); }
+/* Un bouton pleine largeur s'enfonce moins : 0,97 sur 360 px se verrait comme un saut. */
+button.primaire:active:not(:disabled), .accueil-carte button:active:not(:disabled) { transform: scale(.98); }
+
+/* 2. Frequent = instantane. Les onglets et les vues changent net ; les cartes du panneau droit
+      n'arrivent plus en glissant a chaque changement d'onglet ; le survol d'une carte ne la souleve plus. */
+#vue-tableau:not([hidden]), #vue-reglages:not([hidden]), #colonne-droite .bloc:not([hidden]) { animation: none; }
+.bloc { transition: none; }
+#colonne-droite .bloc:hover { box-shadow: none; }
+/* Les boutons qui avaient leur propre transition gardent leurs couleurs et gagnent l'enfoncement : sans
+   transform dans la liste, leur scale 0,97 sautait d'un coup au lieu de suivre la courbe. */
+.navigation-lames button, #bouton-aide, #paliers-zoom button, button.primaire, button.secondaire, .issue,
+#replier-liste, #bouton-ouvrir, .liste-travail .retirer, #onglets button, #vues button, .filtre, #outils-vue > button {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease,
+              filter 150ms ease, opacity 150ms ease, transform 160ms var(--ease-out);
+}
+
+/* 3. Ce qui s'ouvre au clic, quelques fois par jour : courbe ease-out, sous 250 ms, une seule entree par
+      conteneur. Le tiroir arrive du cote de la liste ; l'alerte descend du haut, la legende monte. */
+@keyframes arrivee { from { opacity: 0; transform: translateY(6px); } }
+@keyframes descend { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes entree-tiroir { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes fondu { from { opacity: 0; } }
+#tiroir-lames:not([hidden]) { animation: entree-tiroir 240ms var(--ease-tiroir); }
+#legende-image:not([hidden]), .compte-rendu { animation: arrivee 200ms var(--ease-out); }
+#alertes-qualite:not([hidden]) { animation: descend 220ms var(--ease-out); }
+.issue.retenue { animation: arrivee 180ms var(--ease-out); }
+#splash { transition: opacity 200ms var(--ease-out); }
+
+/* 4. Fenetres : elles restent centrees et partent de 0,96, jamais de 0 ; le voile suit en fondu. */
+@keyframes fenetre-entree { from { opacity: 0; transform: scale(.96); } }
+dialog[open] { animation: fenetre-entree 200ms var(--ease-out); }
+dialog[open]::backdrop { animation: fondu 200ms ease; }
+
+/* 5. Infobulles des outils : origine du cote du bouton, depart a 0,97, 125 ms. La premiere attend
+      450 ms (valeur de ce projet, la skill n'en donne pas), les voisines s'ouvrent sans delai grace a la
+      classe « instant » posee par app.js. Au clavier, aucune animation. */
+#outils-vue .libelle-outil {
+  transform: translateY(-50%) scale(.97); transform-origin: left center;
+  transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out);
+}
+#outils-vue > button:hover .libelle-outil { opacity: 1; transform: translateY(-50%) scale(1); transition-delay: 450ms; }
+#outils-vue.instant .libelle-outil, #outils-vue.instant > button:hover .libelle-outil,
+#outils-vue > button:focus-visible .libelle-outil { transition-duration: 0ms; transition-delay: 0ms; }
+#outils-vue > button:focus-visible .libelle-outil { opacity: 1; transform: translateY(-50%) scale(1); }
+/* Sur un ecran tactile, une infobulle de survol reste collee : on la retire. */
+@media (hover: none) { #outils-vue .libelle-outil { display: none; } }
+
+/* 6. Cibles : 44 px de zone active autour des outils de 38 px, sans changer leur dessin. */
+#outils-vue > button::after { content: ''; position: absolute; inset: -3px; }
+
+/* 7. Chargements : rien avant 300 ms, puis un fondu. Un anneau plus rapide fait paraitre l'attente
+      plus courte ; un mouvement constant est lineaire. */
+@keyframes apparait-tard { from { opacity: 0; } to { opacity: 1; } }
+#chargement-lame:not([hidden]), #barre-progression:not([hidden]) { animation: apparait-tard 160ms var(--ease-out) 300ms both; }
+#chargement-lame .anneau { animation-duration: .7s; }
+.splash-barre span, #barre-progression::after { animation-timing-function: linear; }
+
+/* 8. La part signalee s'etire par transform (app.js pose scaleX), plus par width. */
+.tri-barre span { width: 100%; transform: scaleX(0); transform-origin: left center; transition: transform 300ms var(--ease-out); }
+
+/* 9. Chiffres a chasse fixe : une valeur qui change ne fait plus danser ses voisines. */
+#score-valeur, #position-lame, #echelle-texte, #lecture-curseur, #mesure-valeur, #cadran-valeur,
+#tableau-cas td, .accueil-chiffres, [id^="m-"], [id^="i-"], output, .pastille { font-variant-numeric: tabular-nums; }
+
+/* 10. Typographie : grands titres resserres, capitales espacees, lignes equilibrees. */
+.accueil-carte h1, .splash-marque, #score-valeur { letter-spacing: -.02em; }
+.bloc h2, #tableau-cas th { letter-spacing: .06em; }
+h1, h2, h3 { text-wrap: balance; }
+.note { text-wrap: pretty; }
+
+/* 11. Mouvement reduit : moins de mouvement, pas zero. On garde les fondus, on retire les deplacements. */
+@media (prefers-reduced-motion: reduce) {
+  #tiroir-lames:not([hidden]), #legende-image:not([hidden]), .compte-rendu, #alertes-qualite:not([hidden]),
+  .issue.retenue, dialog[open] { animation: fondu 160ms ease both !important; }
+  button:active:not(:disabled) { transform: none; }
+}

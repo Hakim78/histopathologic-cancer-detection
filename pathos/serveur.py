@@ -24,13 +24,13 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import FastAPI, HTTPException                          # noqa: E402
-from fastapi.responses import FileResponse, Response                # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, Response  # noqa: E402
 from fastapi.staticfiles import StaticFiles                         # noqa: E402
 from PIL import Image                                               # noqa: E402
 from pydantic import BaseModel                                      # noqa: E402
 
 from pathos import (DESTINATION_USAGE, __version__, annotations,  # noqa: E402
-                    balayage, cas, coloration, configuration, gradcam,
+                    balayage, cas, coloration, compte_rendu, configuration, gradcam,
                     file_calcul, inference, journal, lame, lame_entiere, modele,
                     similarite, surveillance, tuilage)
 
@@ -1824,6 +1824,145 @@ def exporter_compte_rendu(nom: str):
     fichier = f"compte_rendu_{os.path.splitext(nom)[0].replace(os.sep, '_')}.txt"
     return Response(texte, media_type='text/plain; charset=utf-8',
                     headers={'Content-Disposition': f'attachment; filename="{fichier}"'})
+
+
+def _heure_locale(horodatage):
+    """« 2026-11-12T21:32:48+00:00 » devient « 12/11/2026 22:32:48 », à l'heure du poste."""
+    import datetime
+    try:
+        return datetime.datetime.fromisoformat(horodatage).astimezone().strftime('%d/%m/%Y %H:%M:%S')
+    except (TypeError, ValueError):
+        return horodatage or 'non horodaté'
+
+
+def _duree(secondes):
+    if not secondes:
+        return None
+    minutes, reste = divmod(int(round(secondes)), 60)
+    return f'{minutes} min {reste:02d} s' if minutes else f'{reste} s'
+
+
+def _nombre_fr(valeur, decimales):
+    return f'{valeur:.{decimales}f}'.replace('.', ',')
+
+
+def _contexte_compte_rendu(nom, resultat):
+    """Rassemble ce que le compte rendu PDF affiche : analyse, journal, cas, traçabilité.
+
+    Rien n'est recalculé ici : chaque valeur vient de l'analyse montrée à l'écran ou du journal d'audit.
+    La catégorie de taille et son implication pN ne sont PAS reprises : le document les laisse au pathologiste.
+    """
+    import datetime
+    import statistics
+
+    piste = etat['journal'].piste_audit(resultat['analyse_id']) or {}
+    analyse = piste.get('analyse') or {}
+    decisions = piste.get('decisions') or []
+    derniere = decisions[-1] if decisions else None
+    tuilage_, inference_ = resultat['tuilage'], resultat['inference']
+    fichier = os.path.basename(nom)
+
+    # Le cas et le bloc d'origine, tels que la liste de travail les connaît.
+    infos_cas, bloc, coloration_lame = None, 'non renseigné', 'non renseignée'
+    for dossier in cas.recenser(etat['dossier_lames']):
+        detail = dossier.detail()
+        for prelevement in detail.get('arborescence', []):
+            for feuille in prelevement['lames']:
+                if feuille['fichier'] == fichier:
+                    infos_cas = detail
+                    bloc = f"{prelevement['numero']} · {prelevement['nature']}"
+                    coloration_lame = feuille['libelle']
+    tailles = [r['taille_mm'] for r in resultat['regions'] if r.get('taille_mm') is not None]
+    etat_conclusion = resultat['conclusion'].get('etat')
+    if etat_conclusion == 'mesuree':
+        verdict = 'Tissu suspect détecté'
+    elif etat_conclusion == 'aucune_region':
+        verdict = 'Tissu suspect non détecté'
+    else:
+        verdict = "Régions signalées, étendue non mesurable : échelle de la lame inconnue"
+    if tailles:
+        plus_grande = max(tailles)
+        etendue = '< 0,1 mm' if plus_grande < 0.05 else f"{_nombre_fr(plus_grande, 1)} mm"
+    else:
+        etendue = 'sans objet'
+    analysees, a_relire = inference_.get('tuiles'), inference_.get('a_relire')
+    signalees = f'{a_relire} sur {analysees} analysées' if analysees else 'non disponible'
+
+    impression = LIBELLES_IMPRESSION_CR.get(analyse.get('impression_prealable'), 'non enregistrée')
+    analyse_le = _heure_locale(analyse.get('horodatage'))
+    chronologie = [
+        ('Impression initiale', impression, analyse_le, bool(analyse.get('impression_prealable'))),
+        ('Assistance activée', 'après impression', analyse_le, True),
+        ('Relecture', f'{a_relire} tuiles signalées' if a_relire is not None else 'non mesurée',
+         f'{len(resultat["regions"])} régions', True),
+        ('Décision', compte_rendu.LIBELLES_ISSUE.get(derniere['issue'], derniere['issue']) if derniere else 'en attente',
+         _heure_locale(derniere['horodatage']) if derniere else 'aucune décision enregistrée', bool(derniere)),
+    ]
+    decision = None
+    if derniere:
+        decision = {'libelle': compte_rendu.LIBELLES_ISSUE.get(derniere['issue'], derniere['issue']),
+                    'commentaire': derniere.get('commentaire'), 'operateur': derniere.get('operateur'),
+                    'horodatage': _heure_locale(derniere.get('horodatage')),
+                    'assistance': derniere.get('assistance_active'), 'duree': _duree(derniere.get('duree_lecture_s'))}
+
+    probabilites = [t['p'] for t in resultat.get('tuiles', [])]
+    sigmas = sorted(t['sigma'] for t in resultat.get('tuiles', []) if t.get('mesuree'))
+    infos_coloration = resultat.get('coloration')
+    texte = _lignes_compte_rendu(nom, resultat)
+    tracabilite = [
+        ('Logiciel', f'Pathos Pro {__version__}', False),
+        ('Modèle des tuiles', f"ConvNeXt-Tiny, empreinte {etat['empreinte']}", False),
+        ('Profil du laboratoire', etat['profil'].empreinte, True),
+        ('Normalisation', (f"Macenko, rapport H:E {_nombre_fr(infos_coloration['ratio_he'], 3)}"
+                           if infos_coloration else 'non appliquée'), False),
+        ('Balayage', 'deux passes, repérage puis examen dense' if resultat.get('balayage') else 'examen dense', False),
+        ('Tuilage', (f"{tuilage_['tuiles_examinees']} positions, {tuilage_['tuiles_retenues']} tuiles porteuses, "
+                     f"couverture {_nombre_fr(100 * tuilage_['couverture_tissulaire'], 1)} %"), False),
+        ('Seuil de signalement', '0,5 par tuile', False),
+        ('Score maximal par tuile', _nombre_fr(max(probabilites), 4) if probabilites else 'non disponible', False),
+        ('Incertitude médiane', _nombre_fr(statistics.median(sigmas), 4) if sigmas else 'non mesurée', False),
+        ("Journal d'audit", (f"analyse n° {resultat['analyse_id']}"
+                             + (f", décision n° {derniere['id']}" if derniere else ', sans décision')), False),
+        ('SHA-256 du texte brut', hashlib.sha256(texte.encode('utf-8')).hexdigest(), True),
+    ]
+    emis = datetime.datetime.now()
+    numero = f"CR-{resultat['analyse_id']:06d}"
+    version = max(1, len(decisions))
+    accession = (infos_cas or {}).get('accession') or 'examen non renseigné'
+    return {
+        'numero': numero, 'version': version, 'emis_le': emis.strftime('%d/%m/%Y %H:%M'),
+        'laboratoire': etat['profil'].donnees.get('laboratoire'),
+        'demo': 'lames_demo' in (analyse.get('source_chemin') or ''),
+        'cas': infos_cas, 'operateur': analyse.get('operateur'),
+        'analyse_id': resultat['analyse_id'], 'analyse_le': analyse_le,
+        'lame': {'nom': os.path.splitext(fichier)[0], 'fichier': fichier, 'bloc': bloc,
+                 'coloration': coloration_lame,
+                 'couverture': f"{_nombre_fr(100 * tuilage_['couverture_tissulaire'], 1)} %",
+                 'floues': tuilage_.get('tuiles_floues', 'n. d.'),
+                 'statut': 'Validée' if derniere else 'Analysée, non validée'},
+        'chronologie': chronologie,
+        'proposition': {'resultat': verdict, 'regions': len(resultat['regions']), 'etendue': etendue,
+                        'signalees': signalees},
+        'decision': decision,
+        'tracabilite': tracabilite,
+        'alertes': tuilage_.get('alertes') or [],
+        'limites': [(limite['titre'], limite['source']) for limite in LIMITES],
+        'destination': DESTINATION_USAGE,
+        'pied': f"{accession} · {os.path.splitext(fichier)[0]} · émis le {emis.strftime('%d/%m/%Y')} · {numero} · version {version}",
+        'lien_texte': f'/api/compte-rendu/{nom}',
+    }
+
+
+LIBELLES_IMPRESSION_CR = {'negatif': 'Négatif', 'positif': 'Positif', 'doute': 'Doute'}
+
+
+@application.get('/compte-rendu/{nom:path}', response_class=HTMLResponse)
+def afficher_compte_rendu(nom: str):
+    """Compte rendu mis en page, au format A4 : le navigateur l'enregistre en PDF (bouton ou ?imprimer)."""
+    resultat = etat['analyses'].get(nom)
+    if resultat is None:
+        raise HTTPException(404, "Cette lame n'a pas encore été analysée")
+    return HTMLResponse(compte_rendu.rendre(_contexte_compte_rendu(nom, resultat)))
 
 
 @application.get('/')

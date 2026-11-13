@@ -1,817 +1,305 @@
-<div align="center">
+# Pathos Pro
 
-# 🔬 Histopathologic Cancer Detection with ConvNeXt
+## AI assistance for breast sentinel lymph node metastases, from the scanned slide to the signed report
 
-### Locked-Test AUC of 0.9979 on PatchCamelyon, Verified by 5-Fold Cross-Validation
+*Independent engineering project · 2026 · a master's thesis grown into a complete product* <img src="docs/readme/logo.svg" width="200px" align="right" alt="Pathos Pro logo: a lens over a lymph node, its tiles lit by attention" />
 
-<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Grad-CAM Visualization: Model Interpretability on Histopathologic Tissue" width="100%"/>
+[Live demo](https://huggingface.co/spaces/hakim78/Cancer_pathos_demo) | [Patch model](https://huggingface.co/hakim78/Cancer_pathos) | [Results](#results) | [Installation](#installation) | [Patch CNN study](docs/recherche/cnn-patch.md) | [Cite](#reference) | **English** · [Français](README_FR.md)
 
-<br/>
+**Abstract:** Pathos Pro is a working system built end to end by one engineer. It covers whole-slide vision models,
+a clinical viewer that records the pathologist's impression before showing any AI output, a copilot that answers
+only with cited sources, and the MLOps chain that trains, tracks and supervises all of it. The patch classifier
+reaches an AUC of 0.9979 [0.9975 ; 0.9982] on a locked PatchCamelyon test set of 33,004 patches. The whole-slide
+model runs on the Apache 2.0 foundation model H-optimus-0. As a five-fold ensemble it reaches an AUC of 0.9949 on
+the 129 CAMELYON16 test slides, and 0.9566 [0.9019 ; 0.9964] on 130 slides from another centre without
+retraining. Pathos Pro is a research and second-read tool. It is not a certified medical device, and the
+pathologist signs every decision.
 
-[![AUC-ROC](https://img.shields.io/badge/AUC--ROC-0.9979-brightgreen?style=for-the-badge&logo=target)](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv)
-[![Accuracy](https://img.shields.io/badge/Accuracy-98.47%25-blue?style=for-the-badge&logo=checkmarx)](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv)
-[![F1-Score](https://img.shields.io/badge/F1--Score-0.9810-orange?style=for-the-badge)](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv)
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
-[![HuggingFace](https://img.shields.io/badge/🤗_Model-HuggingFace-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78/Cancer_pathos)
+<img src="docs/readme/apercu_en.svg" width="100%" alt="End-to-end flow: the slide arrives, vision analyses it, the pathologist records an impression first, the copilot answers with sources, the decision is signed; MLOps and supervision run underneath" />
 
-<br/>
+## What is Pathos Pro?
 
-**A deep learning pipeline for binary classification of metastatic cancer in histopathologic tissue patches, built with ConvNeXt-Tiny and a custom Residual Classification Head. Features comprehensive explainability through Grad-CAM analysis and PCam-specific center attention validation.**
+- **A complete product, not a notebook**: slide intake, whole-slide analysis, review, signed decision, report and
+  audit trail, all running locally from one command.
+- **Whole-slide vision**: H-optimus-0 tile features pooled by gated-attention multiple instance learning (ABMIL),
+  averaged over a five-fold ensemble, with the decisive tiles located on the slide.
+- **Human first, by design**: the AI result stays hidden until the pathologist records an impression, and the
+  journal proves the reading order. This guards against anchoring bias.
+- **Sourced or silent copilot**: every sentence must cite the slide log or a reference text, or a deterministic
+  validator erases it. Questions about the slide never leave the site.
+- **MLOps you can audit**: every metric in MLflow points to its source file, every copilot question is traced in
+  Langfuse with personal data masked, and long GPU jobs resume after a cut.
+- **Licence-clean**: UNI (non-commercial) was replaced by H-optimus-0 (Apache 2.0). The cost was measured and
+  documented instead of hidden.
 
-[🇫🇷 Version Française](README_FR.md)
+_**Why it matters**_: France counts 1,573 pathologists in regular practice (CNOM, 1 January 2026) for
+28.9 million slides a year (ministerial report, November 2024). On sentinel lymph nodes, AI assistance raised
+micrometastasis sensitivity from 83.3% to 91.2% and cut the review time of micrometastases from 116 s to 61 s
+([Steiner et al., *Am J Surg Pathol* 2018](https://doi.org/10.1097/PAS.0000000000001151)).
 
-</div>
+## Updates
 
----
+- **11/12/2026**: The `main` branch now carries the whole product: vision, viewer, copilot, MLOps and supervision.
+- **10/20/2026**: Gervis supervision: state collector, live dashboard with a 3D avatar and five daily suggestions,
+  headless Claude Code agent, scheduled tasks. MLflow and Langfuse history archived to Hugging Face.
+- **10/16/2026**: Robust CAMELYON17 extraction on Kaggle: one process per GPU, CSV manifests, automatic relaunch
+  through the Kaggle API. 500 slides out of 500 extracted.
+- **10/14/2026**: External validation on SLN-Breast with the product code and no retraining:
+  AUC 0.9566 [0.9019 ; 0.9964].
+- **10/12/2026**: H-optimus-0 replaces UNI in the product. The whole-slide verdict reproduces the Kaggle reference.
+- **10/10/2026**: Copilot traced in Langfuse with in-app masking. General questions go to the Mistral API (EU),
+  slide questions stay on site.
+- **10/08/2026**: Hybrid document retrieval: FTS5, dense search, reranking, refusal threshold, 50-question benchmark.
+- **10/07/2026**: Full stack in Docker on an internal network. Copilot service with a startup self-test.
+- **10/04/2026**: H-optimus-0 whole-slide experiment: AUC 0.9893 ± 0.0051 over five folds at 112 µm.
+- **09/15/2026**: Every scanner format read, DICOM WSI included, and a watched folder for incoming slides.
+- **09/09/2026**: Master's thesis defended.
 
-## 📑 Table of Contents
+## How it works
 
-- [Highlights](#-highlights)
-- [Architecture](#-architecture)
-- [Dataset](#-dataset)
-- [Exploratory Data Analysis](#-exploratory-data-analysis)
-- [Data Augmentation](#-data-augmentation)
-- [Training](#-training)
-- [Results](#-results)
-- [Interpretability & Explainability](#-interpretability--explainability)
-- [Whole-Slide Images (Camelyon16 MIL)](#-extension-to-whole-slide-images-camelyon16-mil)
-- [Comparison with State of the Art](#-comparison-with-state-of-the-art)
-- [Installation & Usage](#-installation--usage)
-- [Project Structure](#-project-structure)
-- [Lessons Learned](#-lessons-learned)
-- [Future Work](#-future-work)
-- [Citation](#-citation)
-- [Acknowledgements](#-acknowledgements)
-- [Author](#-author)
+### 1. Whole-slide vision
 
----
+<img src="docs/readme/vision_en.svg" width="100%" alt="Tissue detection, tiling, H-optimus-0 features, gated attention pooling and the five-fold verdict on a stylised lymph node" />
 
-## 🌟 Highlights
+<img src="docs/readme/attention_test_064.gif" width="330px" align="right" alt="CAMELYON16 slide test_064: H&E on one side of the slider, model attention on the other" />
 
-| Feature | Details |
-|:--------|:--------|
-| 🏆 **Locked-Test Result** | AUC-ROC of 0.9979 on a strictly held-out test set (33,004 patches), 95 % CI [0.9975, 0.9982] |
-| 🧠 **Modern Architecture** | ConvNeXt-Tiny backbone with custom Residual Head |
-| 🔍 **Full Explainability** | Grad-CAM, counterfactual analysis, center attention validation |
-| ⚡ **Efficient Training** | Mixed precision (AMP), cosine annealing, focal loss |
-| 📊 **Rigorous Evaluation** | Locked test set, 5-fold CV (0.9975 ± 0.0001), bootstrap CIs, calibration |
-| 🔬 **Whole-Slide Extension** | ABMIL + UNI on Camelyon16: test AUC 0.9954 ± 0.0039 over 5 folds (129 slides) |
-| 🔄 **Test Time Augmentation** | 5-augmentation TTA, +4.5 basis points, significant (DeLong z = 6.62, p = 3.5e-11) |
-| 📦 **Model Hub** | Weights available on [HuggingFace](https://huggingface.co/hakim78/Cancer_pathos) |
+- **Tiling**: Otsu tissue mask, 224 px tiles at 112 µm, a sharpness score (Laplacian variance) for every tile,
+  threaded reads and fp16 inference on GPU.
+- **Features**: H-optimus-0, a ViT-g/14 foundation model, gives one 1536-dimensional vector per tile.
+- **Pooling**: ABMIL with gated attention weighs every tile and returns the slide score with its attention map.
+- **Ensemble**: the five cross-validation folds are averaged. A configuration fingerprint refuses features
+  extracted with other settings.
+- **Reproducibility**: the product code reproduces the Kaggle training extraction exactly (cosine similarity 1.0),
+  pinned by a golden test.
+- **Patch level**: ConvNeXt-Tiny (28.3 M parameters), test-time augmentation ×5, Monte Carlo dropout, Grad-CAM and
+  FAISS similar cases. See the [patch CNN study](docs/recherche/cnn-patch.md).
 
----
+<sub>Right: CAMELYON16 slide test_064, H&E against model attention. This is the research model on UNI, and the
+attention map is not validated against the lesion annotations.</sub>
 
-## 🏗 Architecture
+<br clear="right"/>
 
-### Model Overview
+### 2. Clinical viewer
 
-The model combines a **ConvNeXt-Tiny** backbone pretrained on ImageNet with a **custom Residual Classification Head** designed for binary cancer detection.
+<img src="docs/readme/visionneuse.gif" width="100%" alt="Real recording of the viewer: open a session, zoom, record an impression, activate assistance, read the explanation, ask the copilot, decide" />
 
+<sub>Real recording on a demo slide: session, zoom, prior impression, assistance, explanation, copilot question, decision.</sub>
+
+- **Worklist by case**, multi-slide cases and stains (H&E, HER2, ER, Ki67), slide readers for SVS, NDPI, MRXS,
+  TIFF and DICOM WSI, and a watched folder fed by the scanner.
+- **Reading tools**: measurement, point of interest, note, field capture and coverage grid. Annotations are signed
+  and timestamped.
+- **Assistance after impression**: lesion size in millimetres against the 0.2 mm and 2 mm thresholds, regions
+  grouped by confidence, tiles to review, uncertainty, Grad-CAM and similar cases.
+- **Decision**: confirm, reject or request more work, signed by the practitioner, with a timestamped audit journal.
+- **Two-page A4 report, saved as PDF**: reading chronology, the system's proposal in a secondary box, the signed
+  decision, sentinel node fields left for the pathologist, and full traceability. The AI never states a pN
+  category, and an unsigned report carries a "NON VALIDÉ" watermark.
+  [Example](rendez_vous/exemples/compte_rendu_exemple_P2_HE.pdf).
+- **Declared limits on screen**, and a warning when a file carries potentially identifying metadata.
+
+### 3. Sourced copilot
+
+<img src="docs/readme/copilote_en.svg" width="100%" alt="A question is typed, retrieval fuses BM25 and dense search then reranks, the validator keeps sourced sentences and erases the unsourced one" />
+
+- **Retrieval**: SQLite FTS5 (BM25) and bge-m3 dense search fused by reciprocal rank fusion, then reranked by
+  bge-reranker-v2-m3. A calibrated threshold refuses questions outside the corpus.
+- **Validator**: deterministic code, not a second model. Sentences without a citation are erased, and care or
+  diagnostic wording must be sourced.
+- **Routing**: questions about the open slide go to the on-site engine. General questions can go to the Mistral
+  API, hosted in the EU, when a key is set.
+- **Tools**: the copilot can centre the viewer on a tile, open the review and count journal events over a period.
+- **Self-test at start-up**: the service refuses to answer if its guardrail scores fall below their minimums.
+
+### 4. MLOps and supervision
+
+<img src="docs/readme/mlops_en.svg" width="100%" alt="Kaggle GPUs, CSV manifests, Hugging Face Hub, MLflow, Langfuse and Gervis in a loop with automatic relaunch" />
+
+- **GPU pipelines on Kaggle**: one process per T4, CSV manifests to resume after a cut, Hugging Face repositories
+  as the source of truth, automatic relaunch through the Kaggle API.
+- **Tracking**: MLflow for the vision runs, the copilot benchmarks and a model registry with licence governance.
+  Langfuse traces each question, with pseudonymised users and the pathologist's feedback as a score.
+- **History kept**: a weekly job exports Langfuse beyond its 30-day retention and archives MLflow to a private
+  Hugging Face repository.
+- **Gervis**: a collector measures every link of the chain every ten minutes. A dashboard with a 3D avatar
+  presents five suggestions a day, each with its evidence. A headless Claude Code agent explains failures, and
+  its "do it" buttons only run whitelisted actions.
+
+### 5. Deployment
+
+```mermaid
+flowchart LR
+    S[Scanner<br/>watched folder] --> V
+    subgraph H[Hospital server: internal Docker network, no egress]
+        P[Caddy proxy<br/>bound to 127.0.0.1] --> V[Viewer<br/>FastAPI :8000]
+        P --> C[Copilot<br/>FastAPI :8100]
+        V --> G[GPU queue<br/>H-optimus-0 + ABMIL]
+        V --> J[(Audit journal<br/>SQLite)]
+        C --> L[Local LLM<br/>llama.cpp]
+    end
 ```
-Input Image [B, 3, 96, 96]
-         │
-         ▼
-┌─────────────────────────────┐
-│     ConvNeXt-Tiny Backbone  │
-│  (ImageNet Pretrained)      │
-│                             │
-│  Stage 1:  96 ch,  3 blocks │
-│  Stage 2: 192 ch,  3 blocks │
-│  Stage 3: 384 ch,  9 blocks │
-│  Stage 4: 768 ch,  3 blocks │
-└──────────┬──────────────────┘
-           │
-           ▼
-   Global Average Pooling
-        [B, 768]
-           │
-           ▼
-┌─────────────────────────────┐
-│   Residual Classification   │
-│          Head               │
-│                             │
-│  Linear(768 → 256)          │
-│  BatchNorm → GELU           │
-│  Dropout(0.3)               │
-│         │                   │
-│         ├──── Residual ───┐ │
-│         ▼                 │ │
-│  Linear(256 → 256)        │ │
-│  BatchNorm → GELU         │ │
-│         ▼                 │ │
-│       (+) ◄───────────────┘ │
-│         │                   │
-│  Linear(256 → 1)            │
-└──────────┬──────────────────┘
-           │
-           ▼
-     Output: Logits [B, 1]
-```
 
-### Key Design Choices
-
-| Component | Choice | Rationale |
-|:----------|:-------|:----------|
-| **Backbone** | ConvNeXt-Tiny | Strong inductive biases for spatial patterns, robust to noise in histopathology images |
-| **Head** | Residual FC | Better gradient flow, reduced overfitting vs. simple linear head |
-| **Loss** | Focal Loss (α=0.25, γ=2.0) | Handles class imbalance, focuses on hard examples |
-| **Optimizer** | AdamW (lr=1e-4, wd=1e-5) | Decoupled weight decay for better generalization |
-| **Scheduler** | CosineAnnealingLR | Smooth decay from 1e-4 to 1e-7 over full training |
-| **Parameters** | 28.3M (all trainable) | Full fine-tuning outperformed frozen backbone |
-
----
-
-## 📊 Dataset
-
-This project uses the **PatchCamelyon (PCam)** dataset from the [Histopathologic Cancer Detection](https://www.kaggle.com/c/histopathologic-cancer-detection) Kaggle competition.
-
-| Property | Value |
-|:---------|:------|
-| **Total Images** | 220,025 |
-| **Image Size** | 96 × 96 × 3 (RGB) |
-| **Task** | Binary classification (cancer vs. non-cancer) |
-| **Diagnostic Region** | Center 32 × 32 pixels |
-| **Non-Cancer (class 0)** | 130,908 (59.5%) |
-| **Cancer (class 1)** | 89,117 (40.5%) |
-| **Imbalance Ratio** | 1.47:1 |
-| **Train Split** | 154,017 (70%), stratified |
-| **Validation Split** | 33,004 (15%), stratified |
-| **Locked Test Split** | 33,004 (15%), stratified, used once |
-
-> **Note:** In PatchCamelyon, a positive label indicates that the **center 32×32 pixel region** contains at least one pixel of tumor tissue. This is a critical domain constraint that influenced my augmentation strategy and Grad-CAM validation.
-
----
-
-## 🔎 Exploratory Data Analysis
-
-### Class Distribution
-
-<div align="center">
-<img src="figures/eda/01_class_distribution.png" alt="Class Distribution" width="70%"/>
-<p><em>Figure 1: Class distribution showing moderate imbalance (59.5% vs 40.5%), addressed with Focal Loss.</em></p>
-</div>
-
-### Sample Images
-
-<div align="center">
-<img src="figures/eda/02_sample_images.png" alt="Sample Images" width="90%"/>
-<p><em>Figure 2: Representative samples from both classes. Cancer patches show irregular cell morphology and dense nuclei clusters.</em></p>
-</div>
-
-### RGB Channel Analysis
-
-<div align="center">
-<img src="figures/eda/03_rgb_analysis.png" alt="RGB Analysis" width="85%"/>
-<p><em>Figure 3: RGB channel distribution analysis revealing color differences between cancer and non-cancer tissue.</em></p>
-</div>
-
-### Pixel Intensity Distribution
-
-<div align="center">
-<img src="figures/eda/04_pixel_intensity.png" alt="Pixel Intensity" width="75%"/>
-<p><em>Figure 4: Pixel intensity histograms showing distinct distribution patterns between classes.</em></p>
-</div>
-
-### Image Statistics
-
-<div align="center">
-<img src="figures/eda/05_image_statistics.png" alt="Image Statistics" width="85%"/>
-<p><em>Figure 5: Summary statistics (mean, standard deviation, skewness) across the dataset.</em></p>
-</div>
-
-### Center Crop Analysis
-
-<div align="center">
-<img src="figures/eda/06_center_crop_analysis.png" alt="Center Crop Analysis" width="80%"/>
-<p><em>Figure 6: Analysis of the diagnostic center 32×32 region vs. the full 96×96 patch, validating the PCam labeling protocol.</em></p>
-</div>
-
----
-
-## 🔄 Data Augmentation
-
-I use a **heavy augmentation pipeline** built with [Albumentations](https://albumentations.ai/) to improve generalization and prevent overfitting on the relatively small 96×96 patches.
-
-### Augmentation Pipeline
-
-| Category | Transforms | Purpose |
-|:---------|:-----------|:--------|
-| **Geometric** | RandomRotate90, HorizontalFlip, VerticalFlip, Transpose, ShiftScaleRotate | Rotation/reflection invariance |
-| **Morphological** | ElasticTransform, GridDistortion, OpticalDistortion | Tissue deformation robustness |
-| **Color** | ColorJitter, HueSaturationValue, CLAHE, RandomBrightnessContrast | Stain variation invariance |
-| **Noise** | GaussNoise, GaussianBlur | Scanner noise robustness |
-| **Regularization** | CoarseDropout | Occlusion robustness |
-| **Normalization** | ImageNet (μ=[0.485, 0.456, 0.406], σ=[0.229, 0.224, 0.225]) | Transfer learning compatibility |
-
-### Augmentation Examples
-
-<div align="center">
-<img src="figures/augmentation/01_augmentation_examples.png" alt="Augmentation Examples" width="90%"/>
-<p><em>Figure 7: Examples of augmented training samples showing the diversity of transformations applied.</em></p>
-</div>
-
-### Individual Transforms
-
-<div align="center">
-<img src="figures/augmentation/02_individual_transforms.png" alt="Individual Transforms" width="90%"/>
-<p><em>Figure 8: Effect of each individual transform on a sample image.</em></p>
-</div>
-
-### Train/Validation Split
-
-<div align="center">
-<img src="figures_v2/11_data_split_70_15_15.png" alt="Data split 70/15/15" width="85%"/>
-<p><em>Figure 9: Stratified 70/15/15 split of the 220,025 patches. The 15 % test set (33,004 patches) is locked and opened only once. Class balance is preserved at 40.50 % in all three subsets.</em></p>
-</div>
-
-### Sample Batch
-
-<div align="center">
-<img src="figures/augmentation/04_sample_batch.png" alt="Sample Batch" width="90%"/>
-<p><em>Figure 10: A sample training batch after augmentation and normalization.</em></p>
-</div>
-
----
-
-## 🏋️ Training
-
-### Training Configuration
-
-| Parameter | Value |
-|:----------|:------|
-| **Epochs** | 20 max (final model) · 15 max per CV fold |
-| **Batch Size** | 64 |
-| **Optimizer** | AdamW (lr=1e-4, weight_decay=1e-5) |
-| **Scheduler** | CosineAnnealingLR (T_max = epochs × steps per epoch, η_min=1e-7) |
-| **Loss** | Focal Loss (α=0.25, γ=2.0) |
-| **Mixed Precision** | Enabled (torch.cuda.amp) |
-| **Early Stopping** | Patience = 4 epochs, on validation AUC |
-| **GPU** | NVIDIA Tesla T4 |
-| **Reproducibility** | All seeds fixed to 42 |
-
-### Training Curves
-
-<div align="center">
-<img src="figures_v2/09_learning_curves_final.png" alt="Training Curves" width="90%"/>
-<p><em>Figure 11: Final v2 model: AUC and loss per epoch over 20 epochs, early stopping on validation AUC. Training metrics are measured on augmented data, which is why they sit below the validation curve.</em></p>
-</div>
-
-### Generalization Gap
-
-<div align="center">
-<img src="figures_v2/10_generalization_gap_final.png" alt="Generalization Gap" width="75%"/>
-<p><em>Figure 12: Generalization gap of the final v2 model. It narrows from +0.0355 to +0.0007 across the 20 epochs: no overfitting.</em></p>
-</div>
-
----
-
-## 📈 Results
-
-### Summary Metrics: v1 run (validation split)
-
-> These are **validation** metrics from the initial run. They also drove early stopping, which makes them slightly optimistic. The defensible figures are the locked-test ones reported in [Rigorous Re-evaluation](#-rigorous-re-evaluation-v2-locked-test-set--5-fold-cv).
-
-| Metric | Without TTA | With TTA (×5) | Δ |
-|:-------|:-----------:|:-------------:|:-:|
-| **AUC-ROC** | 0.9980 | **0.9983** | +0.03% |
-| **Accuracy** | 98.57% | **98.67%** | +0.10% |
-| **F1-Score** | - | **0.9835** | - |
-| **Brier Score** | - | **0.0110** | - |
-
-### Metrics Summary
-
-<div align="center">
-<img src="figures/evaluation/08_metrics_summary.png" alt="Metrics Summary" width="85%"/>
-<p><em>Figure 13: Comprehensive metrics summary dashboard.</em></p>
-</div>
-
-### Confusion Matrix
-
-<div align="center">
-<img src="figures/evaluation/01_confusion_matrix.png" alt="Confusion Matrix" width="60%"/>
-<p><em>Figure 14: Confusion matrix on the validation set (44,005 samples). TN=25,936 | FP=246 | FN=339 | TP=17,484.</em></p>
-</div>
-
-### ROC Curve
-
-<div align="center">
-<img src="figures/evaluation/02_roc_curve.png" alt="ROC Curve" width="65%"/>
-<p><em>Figure 15: Receiver Operating Characteristic curve, v1 validation split. AUC = 0.9983. The locked-test value is 0.9979.</em></p>
-</div>
-
-### Precision-Recall Curve
-
-<div align="center">
-<img src="figures/evaluation/03_precision_recall_curve.png" alt="Precision-Recall Curve" width="65%"/>
-<p><em>Figure 16: Precision-Recall curve demonstrating strong performance even under class imbalance.</em></p>
-</div>
-
-### Calibration Curve
-
-<div align="center">
-<img src="figures/evaluation/04_calibration_curve.png" alt="Calibration Curve" width="65%"/>
-<p><em>Figure 17: Calibration curve (reliability diagram), v1 run on the validation split (Brier Score = 0.0110). On the locked test set, the Brier Score is 0.0172.</em></p>
-</div>
-
-### Feature Embeddings (t-SNE)
-
-<div align="center">
-<img src="figures_v2/embeddings/01_tsne_2d.png" alt="t-SNE 2D" width="85%"/>
-<p><em>Figure 18: 2D t-SNE of the 768-dimensional features, v2 weights, 5,000 locked-test patches. Left: ground truth. Right: predicted probability. The two lobes separate cleanly, and the overlap zone matches the probability gradient around 0.5.</em></p>
-</div>
-
-> 💡 **Interactive 3D t-SNE:** An interactive 3D visualization is available at [`figures/evaluation/06_tsne_3d.html`](figures/evaluation/06_tsne_3d.html), open it in your browser.
-
-### Error Analysis
-
-<div align="center">
-<img src="figures_v2/14_error_analysis.png" alt="Error Analysis" width="95%"/>
-<p><em>Figure 19: Errors on the locked test set at threshold 0.5: 506 out of 33,004 (1.53 %), split into 231 false positives and 275 false negatives. Only about 10 % of them sit far from the threshold, which is what makes uncertainty-based triage work.</em></p>
-</div>
-
----
-
-## 🧪 Rigorous Re-evaluation (v2, locked test set + 5-fold CV)
-
-> **Why a v2?** The metrics above (AUC 0.9983) were measured on the **validation split**, which also drove early-stopping, making them slightly optimistic. To report a defensible, publication-grade number, the model was re-evaluated with a **strictly locked test set** and **stratified 5-fold cross-validation**.
-
-**Protocol.** The dataset was split 70 % / 15 % / 15 % (stratified, seed 42). The **15 % test set (33,004 patches) is locked**: never used for training, epoch selection, or hyperparameter choice, and opened only once for the final metrics. Robustness was first estimated by 5-fold cross-validation on the train+validation portion (identical hyperparameters, early-stopping on each fold's own validation).
-
-| Metric | 5-fold CV (mean ± σ) | Locked test, TTA ×5 | Test, no TTA |
-|:-------|:--------------------:|:--------------------:|:-------------:|
-| **AUC-ROC** | 0.9975 ± 0.0001 | **0.9979** | 0.9974 |
-| **Accuracy** | 0.9821 ± 0.0008 | **0.9847** | 0.9827 |
-| **F1-score** | 0.9778 ± 0.0010 | **0.9810** | 0.9787 |
-| **Brier Score** | 0.0212 ± 0.0005 | **0.0172** | 0.0183 |
-| **Sensitivity** | 0.9753 ± 0.0015 | **0.9794** | 0.9779 |
-| **Specificity** | 0.9867 ± 0.0006 | **0.9882** | 0.9860 |
-
-<div align="center">
-<img src="figures_v2/02_roc_cv_confidence.png" alt="ROC across 5 CV folds" width="90%"/>
-<p><em>ROC over the 5 cross-validation folds (mean AUC 0.9975 ± 0.0001). The right panel zooms the top-left corner, where the ±1σ confidence band becomes visible.</em></p>
-</div>
-
-<div align="center">
-<img src="figures_v2/04_confusion_matrix_test.png" alt="Confusion matrix on the locked test set" width="90%"/>
-<p><em>Confusion matrix on the locked test set (33,004 patches): TN=19,405 | FP=231 | FN=275 | TP=13,093, giving sensitivity 97.94 %, specificity 98.82 %.</em></p>
-</div>
-
-<div align="center">
-<img src="figures_v2/03_calibration_reliability.png" alt="Calibration on the locked test set" width="65%"/>
-<p><em>Reliability diagram on the locked test set: Brier = 0.0172, ECE = 0.0449, well-calibrated probability estimates.</em></p>
-</div>
-
-**TTA significance.** On the locked test set, TTA ×5 improves every metric; the gain is **statistically significant** (DeLong test on the AUC: z = 6.62, p < 10⁻⁴; paired bootstrap p < 0.05 for all six metrics) but **negligible in magnitude** (+0.0005 AUC). TTA is therefore retained as a robustness/calibration measure rather than a performance lever.
-
-> Full reproducible pipeline in [`evaluation_pro/`](evaluation_pro/): `cancer-eval-pro.ipynb` (3-way split, 5-fold CV, locked-test evaluation), `make_figures_pro.py` (publication figures), `significance_test.py` (DeLong + paired bootstrap).
-
----
-
-## 🎲 Uncertainty Quantification (MC Dropout)
-
-To estimate epistemic uncertainty, I apply Monte Carlo Dropout on the v2 (locked-test) model: at inference the dropout layers are kept active (BatchNorm and LayerNorm stay frozen in eval mode) and the model is run 30 times per patch. The mean of the 30 sigmoid outputs is the prediction, and their standard deviation is the uncertainty.
-
-On 20,000 locked-test patches (346 errors), 30 stochastic passes each:
-
-- **Uncertainty is higher on mistakes.** Misclassified patches have a mean predictive std of 0.0142 versus 0.0085 for correct ones (1.68x higher, one-sided Mann-Whitney p = 5.6e-70).
-- **Errors concentrate near the decision threshold.** Predictive standard deviation is lowest at the confident extremes and highest around 0.2 and 0.85, but the 346 errors cluster in the central band where the model hesitates.
-- **A simple triage works.** Ranking patches by decreasing uncertainty and reviewing the top 10 % captures 20.2 % of the model's errors; that flagged set holds 3.50 % errors against 1.73 % overall, a 2.0x enrichment. This supports routing uncertain cases to a pathologist.
-
-<div align="center">
-<img src="figures_v2/uncertainty/02_uncertainty_vs_confidence.png" alt="Uncertainty vs mean probability" width="70%"/>
-<p><em>Predictive standard deviation vs mean probability. Uncertainty is lowest at the extremes and peaks around 0.2 and 0.85, with a dip at 0.5; errors (red) concentrate near the decision threshold.</em></p>
-</div>
-
-**Limitation.** The uncertainty is estimated from the dropout located in the classification head. The ConvNeXt backbone was trained without stochastic depth (`drop_path_rate = 0`), so it stays deterministic and the absolute std values are small. The correct versus error separation remains highly significant nonetheless. A future training run including a non-zero `drop_path_rate` would enable uncertainty quantification over the whole network.
-
-Code: [`evaluation_pro/regen_v2_kaggle.py`](evaluation_pro/regen_v2_kaggle.py) (20,000-patch run). Figures: [`figures_v2/uncertainty/`](figures_v2/uncertainty). Metrics: [`evaluation_pro/results/explainability_v2.json`](evaluation_pro/results/explainability_v2.json). The older `mc_dropout.json` holds a superseded 2,000-patch run.
-
----
-
-## 🔎 Similarity Search (FAISS)
-
-As an explainability-by-analogy tool, I index the 768-d backbone embeddings (the same features as the t-SNE) with FAISS and retrieve, for a query patch, its nearest cases in a reference base. The embeddings are L2-normalized and indexed with an exact `IndexFlatIP` (inner product on normalized vectors equals cosine similarity), which is instant at this scale and avoids the approximation of an IVF or PQ index.
-
-Setup: a balanced reference base of 20,000 training patches, queried by 1,000 locked-test patches (the two sets are disjoint).
-
-- **Retrieval precision@1 = 0.977**, **precision@5 = 0.979** (cancer 0.976, non-cancer 0.982). About 98% of the nearest neighbours share the query's true class.
-
-This quantifies what the t-SNE only showed visually: the embedding space is semantically structured, with geometric proximity matching the biological class. It supports an explainability-by-analogy view ("here are the most similar cases in the base").
-
-<div align="center">
-<img src="figures_v2/similarity/01_similarity_retrieval.png" alt="Similarity retrieval: queries and their nearest neighbours" width="90%"/>
-<p><em>Three query patches (left) and their 5 nearest neighbours. Confident cancer and non-cancer queries retrieve fully homogeneous neighbours, while the ambiguous query retrieves a mixed set.</em></p>
-</div>
-
-**Limitation.** The split is patch-level, not WSI-level, so nearby patches from the same slide can appear in both the base and the queries, which makes this precision an upper bound. The reference base is limited to PatchCamelyon with binary labels, so this is a proof of concept rather than a clinical case-retrieval tool. A production-scale version would rely on a dedicated vector database such as Qdrant, containerized and deployable in a certified health-data hosting (HDS) environment.
-
-Code: [`evaluation_pro/faiss_similarity.py`](evaluation_pro/faiss_similarity.py). Figures: [`figures_v2/similarity/`](figures_v2/similarity). Metrics: [`evaluation_pro/results/faiss_similarity.json`](evaluation_pro/results/faiss_similarity.json).
-
----
-
-## 🔍 Interpretability & Explainability
-
-Interpretability is a cornerstone of this project. In medical imaging, understanding **why** a model makes a prediction is as important as the prediction itself. I employ three complementary explainability methods.
-
-### Grad-CAM Visualization
-
-Gradient-weighted Class Activation Mapping (Grad-CAM) highlights the regions most influential for the model's decision.
-
-<div align="center">
-<img src="figures_v2/gradcam/01_gradcam_comparison.png" alt="Grad-CAM Comparison" width="100%"/>
-<p><em>Figure 20: Grad-CAM heatmaps comparing cancer and non-cancer predictions. The model focuses on morphological features consistent with pathologist diagnostic criteria.</em></p>
-</div>
-
-<div align="center">
-<img src="figures_v2/gradcam/02_gradcam_with_center.png" alt="Grad-CAM with Center" width="90%"/>
-<p><em>Figure 21: Grad-CAM overlaid with the diagnostic center 32×32 region (white box). The model's attention aligns with the PCam labeling protocol.</em></p>
-</div>
-
-### PCam Center Attention Validation
-
-The PCam dataset labels are determined by the **center 32×32 pixels** of each 96×96 patch. I validate that the model has learned this domain constraint.
-
-<div align="center">
-<img src="figures_v2/gradcam/03_center_attention_analysis.png" alt="Center Attention Analysis" width="85%"/>
-<p><em>Figure 22: Center vs. peripheral attention ratio analysis.</em></p>
-</div>
-
-| Class | Center/Peripheral Attention Ratio | Interpretation |
-|:------|:---------------------------------:|:---------------|
-| **Cancer** | **1.96** | Model strongly focuses on the diagnostic center region |
-| **Non-Cancer** | 0.60 | Attention is not concentrated on the center |
-
-Ratios measured on 300 patches.
-
-> This validates that the model has implicitly learned the PCam labeling protocol: it concentrates attention on the center region for cancer predictions, consistent with the ground truth annotation scheme.
-
-### Counterfactual Analysis
-
-I mask high-attention regions and measure the drop in prediction confidence to verify that the model genuinely relies on the highlighted areas.
-
-<div align="center">
-<img src="figures_v2/gradcam/04_counterfactual_large.png" alt="Counterfactual Analysis" width="85%"/>
-<p><em>Figure 23: Counterfactual analysis on 250 patches: masking the 20 % highest-attention pixels lowers the predicted probability by a median of 0.085 (mean 0.167; the distribution is strongly skewed).</em></p>
-</div>
-
-**Probability drop when masking the 20 % highest-attention pixels: median 0.085, mean 0.167; 44 % of patches drop by more than 0.1, 9.6 % by more than 0.5.**
-
-This confirms that the Grad-CAM visualizations are not artifacts: the model genuinely uses these regions for its predictions.
-
-### Error Explainability
-
-<div align="center">
-<img src="figures_v2/gradcam/05_gradcam_errors.png" alt="Grad-CAM Errors" width="90%"/>
-<p><em>Figure 24: Grad-CAM analysis of misclassified samples. Error patterns reveal ambiguous tissue morphology at class boundaries.</em></p>
-</div>
-
----
-
-## 🧬 Extension to Whole-Slide Images (Camelyon16 MIL)
-
-PatchCamelyon is a patch-level task. Real diagnosis happens at the **whole-slide** level: one gigapixel image (a WSI) carries a single slide-level label, and a metastasis can occupy a tiny fraction of the tissue. I extend the project to this setting with **weakly-supervised Multiple Instance Learning (MIL)** on **Camelyon16** (breast lymph-node WSIs), using one label per slide.
-
-### Approach
-
-<div align="center">
-<img src="figures_v2/wsi/schema_pipeline.png" alt="ABMIL + UNI pipeline" width="100%"/>
-<p><em>Each tissue tile is encoded by a frozen UNI foundation model (ViT-L, 1024-d). A gated-attention head (ABMIL) weights the tiles and pools them into a slide embedding, which a small classifier maps to P(tumor).</em></p>
-</div>
-
-A slide is treated as a **bag of tiles**. I use **pre-extracted UNI features** (a pathology foundation model, ViT-L/16, kept frozen) rather than raw pixels: the raw Camelyon16 slides total about 700 GB (impractical to store and re-tile), and shared features make the comparison with published foundation-model results fair and reproducible. An **ABMIL gated-attention** head (Ilse et al., 2018) learns one weight per tile and aggregates them into a single slide-level prediction. Only the lightweight attention head is trained; the encoder stays frozen.
-
-### Data and protocol
-
-Camelyon16 has 270 training slides (111 tumor, 159 normal) and 130 official test slides. The UNI feature release used here (`kaczmarj/camelyon16-uni`, CC-BY-NC-SA 4.0, academic use) provides features for **129 of the 130 test slides** (test_049 is absent from that release), so the test metrics are reported on 129 slides. To report a defensible number rather than a single lucky run, I use **5-fold stratified cross-validation** on the training slides and evaluate **each fold's model on the same official test set**.
-
-### Result
-
-<div align="center">
-<img src="figures_v2/wsi/cv_roc.png" alt="5-fold ROC on the Camelyon16 test set" width="70%"/>
-<p><em>ROC of the five independently trained folds on the official Camelyon16 test set (129 slides). Mean test AUC 0.9954 ± 0.0039.</em></p>
-</div>
-
-| Metric (official test, 5 folds) | Value |
-|:--------------------------------|:-----:|
-| **AUC-ROC** | **0.9954 ± 0.0039** (min 0.9890, max 0.9995) |
-| Accuracy (threshold 0.5) | 0.9876 ± 0.0069 |
-| Sensitivity (threshold 0.5) | 0.9755 ± 0.0091 |
-| Specificity (threshold 0.5) | 0.9950 ± 0.0068 |
-
-The very small standard deviation across folds shows the result is **stable, not a single lucky draw**. It is **consistent with, and at the upper end of, published ABMIL + UNI on Camelyon16 (about 0.97 to 0.977)**. I do not present it as beating the state of the art: this is slide-level binary AUC (the most favourable metric, not the lesion-level FROC task), the evaluation covers 129 of 130 slides, and the strength mostly reflects the quality of the UNI features rather than a new method.
-
-### Attention localization
-
-<div align="center">
-<img src="figures_v2/wsi/heatmap_test_064.png" alt="Spatial attention map" width="100%"/>
-<p><em>Attention weights reprojected onto tile coordinates for a tumor test slide (test_064): the model concentrates on a small focal region (left), with the top 1% of tiles highlighted (right).</em></p>
-</div>
-
-<div align="center">
-<img src="figures_v2/wsi/overlay_test_064.png" alt="Attention overlaid on H&E tissue" width="100%"/>
-<p><em>The same attention overlaid on the real H&E tissue (raw WSI from the public AWS Open Data mirror). The hot focus lands on a dense tissue region.</em></p>
-</div>
-
-The attention is **very concentrated**: on test_064 the **top 1% of tiles carry about 99.9% of the attention mass**. This cuts both ways. As a **strength**, it gives a precise, focal localization: the model points at a small region instead of spreading attention over the whole slide. As a **robustness caveat**, the slide-level decision then rests on very few tiles, so it is more sensitive to those tiles (noise, an artifact, or an extraction error there weighs heavily). These maps are **illustrative of the model's internal weighting; they are not validated against the Camelyon16 lesion annotations** (no FROC or IoU overlap), so they should not be read as a certified tumor-localization map.
-
-### Limitations
-
-This is one cross-validation set on a single dataset: the cross-fold spread captures training variance but not dataset shift. The features are third-party, pre-extracted and non-commercial (CC-BY-NC-SA), so the result reflects representation quality rather than an end-to-end system trained from pixels. Slide-level AUC is not the lesion-level FROC metric. The validation AUC saturates within a few epochs (UNI makes the internal train/val split trivially separable), so model selection carries little signal and the test AUC is the reported headline.
-
-> Reproducible pipeline in [`evaluation_pro/`](evaluation_pro/): `wsi_step1_data.py` (features and alignment check), `wsi_step2_train.py` (single run), `wsi_step2_cv.py` (5-fold cross-validation), `wsi_step3_overlay.py` (tissue overlay), plus `make_wsi_schema.py` and `make_wsi_heatmap.py` for the figures.
-
----
-
-## 🏅 Comparison with State of the Art
-
-### PCam / Histopathologic Cancer Detection Leaderboard Context
-
-| Method | AUC-ROC | Accuracy | Year | Notes |
-|:-------|:-------:|:--------:|:----:|:------|
-| B. S. Veeling et al. (PCam baseline) | 0.963 | - | 2018 | DenseNet, original PCam paper |
-| **Mine (ConvNeXt-Tiny + TTA)** | **0.9979** | **98.47%** | **2026** | **Locked test set, single model, no ensembling** |
-
-> **A word of caution.** Community results on the Kaggle version of PatchCamelyon are not centrally published, so no reliable distribution exists to compare against. The only sourced reference here is the original PCam paper. My figure is a locked-test AUC from a single model with no ensembling, and is reported as such rather than as a ranking claim.
-
----
-
-## 🚀 Installation & Usage
-
-### Prerequisites
-
-- Python 3.10+
-- CUDA-capable GPU (recommended: 8GB+ VRAM)
-
-### Installation
+In the hospital profile nothing can leave the machine, even through a coding error. The Mistral route exists only
+in the local launcher configuration, for general questions.
+
+## Results
+
+All values come from result files in the repository and from MLflow runs. No value is rounded up.
+
+| Level | Data | Model | Metric | Value |
+|:---|:---|:---|:---|---:|
+| Patch | PatchCamelyon, locked test, 33,004 patches | ConvNeXt-Tiny, TTA ×5 | AUC [95% CI] | **0.9979** [0.9975 ; 0.9982] |
+| Patch | PatchCamelyon, 5-fold cross-validation | ConvNeXt-Tiny | AUC | 0.9975 ± 0.0001 |
+| Slide | CAMELYON16 test, 129 slides | ABMIL + UNI, research only | AUC, 5 folds | 0.9954 ± 0.0039 |
+| Slide | CAMELYON16 test, 129 slides | ABMIL + H-optimus-0, 112 µm | AUC, 5 folds | 0.9893 ± 0.0051 |
+| Slide | CAMELYON16 test, 129 slides | Five-fold ensemble, in the product | AUC | **0.9949** |
+| Slide, external | SLN-Breast, 130 slides, 36 positive | Same ensemble, no retraining | AUC [95% CI] | **0.9566** [0.9019 ; 0.9964] |
+| Slide, external | SLN-Breast, threshold 0.5 | Same ensemble | Detected · false alerts | 33/36 · 7/94 |
+
+| Copilot | Measure | Value |
+|:---|:---|---:|
+| Guardrail bench v9 | Faulty sentences blocked | 21/26 |
+| Guardrail bench v9 | Legitimate sentences kept | 27/27 |
+| Guardrail bench v9 | Patient-care questions refused | 11/11 |
+| Guardrail bench v9 | Legitimate questions handled | 10/10 |
+| Hybrid retrieval with reranking | Recall@5 | 0.95 |
+| Hybrid retrieval with reranking | Out-of-corpus questions refused | 10/10 |
+
+**Uncertainty**: with Monte Carlo dropout (30 passes on 20,000 patches), reviewing the 10% most uncertain patches
+catches 20.2% of the errors, an enrichment of ×2.02.
+
+**What these numbers do not say**:
+- H-optimus-0 sits 0.7 points below UNI on the same protocol, with the same sign on all five folds.
+- Isolated tumour cells (under 0.2 mm) are poorly detected, and the viewer says so on screen.
+- No French slide has been analysed yet. A hospital study is in preparation.
+- The multicentre CAMELYON17 model is extracted but not trained, so it has no result yet.
+- These are self-reported results from a single developer, without an external audit.
+
+## Models
+
+| Model | Level | Encoder | Licence | Access |
+|:---|:---|:---|:---|:---|
+| ConvNeXt-Tiny classifier, 28.3 M parameters | Patch | ImageNet initialisation | MIT | 🌐 [hakim78/Cancer_pathos](https://huggingface.co/hakim78/Cancer_pathos) |
+| ABMIL, five folds, 112 µm | Slide | [H-optimus-0](https://huggingface.co/bioptimus/H-optimus-0) | Apache 2.0 encoder | 🔒 private weights, on request |
+| ABMIL research baseline | Slide | UNI | CC BY-NC-ND 4.0 | 🔒 research only, not in the product |
+
+## Installation
+
+### 1. Requirements
+
+Python 3.12. An NVIDIA GPU is needed for whole-slide feature extraction. A CPU works with `PATHOS_CALCUL_CPU=1`,
+but slowly.
+
+### 2. Install
 
 ```bash
-# Clone the repository
 git clone https://github.com/Hakim78/histopathologic-cancer-detection.git
-cd CNN_Cancer_classification
-
-# Create a virtual environment
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# venv\Scripts\activate   # Windows
-
-# Install dependencies
-pip install -r requirements.txt
+cd histopathologic-cancer-detection
+python -m venv .venv
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install -r requirements-serveur.txt   # viewer, inference, slide readers
+pip install -r requirements.txt           # training, evaluation, figures
 ```
 
-### Download the Dataset
+### 3. Access to the models
 
-Download the dataset from [Kaggle](https://www.kaggle.com/c/histopathologic-cancer-detection/data):
+Accept the H-optimus-0 terms on Hugging Face, then create a `.env` file at the root. It is ignored by git.
 
 ```bash
-kaggle competitions download -c histopathologic-cancer-detection
+HF_TOKEN=hf_...                  # read access to H-optimus-0
+MISTRAL_API_KEY=...              # optional, general questions only
+COPILOTE_TRACES=langfuse         # optional, with LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_HOST
 ```
 
-### Load Pretrained Model
-
-```python
-from model import build_model
-
-# Automatically downloads weights from HuggingFace
-model = build_model(pretrained_weights=True)
-```
-
-### Training
+### 4. Launch everything
 
 ```bash
-# Quick start
-python main.py --data-path /path/to/histopathologic-cancer-detection
-
-# Full configuration
-python main.py \
-    --data-path /path/to/data \
-    --batch-size 64 \
-    --epochs 50 \
-    --lr 1e-4 \
-    --output-dir ./outputs
-
-# Or use the shell launcher
-bash train.sh
+python lancer_pathos.py                       # demo slides
+python lancer_pathos.py --lames /path/slides  # your own folder
 ```
 
-### Evaluation
+| Service | Address |
+|:---|:---|
+| Viewer | http://127.0.0.1:8000 |
+| Copilot | http://127.0.0.1:8100 |
+| MLflow | http://127.0.0.1:5000 |
+| Gervis supervision | http://127.0.0.1:8200 |
+
+### 5. Whole-slide verdict from the command line
 
 ```bash
-python evaluate.py \
-    --model-path outputs/models/best_model.pth \
-    --data-path /path/to/data \
-    --output-dir outputs \
-    --tta
+python -m pathos.lame_entiere extraire slide.svs   # H-optimus-0 features saved next to the slide
+python -m pathos.lame_entiere verdict slide.svs    # five-fold verdict and decisive tiles, as JSON
 ```
 
-### Grad-CAM Explainability
+### 6. Hospital deployment
 
 ```bash
-python gradcam.py \
-    --model-path outputs/models/best_model.pth \
-    --data-path /path/to/data \
-    --output-dir outputs
+docker compose up -d                  # viewer and copilot with the extractive engine
+docker compose --profile cpu up -d    # plus a local language model on CPU (llama.cpp)
 ```
 
-### Run the Full Pipeline (Notebook)
-
-Open and execute the notebook:
+### 7. Tests and supervision
 
 ```bash
-jupyter notebook notebooks/notebook_complet_8step.ipynb
+python tests/lancer_tous.py               # unit and golden tests, then screen tests if the viewer runs
+python supervision/tache.py --installer   # Windows scheduled tasks for collection, alerts, watch and archive
 ```
 
-The notebook contains all 8 steps:
-1. **Setup & Imports**: Environment configuration
-2. **EDA**: Exploratory Data Analysis
-3. **Data Augmentation**: Albumentations pipeline
-4. **Dataset & DataLoader**: PyTorch data pipeline
-5. **Model & Loss**: ConvNeXt + Residual Head + Focal Loss
-6. **Training**: 50 epochs with mixed precision
-7. **Evaluation**: Metrics, ROC, PR, t-SNE, calibration
-8. **Grad-CAM**: Explainability & center attention validation
+## Repository map
 
----
+| Path | Content |
+|:---|:---|
+| `pathos/` | The product: FastAPI server, web viewer, slide readers, tiling, inference, whole-slide verdict, audit journal, GPU queue |
+| `experiments/copilote_llm/` | Copilot service, validator, retrieval, guardrail bench, MLflow tracking, Langfuse archive |
+| `experiments/pipeline_v2/kaggle/` | Kaggle GPU scripts: extraction, training, external validation, error sheets |
+| `src/pathos/` | Clean-room v2 pipeline: per-slide Zarr store, state machine, command-line interface |
+| `supervision/` | Gervis: collector, dashboard, agent, scheduled tasks |
+| `evaluation_pro/` | Patch-level evaluation, result files, import of vision runs into MLflow |
+| `deploiement/`, `docker-compose.yml` | Hospital stack and HTTPS demo |
+| `tests/` | Unit, golden-value and Playwright screen tests |
+| `docs/` | Design notes, dependency licences, the [patch CNN study](docs/recherche/cnn-patch.md), this page's animations |
 
-## 📁 Project Structure
+## Tech stack
 
-```
-CNN_Cancer_classification/
-│
-├── README.md                           # This file (English)
-├── README_FR.md                        # Version française
-├── LICENSE                             # MIT License
-├── requirements.txt                    # Python dependencies
-├── .env                                # HuggingFace API token
-├── .gitignore                          # Git ignore rules
-│
-├── config.py                           # Configuration & hyperparameters
-├── model.py                            # CancerClassifier, ResidualHead, FocalLoss
-├── datasets.py                         # PCamDataset, TTADataset, transforms
-├── engine.py                           # train_one_epoch, validate
-├── utils.py                            # Visualization helpers, denormalize
-├── main.py                             # Training entry point (argparse CLI)
-├── evaluate.py                         # Evaluation pipeline (metrics, plots)
-├── gradcam.py                          # Grad-CAM explainability analysis
-├── train.sh                            # Shell launcher for training
-│
-├── Instructions.ipynb                  # Colab quickstart notebook
-├── CustomDataset.md                    # Usage guide for custom datasets
-│
-├── notebooks/
-│   └── notebook_complet_8step.ipynb    # Complete 8-step pipeline
-│
-├── models/
-│   └── .gitkeep                        # Weights hosted on HuggingFace
-│
-├── evaluation_pro/                     # Rigorous re-evaluation (v2) and WSI/MIL extension
-│   ├── cancer-eval-pro.ipynb           # 3-way split, 5-fold CV, locked-test evaluation
-│   ├── mc_dropout_analysis.py          # MC Dropout uncertainty
-│   ├── faiss_similarity.py             # FAISS similarity search
-│   ├── wsi_step1_data.py               # Camelyon16: UNI features + coords prep
-│   ├── wsi_step2_train.py              # ABMIL + UNI single run
-│   ├── wsi_step2_cv.py                 # ABMIL + UNI 5-fold cross-validation
-│   ├── wsi_step3_overlay.py            # attention overlay on the raw WSI tissue
-│   ├── make_wsi_schema.py              # MIL pipeline schematic
-│   └── make_wsi_heatmap.py             # spatial attention figure
-│
-├── figures_v2/                         # v2 figures + WSI extension
-│   └── wsi/                            # Camelyon16 MIL: schema, ROC, heatmap, overlay
-│
-└── figures/
-    ├── eda/                            # Exploratory Data Analysis (6 figures)
-    │   ├── 01_class_distribution.png
-    │   ├── 02_sample_images.png
-    │   ├── 03_rgb_analysis.png
-    │   ├── 04_pixel_intensity.png
-    │   ├── 05_image_statistics.png
-    │   └── 06_center_crop_analysis.png
-    │
-    ├── augmentation/                   # Augmentation Analysis (4 figures)
-    │   ├── 01_augmentation_examples.png
-    │   ├── 02_individual_transforms.png
-    │   ├── 03_train_val_split.png
-    │   └── 04_sample_batch.png
-    │
-    ├── training/                       # Training Progress (2 figures)
-    │   ├── 01_training_curves.png
-    │   └── 02_generalization_gap.png
-    │
-    ├── evaluation/                     # Evaluation Metrics (8 files)
-    │   ├── 01_confusion_matrix.png
-    │   ├── 02_roc_curve.png
-    │   ├── 03_precision_recall_curve.png
-    │   ├── 04_calibration_curve.png
-    │   ├── 05_tsne_2d.png
-    │   ├── 06_tsne_3d.html
-    │   ├── 07_error_analysis.png
-    │   └── 08_metrics_summary.png
-    │
-    └── gradcam/                        # Explainability (5 figures)
-        ├── 01_center_attention_analysis.png
-        ├── 02_counterfactual_analysis.png
-        ├── 03_gradcam_with_center.png
-        ├── 04_gradcam_comparison.png
-        └── 05_gradcam_errors.png
-```
+| Layer | Tools |
+|:---|:---|
+| Deep learning | PyTorch, timm, Transformers, scikit-learn, FAISS, OpenSlide, tifffile |
+| Models | ConvNeXt-Tiny, H-optimus-0 (ViT-g/14), ABMIL with gated attention, Grad-CAM, Monte Carlo dropout |
+| LLM and retrieval | SQLite FTS5, bge-m3, bge-reranker-v2-m3, llama.cpp, Mistral API, deterministic validator |
+| Back end and interface | FastAPI, Pydantic, uvicorn, JavaScript, Canvas, Three.js |
+| MLOps | MLflow, Langfuse, Hugging Face Hub, Kaggle API on 2×T4, Claude Code in headless mode |
+| Deployment | Docker Compose, Caddy, internal networks, Windows Task Scheduler |
+| Quality | Golden tests, Playwright, pip-audit, licence audit |
 
----
+## Intended use
 
-## 💡 Lessons Learned
+Pathos Pro is a research and second-read tool. It does not take part in the decision circuit, it is not a
+certified medical device and it carries no CE marking. The pathologist examines the slide, decides and signs.
 
-1. **Focal Loss > BCE for imbalanced medical data.** Even with moderate imbalance (1.47:1), Focal Loss consistently outperformed standard Binary Cross-Entropy by focusing the model on hard-to-classify boundary cases.
+## License and Terms of Use
 
-2. **Center attention matters for PCam.** Validating that the model focuses on the diagnostic center 32×32 region was crucial. Early experiments without center-aware validation showed high metrics but poor Grad-CAM alignment: the model was exploiting peripheral artifacts.
+The code is released under the [MIT License](LICENSE). Models and data keep their own licences: H-optimus-0 is
+Apache 2.0, UNI is CC BY-NC-ND 4.0 and is used for research only, SLN-Breast is CC BY 3.0. Dependency licences
+are listed in [docs/LICENSES.md](docs/LICENSES.md). No patient data is stored in this repository.
 
-3. **Heavy augmentation prevents overfitting on small patches.** With only 96×96 pixels of context, the model quickly memorizes training data. Aggressive geometric + color augmentation was essential to close the generalization gap.
+## Acknowledgements
 
-4. **Residual Head > Linear Head.** Adding a residual connection in the classification head improved validation AUC by ~0.2% over a simple linear layer, likely due to better gradient flow during fine-tuning.
+This work builds on the CAMELYON16 and CAMELYON17 challenges, PatchCamelyon
+([Veeling et al., 2018](https://github.com/basveeling/pcam)), the SLN-Breast collection of The Cancer Imaging
+Archive, [H-optimus-0](https://huggingface.co/bioptimus/H-optimus-0) by Bioptimus, attention-based MIL
+([Ilse et al., 2018](https://arxiv.org/abs/1802.04712)), and the [Mahmood Lab](https://github.com/mahmoodlab)'s
+UNI and CLAM work, whose README conventions this page follows.
 
-5. **Test Time Augmentation is cheap, not decisive.** TTA with 5 views added +4.5 basis points of AUC on the locked test set (paired DeLong z = 6.62, p = 3.5 × 10⁻¹¹): statistically significant, negligible in magnitude.
-
-6. **Calibration has to be measured, not assumed.** A model that says "90% cancer" should be right 90% of the time. The locked-test Brier Score is 0.0172. A good score on public patches says nothing yet about calibration on hospital slides, which requires a prospective validation.
-
----
-
-## 🔮 Future Work
-
-- [ ] **Multi-scale analysis**: Incorporate patches at different magnification levels for richer context
-- [ ] **Vision Transformer comparison**: Benchmark against ViT, Swin Transformer, and MedViT
-- [ ] **External validation**: Test on Camelyon16/17 whole-slide images for clinical generalizability
-- [ ] **Uncertainty quantification**: Add Monte Carlo Dropout or ensemble-based confidence intervals
-- [ ] **Streamlit/Gradio demo**: Build an interactive web application for real-time inference
-- [ ] **ONNX/TensorRT export**: Optimize for production deployment
-- [ ] **Attention rollout**: Compare Grad-CAM with attention-based explainability methods
-
----
-
-## 📝 Citation
-
-If you find this work useful, please consider citing:
+## Reference
 
 ```bibtex
-@misc{djaalal2026histocancer,
-  title     = {Histopathologic Cancer Detection with ConvNeXt:
-               Locked-Test AUC 0.9979 with Full Interpretability},
-  author    = {Djaalal, Hakim},
-  year      = {2026},
-  publisher = {GitHub},
-  url       = {https://github.com/Hakim78/histopathologic-cancer-detection}
+@software{djaalal2026pathos,
+  author = {Djaalal, Hakim},
+  title  = {Pathos Pro: AI assistance for breast sentinel lymph node metastasis detection},
+  year   = {2026},
+  url    = {https://github.com/Hakim78/histopathologic-cancer-detection}
 }
 ```
 
-### References
-
-```
-[1] B. S. Veeling, J. Linmans, J. Winkens, T. Cohen, M. Welling.
-    "Rotation Equivariant CNNs for Digital Pathology."
-    arXiv:1806.03962, 2018.
-
-[2] Z. Liu, H. Mao, C.-Y. Wu, C. Feichtenhofer, T. Darrell, S. Xie.
-    "A ConvNet for the 2020s." CVPR 2022.
-
-[3] T.-Y. Lin, P. Goyal, R. Girshick, K. He, P. Dollár.
-    "Focal Loss for Dense Object Detection." ICCV 2017.
-
-[4] R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, D. Batra.
-    "Grad-CAM: Visual Explanations from Deep Networks via
-     Gradient-based Localization." ICCV 2017.
-```
-
----
-
-## 🙏 Acknowledgements
-
-- [PatchCamelyon (PCam)](https://github.com/basveeling/pcam) for the dataset
-- [Kaggle](https://www.kaggle.com/c/histopathologic-cancer-detection) for hosting the competition
-- [timm](https://github.com/huggingface/pytorch-image-models) for the ConvNeXt implementation
-- [Albumentations](https://albumentations.ai/) for the augmentation pipeline
-- [HuggingFace Hub](https://huggingface.co/) for model hosting
-
----
-
-## 👤 Author
-
-<div align="center">
-
-**Hakim Djaalal**
-
-*Master's in Big Data & AI Development: IPSSI*
-
-[![GitHub](https://img.shields.io/badge/GitHub-Hakim78-181717?style=for-the-badge&logo=github)](https://github.com/Hakim78)
-[![HuggingFace](https://img.shields.io/badge/🤗_HuggingFace-hakim78-FFD21E?style=for-the-badge)](https://huggingface.co/hakim78)
-
-</div>
-
----
-
-<div align="center">
-
-**If you found this project useful, please consider giving it a ⭐**
-
-<a href="https://github.com/Hakim78/histopathologic-cancer-detection/stargazers">
-<img src="https://img.shields.io/github/stars/Hakim78/CNN_Cancer_classification?style=social" alt="GitHub Stars"/>
-</a>
-
-</div>
+<p align="center"><img src="docs/readme/logo.svg" width="72px" alt="Pathos Pro" /></p>

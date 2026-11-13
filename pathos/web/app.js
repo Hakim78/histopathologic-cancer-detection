@@ -950,7 +950,9 @@ function peuplerIncertitude(analyse) {
   }
 
   const part = tuiles.length ? signalees.length / tuiles.length : 0;
-  $('tri-part').style.width = `${Math.round(part * 100)} %`;
+  // « 50 % » avec une espace n'est pas une valeur CSS : la barre restait vide. On l'étire par transform,
+  // la seule propriété que le navigateur anime sans recalculer la mise en page (12 nov. 2026).
+  $('tri-part').style.transform = `scaleX(${part.toFixed(3)})`;
 
   /* On dit ce que le chiffre implique pour le praticien, pas seulement sa valeur.
      Et l'on nomme le cas ou le tri deborde : sur des donnees hors domaine, le seuil
@@ -1505,9 +1507,9 @@ $('bouton-compte-rendu').onclick = () => {
     afficherAlertes(['Aucune analyse à exporter pour cette lame.']);
     return;
   }
-  // Telechargement direct : le compte rendu est du texte, il n'a pas a transiter
-  // par la memoire de la page.
-  window.location.href = `/api/compte-rendu/${cheminLame(etat.lame)}`;
+  // Le compte rendu mis en page s'ouvre dans un onglet : « Enregistrer en PDF » y produit le fichier sur le
+  // poste, et le texte brut reste téléchargeable depuis la même page (12 nov. 2026).
+  window.open(`/compte-rendu/${cheminLame(etat.lame)}`, '_blank', 'noopener');
 };
 
 /* Galerie de confiance. Chaque tuile est rendue par la route de region : aucune
@@ -2072,6 +2074,7 @@ function montrerOnglet(nom) {
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MOTEURS_COPILOTE = { site: 'Modèle local', cloud: 'Modèle hébergé (HDS)', extractif: 'Sans modèle',
+                           mistral: 'Questions générales : Mistral (UE)', bedrock: 'Questions générales : Claude (UE)',
                            silence: 'Pas de réponse sourcée' };
 let modelesCopilote = {};
 let numeroReponse = 0;
@@ -2089,7 +2092,8 @@ async function reinitialiserCopilote() {
     modelesCopilote = sante.modeles || {};
     const externes = Object.keys(sante.serveurs_joignables);
     const pret = externes.find((mode) => sante.serveurs_joignables[mode]);
-    if (pret) ecrire('ok', `${MOTEURS_COPILOTE[pret]} prêt · ${modelesCopilote[pret] || ''}`);
+    // Un mode absent de la table s'affiche sous son nom technique, jamais « undefined » (vu le 12 nov. 2026).
+    if (pret) ecrire('ok', `${MOTEURS_COPILOTE[pret] || pret} prêt · ${modelesCopilote[pret] || ''}`);
     else if (externes.length) ecrire('attention', 'Modèle injoignable : réponses sans modèle');
     else ecrire('', 'Sans modèle, par choix de l’établissement');
   } catch (erreur) {
@@ -2755,3 +2759,21 @@ $('ouvrir-formulaire').onsubmit = (evenement) => {
   if (!saisie) return;
   naviguer(saisie).catch(signalerNavigation);
 };
+
+/* Infobulles de la barre d'outils, d'après Emil Kowalski (skill emil-design-eng, 12 nov. 2026) : la première
+   attend un instant pour ne pas clignoter au passage de la souris, les voisines s'ouvrent aussitôt tant que le
+   pointeur reste dans la barre. La classe « instant » coupe la transition (style.css, section Finition). */
+(() => {
+  const barre = $('outils-vue');
+  if (!barre) return;
+  let minuteur = null;
+  barre.addEventListener('pointerover', (evenement) => {
+    if (!evenement.target.closest('button') || barre.classList.contains('instant')) return;
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => barre.classList.add('instant'), 450);
+  });
+  barre.addEventListener('pointerleave', () => {
+    clearTimeout(minuteur);
+    barre.classList.remove('instant');
+  });
+})();
